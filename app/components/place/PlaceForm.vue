@@ -27,7 +27,7 @@ async function lookup() {
   if (q.length < 2) return
   searching.value = true
   try {
-    candidates.value = await api<typeof candidates.value>('/api/places/geocode', { query: { q } })
+    candidates.value = await api<typeof candidates.value>('/api/geocode', { query: { q } })
     if (!candidates.value.length) notify.error({ statusMessage: 'No he encontrado ese lugar en el mapa.' }, 'Sin resultados')
   } catch (error) {
     notify.error(error, 'No se pudo buscar')

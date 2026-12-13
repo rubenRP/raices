@@ -1,5 +1,5 @@
 import { createReadStream } from 'node:fs'
-import { mkdir, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, rm, rmdir, stat, writeFile } from 'node:fs/promises'
 import { dirname, join, normalize } from 'node:path'
 import { Readable } from 'node:stream'
 
@@ -48,7 +48,10 @@ export async function deleteStoredFile(pathname: string): Promise<void> {
     await del(pathname, { token: blobToken() })
     return
   }
-  await rm(localPath(pathname), { force: true })
+  const path = localPath(pathname)
+  await rm(path, { force: true })
+  // Each upload has its own media/<uuid>/ folder; drop it once empty (fails harmlessly otherwise).
+  await rmdir(dirname(path)).catch(() => {})
 }
 
 /** Pathname for a new upload: media/<random>/<safe file name>. */
