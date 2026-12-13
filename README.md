@@ -20,6 +20,9 @@ The UI is in Spanish. Code and docs are in English.
   where in it (folio, page) and its transcription. Archives (repositories) with contact details.
 - **Documents and photos** in a private Vercel Blob store, linked to people, events and sources.
 - **Research tasks**: certificates to request, archives to visit, books to check.
+- **Completeness** on the home page: what each person still lacks (birth, parents, death,
+  occupation, a source…), the home person and their ancestors first, with a percentage for the
+  whole tree. Gaps that are unknown or not worth researching can be skipped and brought back.
 - **Charts**: interactive hourglass tree, pedigree, fan chart, and a timeline with a map.
 - **Backup**: one-click JSON export of all data.
 

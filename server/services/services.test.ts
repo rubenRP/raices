@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { addRelativeSchema, citationInputSchema, eventInputSchema, personInputSchema, placeImportSchema, placeInputSchema, sourceInputSchema, taskInputSchema } from '../../shared/utils/schemas'
 import { createLocalDb } from '../db/local'
+import { getCompleteness, restoreCheck, skipCheck } from './completeness'
 import type { Db } from '../utils/db'
 import { createEvent, listEvents } from './events'
 import { addRelative, createPerson, deletePerson, getGraph, getPersonDetail, listPersons, setChild } from './people'
@@ -160,5 +161,51 @@ describe('importing places from the map', () => {
       throw new Error('should not resolve')
     })
     expect(again.id).toBe(first.id)
+  })
+})
+
+describe('completeness', () => {
+  const entry = async (personId: string) => (await getCompleteness(db)).persons.find(p => p.person.id === personId)
+
+  it('counts a citation on a union or a direct one as a source', async () => {
+    const husband = await person({ givenNames: 'Ramiro', sex: 'male' })
+    const wife = await relative(husband.id, { kind: 'partner', newPerson: { givenNames: 'Elvira', sex: 'female' } })
+    const loner = await person({ givenNames: 'Sin citas' })
+    const cited = await person({ givenNames: 'Citado' })
+    const marriage = await createEvent(db, eventInputSchema.parse({ type: 'marriage', familyId: wife.familyId, participants: [] }))
+    const source = await createSource(db, sourceInputSchema.parse({ title: 'Libro 4 de matrimonios', kind: 'parish_register' }))
+    await createCitation(db, citationInputSchema.parse({ sourceId: source.id, eventId: marriage.id }))
+    await createCitation(db, citationInputSchema.parse({ sourceId: source.id, personId: cited.id }))
+
+    expect((await entry(husband.id))?.pending).not.toContain('source')
+    expect((await entry(wife.relativeId))?.pending).not.toContain('source')
+    expect((await entry(cited.id))?.pending).not.toContain('source')
+    expect((await entry(loner.id))?.pending).toContain('source')
+  })
+
+  it('skips a check, leaves it out of the total and restores it', async () => {
+    const p = await person({ givenNames: 'Olvidada', sex: 'female' })
+    const before = await getCompleteness(db)
+    await skipCheck(db, p.id, 'father')
+    await skipCheck(db, p.id, 'father')
+    const after = await getCompleteness(db)
+    expect(after.total).toBe(before.total - 1)
+    expect((await entry(p.id))?.pending).not.toContain('father')
+    expect(after.skipped).toContainEqual(expect.objectContaining({ check: 'father', person: expect.objectContaining({ id: p.id }) }))
+
+    await restoreCheck(db, p.id, 'father')
+    expect((await entry(p.id))?.pending).toContain('father')
+    expect((await getCompleteness(db)).total).toBe(before.total)
+  })
+
+  it('refuses to skip a check of an unknown person', async () => {
+    await expect(skipCheck(db, '00000000-0000-4000-8000-000000000000', 'birth')).rejects.toMatchObject({ statusCode: 404 })
+  })
+
+  it('forgets skipped checks of deleted people', async () => {
+    const p = await person({ givenNames: 'Borrable' })
+    await skipCheck(db, p.id, 'birth')
+    await deletePerson(db, p.id)
+    expect((await getCompleteness(db)).skipped.some(s => s.person.id === p.id)).toBe(false)
   })
 })

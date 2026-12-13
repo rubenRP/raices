@@ -17,7 +17,8 @@ export default defineEventHandler(async (event) => {
     media: schema.media,
     mediaLinks: schema.mediaLinks,
     researchTasks: schema.researchTasks,
-    settings: schema.settings
+    settings: schema.settings,
+    skippedChecks: schema.skippedChecks
   }
   const data: Record<string, unknown[]> = {}
   for (const [name, table] of Object.entries(tables)) {

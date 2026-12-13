@@ -150,3 +150,17 @@ export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
 export const TASK_PRIORITIES = ['low', 'normal', 'high'] as const
 export type TaskPriority = (typeof TASK_PRIORITIES)[number]
 export const TASK_PRIORITY_LABELS: Record<TaskPriority, string> = { low: 'Baja', normal: 'Normal', high: 'Alta' }
+
+/** Data the home page suggests completing for each person. Order is the suggestion order. */
+export const COMPLETENESS_CHECKS = ['birth', 'birthPlace', 'father', 'mother', 'death', 'deathPlace', 'occupation', 'source'] as const
+export type CompletenessCheck = (typeof COMPLETENESS_CHECKS)[number]
+export const COMPLETENESS_CHECK_LABELS: Record<CompletenessCheck, string> = {
+  birth: 'Nacimiento',
+  birthPlace: 'Lugar de nacimiento',
+  father: 'Padre',
+  mother: 'Madre',
+  death: 'Defunción',
+  deathPlace: 'Lugar de defunción',
+  occupation: 'Profesión',
+  source: 'Fuente'
+}

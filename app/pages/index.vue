@@ -172,6 +172,8 @@ const maxSurname = computed(() => Math.max(1, ...(stats.value?.surnames.map(s =>
           </PersonSection>
         </div>
 
+        <CompletenessPanel />
+
         <PersonSection title="Modificadas recientemente">
           <ul class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <li

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { EVENT_TYPE_ICONS, SEX_LABELS, type ChildRelation, type EventType, type FamilyKind, type Sex } from '#shared/constants/domain'
+import { COMPLETENESS_CHECKS, EVENT_TYPE_ICONS, SEX_LABELS, type ChildRelation, type CompletenessCheck, type EventType, type FamilyKind, type Sex } from '#shared/constants/domain'
 import type { ChildLink, EventView, FamilyView, Person, PersonDetail } from '#shared/types/api'
 import { formatFuzzyDate } from '#shared/utils/dates'
 import { lifeSpan, vitalLine } from '#shared/utils/format'
@@ -277,6 +277,41 @@ const footnotes = computed(() => {
 const citationsRef = ref<{ start: (eventId?: string) => void } | null>(null)
 const namesRef = ref<{ start: (name: null) => void } | null>(null)
 const galleryRef = ref<{ upload: () => void } | null>(null)
+
+/* ------------------------ completing from the home page ----------------------- */
+
+/** The person's own event of the first of `types` found: birth before baptism, as in summaries. */
+function principalEvent(...types: EventType[]): EventView | undefined {
+  const own = (detail.value?.events ?? []).filter(e => e.participants.some(p => p.personId === id.value && p.role === 'principal'))
+  for (const type of types) {
+    const found = own.find(e => e.type === type)
+    if (found) return found
+  }
+  return undefined
+}
+
+/** Opens the form that fills one gap suggested on the home page. */
+function complete(check: CompletenessCheck) {
+  if (check === 'birth' || check === 'birthPlace') {
+    const event = principalEvent('birth', 'baptism')
+    return event ? editEvent(event) : newEvent('birth')
+  }
+  if (check === 'death' || check === 'deathPlace') {
+    const event = principalEvent('death', 'burial')
+    return event ? editEvent(event) : newEvent('death')
+  }
+  if (check === 'occupation') return newEvent('occupation')
+  if (check === 'father' || check === 'mother') return addParent(check, 'biological')
+  citationsRef.value?.start()
+}
+
+// /personas/:id?completar=birth (from the home page) opens that form once the person is loaded.
+watch([detail, () => route.query.completar], async ([loaded, check]) => {
+  if (!loaded || typeof check !== 'string' || !(COMPLETENESS_CHECKS as readonly string[]).includes(check)) return
+  await navigateTo({ query: { ...route.query, completar: undefined } }, { replace: true })
+  await nextTick()
+  complete(check as CompletenessCheck)
+}, { immediate: true })
 </script>
 
 <template>

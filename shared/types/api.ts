@@ -2,6 +2,7 @@
 import type {
   ChildRelation,
   CitationQuality,
+  CompletenessCheck,
   EventType,
   FamilyKind,
   MediaKind,
@@ -267,6 +268,26 @@ export interface Stats {
   surnames: Array<{ surname: string, count: number }>
   earliestYear: number | null
   recentPersons: PersonSummary[]
+}
+
+export interface PersonCompleteness {
+  person: PersonSummary
+  /** Kinship to the home person («persona raíz», «padre», «bisabuela materna»), for ancestors. */
+  relation: string | null
+  /** Checks met and checks that apply (skipped ones excluded). */
+  done: number
+  total: number
+  /** Checks still to complete, in suggestion order. */
+  pending: CompletenessCheck[]
+}
+
+export interface Completeness {
+  done: number
+  total: number
+  /** People with something to complete: the home person and their ancestors first. */
+  persons: PersonCompleteness[]
+  /** Checks the user chose to skip that are still unmet. */
+  skipped: Array<{ person: PersonSummary, check: CompletenessCheck }>
 }
 
 export interface AppSettings {

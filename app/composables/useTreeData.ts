@@ -19,12 +19,12 @@ export function useAppSettings() {
   const { data, refresh } = useApiData<AppSettings>('settings', '/api/settings', () => ({ homePersonId: null }))
   async function setHomePerson(homePersonId: string | null) {
     await useApi()('/api/settings', { method: 'PUT', body: { homePersonId } })
-    await refresh()
+    await Promise.all([refresh(), refreshNuxtData('completeness')])
   }
   return { settings: data, setHomePerson, refresh }
 }
 
-/** Refetch the shared lists after a change to people, families or events. */
+/** Refetch the shared lists after a change to people, families, events or citations. */
 export async function invalidateTree() {
-  await refreshNuxtData(['persons', 'graph', 'stats'])
+  await refreshNuxtData(['persons', 'graph', 'stats', 'completeness'])
 }

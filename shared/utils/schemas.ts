@@ -5,6 +5,7 @@ import { z } from 'zod'
 import {
   CHILD_RELATIONS,
   CITATION_QUALITIES,
+  COMPLETENESS_CHECKS,
   EVENT_TYPES,
   FAMILY_KINDS,
   MEDIA_KINDS,
@@ -248,3 +249,9 @@ export const citationPatchSchema = z.object({
   notes: optionalText()
 })
 export const personNamePatchSchema = patchOf(personNameInputSchema)
+
+/** Skip (or restore) one completeness check of a person. */
+export const skipCheckSchema = z.object({
+  personId: id,
+  check: z.enum(COMPLETENESS_CHECKS)
+})

@@ -244,6 +244,16 @@ export const settings = pgTable('settings', {
   updatedAt: timestamps.updatedAt
 })
 
+/**
+ * Completeness checks the user chose to skip for a person («no lo sé», «no lo voy a investigar»),
+ * so the home page stops suggesting them. Check names: COMPLETENESS_CHECKS.
+ */
+export const skippedChecks = pgTable('skipped_checks', {
+  personId: uuid('person_id').notNull().references(() => persons.id, { onDelete: 'cascade' }),
+  check: text('check_name').notNull(),
+  createdAt: timestamps.createdAt
+}, t => [primaryKey({ columns: [t.personId, t.check] })])
+
 export const personsRelations = relations(persons, ({ many, one }) => ({
   names: many(personNames),
   photo: one(media, { fields: [persons.photoMediaId], references: [media.id] })
