@@ -8,7 +8,8 @@ Blob store and sign-in through the Clerk production instance shared with Monster
 
 1. In Vercel, **Add New → Project** and import the `raices` GitHub repository. The Nuxt preset is
    detected automatically. `vercel.json` sets the build command to
-   `npm run db:migrate && npm run build`, so migrations run before every deploy.
+   `npm run db:migrate && npm run build`, so migrations run before every deploy, and installs
+   with `npm ci` from the lockfile.
 2. Node version comes from `engines` in `package.json` (24.15+).
 
 ## 2. Database (Neon)
