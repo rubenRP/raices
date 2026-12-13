@@ -1,0 +1,65 @@
+# Raíces
+
+A private, single-user web app to build and explore a family tree: people, families, events,
+occupations, sources and citations, certificates and photos, and the research still to do.
+
+The UI is in Spanish. Code and docs are in English.
+
+## Features
+
+- **People** with Spanish double surnames, spelling variants and nicknames.
+- **Families** with any number of partners per person, and children linked as biological,
+  adopted, foster or step.
+- **Events** (birth, baptism, marriage, death, burial, occupation, residence, census…) with
+  places and participants: godparents, witnesses, officiants.
+- **Fuzzy dates** as old records give them: «hacia 1750», «antes de 1730», «entre 1715 y 1720».
+- **Sources and citations**: which parish book, civil registry entry or census supports each fact,
+  where in it (folio, page) and its transcription. Archives (repositories) with contact details.
+- **Documents and photos** in a private Vercel Blob store, linked to people, events and sources.
+- **Research tasks**: certificates to request, archives to visit, books to check.
+- **Charts**: interactive hourglass tree, pedigree, fan chart, and a timeline with a map.
+- **Backup**: one-click JSON export of all data.
+
+## Stack
+
+| Layer | Technology |
+|-------|------------|
+| App | Nuxt 4 (client-side SPA + Nitro API), Vue 3, Nuxt UI 4, Tailwind 4 |
+| Auth | Clerk (email code), plus an email allowlist checked on every API call |
+| Data | Postgres on Neon via Drizzle ORM; embedded PGlite for local development and tests |
+| Files | Vercel Blob, private store, direct browser uploads |
+| Charts | Custom SVG layouts, d3-zoom, Leaflet with OpenStreetMap tiles |
+| Hosting | Vercel |
+
+## Local development
+
+Requires Node 24.15+ or 26 (see `.nvmrc`).
+
+```bash
+npm install
+cp .env.example .env
+# Optional: skip the login while developing
+echo "NUXT_DEV_AUTH_BYPASS=true" >> .env
+echo "NUXT_PUBLIC_DEV_AUTH_BYPASS=true" >> .env
+npm run dev
+```
+
+Without `DATABASE_URL` the app uses an embedded PGlite database in `.data/pglite`, migrated on
+first use. Without `BLOB_READ_WRITE_TOKEN`, uploads go to `.data/uploads`. Without Clerk keys, Clerk
+runs in keyless mode with a temporary development instance.
+
+## Commands
+
+```bash
+npm run dev          # development server
+npm run build        # production build
+npm run lint         # ESLint
+npm run typecheck    # vue-tsc
+npm test             # Vitest: pure logic and services against in-memory PGlite
+npm run db:generate  # write a migration after changing server/db/schema.ts
+npm run db:migrate   # apply migrations (to DATABASE_URL, or to local PGlite)
+```
+
+## Deployment
+
+See [docs/deployment.md](docs/deployment.md).
