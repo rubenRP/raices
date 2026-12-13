@@ -12,6 +12,9 @@ The UI is in Spanish. Code and docs are in English.
   adopted, foster or step.
 - **Events** (birth, baptism, marriage, death, burial, occupation, residence, census…) with
   places and participants: godparents, witnesses, officiants.
+- **Place search** while typing: Spanish villages, municipalities, churches and cemeteries from
+  CartoCiudad (IGN), and places abroad from Photon (OpenStreetMap). One click saves the place
+  with its municipality, province and coordinates, reusing it if it already exists.
 - **Fuzzy dates** as old records give them: «hacia 1750», «antes de 1730», «entre 1715 y 1720».
 - **Sources and citations**: which parish book, civil registry entry or census supports each fact,
   where in it (folio, page) and its transcription. Archives (repositories) with contact details.
@@ -29,6 +32,7 @@ The UI is in Spanish. Code and docs are in English.
 | Data | Postgres on Neon via Drizzle ORM; embedded PGlite for local development and tests |
 | Files | Vercel Blob, private store, direct browser uploads |
 | Charts | Custom SVG layouts, d3-zoom, Leaflet with OpenStreetMap tiles |
+| Places | CartoCiudad geocoder (Spain) and Photon (rest of the world), no API keys |
 | Hosting | Vercel |
 
 ## Local development

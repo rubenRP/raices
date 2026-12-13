@@ -1,7 +1,11 @@
 <script setup lang="ts">
-import type { Place } from '#shared/types/api'
+import type { Place, PlaceSuggestion } from '#shared/types/api'
 
-/** Create or edit a place, with coordinate lookup on OpenStreetMap. Emits the saved place. */
+/**
+ * Create or edit a place by hand. "Buscar en el mapa" looks the name up (CartoCiudad in Spain,
+ * OpenStreetMap abroad) and fills municipality, province, country and coordinates from the
+ * result you pick. Emits the saved place.
+ */
 const props = defineProps<{ place?: Place | null, initialName?: string }>()
 const emit = defineEmits<{ saved: [Place], cancel: [] }>()
 
@@ -20,14 +24,14 @@ const state = reactive({
 })
 const saving = ref(false)
 const searching = ref(false)
-const candidates = ref<Array<{ label: string, latitude: number, longitude: number }>>([])
+const candidates = ref<PlaceSuggestion[]>([])
 
 async function lookup() {
-  const q = [state.name, state.municipality, state.province, state.country].filter(Boolean).join(', ')
+  const q = state.name.trim()
   if (q.length < 2) return
   searching.value = true
   try {
-    candidates.value = await api<typeof candidates.value>('/api/geocode', { query: { q } })
+    candidates.value = await api<PlaceSuggestion[]>('/api/geocode', { query: { q } })
     if (!candidates.value.length) notify.error({ statusMessage: 'No he encontrado ese lugar en el mapa.' }, 'Sin resultados')
   } catch (error) {
     notify.error(error, 'No se pudo buscar')
@@ -36,10 +40,31 @@ async function lookup() {
   }
 }
 
-function pick(c: { latitude: number, longitude: number }) {
-  state.latitude = Math.round(c.latitude * 1e6) / 1e6
-  state.longitude = Math.round(c.longitude * 1e6) / 1e6
+function candidateDetail(c: PlaceSuggestion): string {
+  const where = c.detail ?? [c.municipality, c.province].filter(v => v && v !== c.name).join(', ')
+  return [c.kind, where, c.country !== 'España' ? c.country : ''].filter(Boolean).join(' · ')
+}
+
+async function pick(c: PlaceSuggestion) {
   candidates.value = []
+  state.municipality = c.municipality ?? ''
+  state.province = c.province ?? ''
+  state.country = c.country || state.country
+  let coords = c.latitude !== null && c.longitude !== null ? { latitude: c.latitude, longitude: c.longitude } : null
+  if (!coords) {
+    searching.value = true
+    try {
+      coords = await api<{ latitude: number, longitude: number } | null>('/api/geocode/resolve', { query: { ref: c.ref } })
+    } catch (error) {
+      notify.error(error, 'No se pudieron obtener las coordenadas')
+    } finally {
+      searching.value = false
+    }
+  }
+  if (coords) {
+    state.latitude = Math.round(coords.latitude * 1e6) / 1e6
+    state.longitude = Math.round(coords.longitude * 1e6) / 1e6
+  }
 }
 
 async function save() {
@@ -129,7 +154,8 @@ async function save() {
         color="neutral"
         variant="outline"
         :loading="searching"
-        label="Buscar"
+        :disabled="state.name.trim().length < 2"
+        label="Buscar en el mapa"
         @click="lookup"
       />
     </div>
@@ -139,12 +165,13 @@ async function save() {
     >
       <button
         v-for="c in candidates"
-        :key="c.label"
+        :key="c.ref"
         type="button"
         class="block w-full text-left px-3 py-2 text-sm hover:bg-elevated"
         @click="pick(c)"
       >
-        {{ c.label }}
+        <span class="block font-medium text-highlighted">{{ c.name }}</span>
+        <span class="block text-xs text-muted">{{ candidateDetail(c) }}</span>
       </button>
     </div>
     <UFormField label="Notas">

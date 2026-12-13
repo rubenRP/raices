@@ -225,6 +225,17 @@ function patchOf<T extends z.ZodRawShape>(schema: z.ZodObject<T>) {
 }
 
 export const placePatchSchema = patchOf(placeInputSchema)
+
+/** A geocoder suggestion picked in the place selector, saved (or matched) in one click. */
+export const placeImportSchema = z.object({
+  ref: z.string().trim().max(200).regex(/^(cartociudad:[A-Za-z_]+:[\w.-]+|photon:[NWR]\d+)$/, 'Referencia de lugar no válida'),
+  name: z.string().trim().min(1).max(300),
+  municipality: optionalText(300),
+  province: optionalText(300),
+  country: z.string().trim().min(1).max(200),
+  latitude: z.number().min(-90).max(90).nullable(),
+  longitude: z.number().min(-180).max(180).nullable()
+})
 export const repositoryPatchSchema = patchOf(repositoryInputSchema)
 export const sourcePatchSchema = patchOf(sourceInputSchema)
 export const taskPatchSchema = patchOf(taskInputSchema)

@@ -1,26 +1,115 @@
 <script setup lang="ts">
+import type { SelectMenuItem } from '@nuxt/ui'
+import type { Place, PlaceSuggestion } from '#shared/types/api'
 import { foldText } from '#shared/utils/names'
+import { isSamePlace } from '#shared/utils/places'
 
-/** Place selector; typing an unknown name offers to create it in a modal. */
+/**
+ * Place selector. As you type it lists your saved places and suggestions from the map
+ * (CartoCiudad in Spain, OpenStreetMap abroad); picking a suggestion saves it as a place with
+ * municipality, province, country and coordinates, or reuses the one already saved. Places the
+ * map does not know (a lost hamlet, a hermitage) can still be created by hand.
+ */
 const model = defineModel<string | null | undefined>()
 const props = withDefaults(defineProps<{ placeholder?: string }>(), { placeholder: 'Elige un lugar…' })
 
+const SUGGESTION = 'suggestion:'
+
+const api = useApi()
+const notify = useNotify()
 const { places } = usePlaces()
 const searchTerm = ref('')
+const suggestions = ref<PlaceSuggestion[]>([])
+const searching = ref(false)
+const importing = ref(false)
+const creating = ref<string | null>(null)
+
+let timer: ReturnType<typeof setTimeout> | undefined
+let lastRequest = 0
+watch(searchTerm, (term) => {
+  clearTimeout(timer)
+  const q = term.trim()
+  if (q.length < 3) {
+    lastRequest++
+    suggestions.value = []
+    searching.value = false
+    return
+  }
+  searching.value = true
+  timer = setTimeout(async () => {
+    const request = ++lastRequest
+    try {
+      const found = await api<PlaceSuggestion[]>('/api/geocode', { query: { q } })
+      if (request === lastRequest) suggestions.value = found
+    } catch {
+      // The map search is a convenience: saved places and "create by hand" keep working.
+      if (request === lastRequest) suggestions.value = []
+    } finally {
+      if (request === lastRequest) searching.value = false
+    }
+  }, 350)
+})
+onBeforeUnmount(() => clearTimeout(timer))
+
+function suggestionDetail(s: PlaceSuggestion): string {
+  const where = s.detail ?? [s.municipality, s.province].filter(v => v && v !== s.name).join(', ')
+  return [s.kind, where, s.country !== 'España' ? s.country : ''].filter(Boolean).join(' · ')
+}
+
+const items = computed<SelectMenuItem[][]>(() => {
+  const q = foldText(searchTerm.value)
+  const saved = places.value
+    .filter(p => p.id === model.value || !q || foldText(placeLabel(p)).includes(q))
+    .slice(0, 60)
+  const current = places.value.find(p => p.id === model.value)
+  if (current && !saved.includes(current)) saved.unshift(current)
+
+  const fresh = suggestions.value.filter(s => !places.value.some(p => isSamePlace(p, s)))
+
+  const groups: SelectMenuItem[][] = []
+  if (saved.length) {
+    groups.push([
+      { type: 'label' as const, label: 'Tus lugares' },
+      ...saved.map(p => ({ value: p.id, label: placeLabel(p), icon: p.latitude !== null ? 'i-lucide-map-pin' : 'i-lucide-map-pin-off' }))
+    ])
+  }
+  if (fresh.length) {
+    groups.push([
+      { type: 'label' as const, label: 'Sugerencias del mapa' },
+      ...fresh.map(s => ({ value: `${SUGGESTION}${s.ref}`, label: s.name, description: suggestionDetail(s), icon: 'i-lucide-map-pin-plus' }))
+    ])
+  }
+  return groups
+})
+
 /** USelectMenu wants undefined for "nothing selected"; the API uses null. */
 const selected = computed({
   get: () => model.value ?? undefined,
-  set: (value: string | undefined) => { model.value = value ?? null }
+  set: (value: string | undefined) => {
+    if (value?.startsWith(SUGGESTION)) {
+      const suggestion = suggestions.value.find(s => s.ref === value.slice(SUGGESTION.length))
+      if (suggestion) void importSuggestion(suggestion)
+      return
+    }
+    model.value = value ?? null
+  }
 })
-const creating = ref<string | null>(null)
 
-const items = computed(() => {
-  const q = foldText(searchTerm.value)
-  return places.value
-    .filter(p => !q || foldText(placeLabel(p)).includes(q))
-    .slice(0, 80)
-    .map(p => ({ value: p.id, label: placeLabel(p), icon: p.latitude !== null ? 'i-lucide-map-pin' : 'i-lucide-map-pin-off' }))
-})
+async function importSuggestion(s: PlaceSuggestion) {
+  importing.value = true
+  try {
+    const place = await api<Place>('/api/places/import', {
+      method: 'POST',
+      body: { ref: s.ref, name: s.name, municipality: s.municipality, province: s.province, country: s.country, latitude: s.latitude, longitude: s.longitude }
+    })
+    await refreshNuxtData('places')
+    model.value = place.id
+  } catch (error) {
+    notify.error(error, 'No se ha podido guardar el lugar')
+  } finally {
+    importing.value = false
+  }
+}
 </script>
 
 <template>
@@ -33,16 +122,17 @@ const items = computed(() => {
       ignore-filter
       create-item="always"
       clear
+      :loading="searching || importing"
       :placeholder="props.placeholder"
-      :search-input="{ placeholder: 'Busca o crea un lugar…', icon: 'i-lucide-search' }"
+      :search-input="{ placeholder: 'Escribe un pueblo, una parroquia, una ciudad…', icon: 'i-lucide-search' }"
       class="w-full"
       @create="(text: string) => (creating = text)"
     >
       <template #create-item-label="{ item }">
-        Crear lugar «{{ item }}»
+        Crear «{{ item }}» a mano
       </template>
       <template #empty>
-        No hay lugares
+        {{ searching ? 'Buscando en el mapa…' : 'No hay lugares' }}
       </template>
     </USelectMenu>
     <UModal

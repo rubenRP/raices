@@ -1,10 +1,10 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { addRelativeSchema, citationInputSchema, eventInputSchema, personInputSchema, placeInputSchema, sourceInputSchema, taskInputSchema } from '../../shared/utils/schemas'
+import { addRelativeSchema, citationInputSchema, eventInputSchema, personInputSchema, placeImportSchema, placeInputSchema, sourceInputSchema, taskInputSchema } from '../../shared/utils/schemas'
 import { createLocalDb } from '../db/local'
 import type { Db } from '../utils/db'
 import { createEvent, listEvents } from './events'
 import { addRelative, createPerson, deletePerson, getGraph, getPersonDetail, listPersons, setChild } from './people'
-import { createPlace, getStats } from './places'
+import { createPlace, getStats, importPlace } from './places'
 import { createCitation, createSource, listCitationsForPerson } from './sources'
 import { createTask, updateTask } from './tasks'
 
@@ -122,5 +122,43 @@ describe('events, sources and summaries', () => {
     expect(stats.persons).toBeGreaterThan(5)
     expect(stats.earliestYear).toBe(1730)
     expect(stats.openTasks).toBe(1)
+  })
+})
+
+describe('importing places from the map', () => {
+  const suggestion = (input: Partial<Parameters<typeof placeImportSchema.parse>[0]> = {}) => placeImportSchema.parse({
+    ref: 'cartociudad:poblacion:700006283',
+    name: 'Santa Marina de Torre',
+    municipality: 'Torre del Bierzo',
+    province: 'León',
+    country: 'España',
+    latitude: null,
+    longitude: null,
+    ...input
+  })
+
+  it('creates the place with the coordinates resolved from the provider', async () => {
+    const refs: string[] = []
+    const place = await importPlace(db, suggestion(), async (ref) => {
+      refs.push(ref)
+      return { latitude: 42.5866, longitude: -6.337 }
+    })
+    expect(refs).toEqual(['cartociudad:poblacion:700006283'])
+    expect(place).toMatchObject({ name: 'Santa Marina de Torre', municipality: 'Torre del Bierzo', province: 'León', latitude: 42.5866, longitude: -6.337 })
+  })
+
+  it('reuses a place saved by hand and fills in what it lacked', async () => {
+    const manual = await createPlace(db, placeInputSchema.parse({ name: 'Villar de las Traviesas' }))
+    const place = await importPlace(db, suggestion({ ref: 'cartociudad:poblacion:1', name: 'Villar de las Traviesas', latitude: 42.6, longitude: -6.4 }), async () => null)
+    expect(place.id).toBe(manual.id)
+    expect(place).toMatchObject({ municipality: 'Torre del Bierzo', province: 'León', latitude: 42.6, longitude: -6.4 })
+  })
+
+  it('does not look coordinates up again for a complete place', async () => {
+    const first = await importPlace(db, suggestion({ ref: 'photon:R1', name: 'Rosario', municipality: null, province: 'Santa Fe', country: 'Argentina', latitude: -32.96, longitude: -60.66 }), async () => null)
+    const again = await importPlace(db, suggestion({ ref: 'photon:R1', name: 'Rosario', municipality: null, province: 'Santa Fe', country: 'Argentina', latitude: -32.96, longitude: -60.66 }), async () => {
+      throw new Error('should not resolve')
+    })
+    expect(again.id).toBe(first.id)
   })
 })

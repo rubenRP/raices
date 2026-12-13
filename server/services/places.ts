@@ -2,7 +2,8 @@ import { asc, count, countDistinct, eq, isNotNull, min, ne, sql } from 'drizzle-
 import { createError } from 'h3'
 import type { z } from 'zod'
 import type { AppSettings, Place, PlaceWithCounts, Stats } from '../../shared/types/api'
-import type { placeInputSchema, placePatchSchema } from '../../shared/utils/schemas'
+import { isSamePlace } from '../../shared/utils/places'
+import type { placeImportSchema, placeInputSchema, placePatchSchema } from '../../shared/utils/schemas'
 import { events, families, media, persons, places, researchTasks, settings, sources } from '../db/schema'
 import type { Db } from '../utils/db'
 import { recentPersons } from './people'
@@ -39,6 +40,48 @@ export async function updatePlace(db: Db, id: string, input: z.output<typeof pla
 
 export async function deletePlace(db: Db, id: string): Promise<void> {
   await db.delete(places).where(eq(places.id, id))
+}
+
+type Coordinates = { latitude: number, longitude: number }
+
+/**
+ * Saves a geocoder suggestion as a place, or returns the place already saved under that name
+ * (see `isSamePlace`), filling in whatever it lacked: municipality, province, coordinates.
+ * `resolve` looks up coordinates for suggestions that came without them.
+ */
+export async function importPlace(
+  db: Db,
+  input: z.output<typeof placeImportSchema>,
+  resolve: (ref: string) => Promise<Coordinates | null>
+): Promise<Place> {
+  let coords: Coordinates | null = input.latitude !== null && input.longitude !== null
+    ? { latitude: input.latitude, longitude: input.longitude }
+    : null
+  const existing = (await db.select().from(places)).find(p => isSamePlace(p, input))
+
+  if (existing) {
+    const patch: Partial<typeof places.$inferInsert> = {}
+    if (!existing.municipality && input.municipality) patch.municipality = input.municipality
+    if (!existing.province && input.province) patch.province = input.province
+    if (existing.latitude === null || existing.longitude === null) {
+      coords ??= await resolve(input.ref)
+      if (coords) Object.assign(patch, coords)
+    }
+    if (!Object.keys(patch).length) return toPlace(existing)
+    const [row] = await db.update(places).set(patch).where(eq(places.id, existing.id)).returning()
+    return toPlace(row!)
+  }
+
+  coords ??= await resolve(input.ref)
+  const [row] = await db.insert(places).values({
+    name: input.name,
+    municipality: input.municipality ?? null,
+    province: input.province ?? null,
+    country: input.country,
+    latitude: coords?.latitude ?? null,
+    longitude: coords?.longitude ?? null
+  }).returning()
+  return toPlace(row!)
 }
 
 /* ------------------------------ settings/stats ----------------------------- */

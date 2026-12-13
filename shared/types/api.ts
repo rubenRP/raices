@@ -74,6 +74,27 @@ export interface PlaceWithCounts extends Place {
   eventCount: number
 }
 
+/** Where a place suggestion comes from: CartoCiudad (Spain, IGN) or Photon (OpenStreetMap, worldwide). */
+export type PlaceSuggestionSource = 'cartociudad' | 'photon'
+
+/** A place found by the geocoders, ready to be saved as a place in one click. */
+export interface PlaceSuggestion {
+  /** Provider reference, e.g. "cartociudad:poblacion:700000472" or "photon:R342022". */
+  ref: string
+  source: PlaceSuggestionSource
+  /** Kind of place in Spanish: "Población", "Municipio", "Iglesia"… */
+  kind: string
+  name: string
+  municipality: string | null
+  province: string | null
+  country: string
+  /** Extra context, e.g. the full address of a landmark. */
+  detail: string | null
+  /** Null when the provider only gives coordinates on a second lookup (CartoCiudad). */
+  latitude: number | null
+  longitude: number | null
+}
+
 export interface EventParticipant {
   id: string
   personId: string
