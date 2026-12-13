@@ -20,6 +20,8 @@ const notify = useNotify()
 const { places } = usePlaces()
 const searchTerm = ref('')
 const suggestions = ref<PlaceSuggestion[]>([])
+/** Every suggestion shown so far, by ref: picking one must not depend on the current list. */
+const seen = new Map<string, PlaceSuggestion>()
 const searching = ref(false)
 const importing = ref(false)
 const creating = ref<string | null>(null)
@@ -40,6 +42,7 @@ watch(searchTerm, (term) => {
     const request = ++lastRequest
     try {
       const found = await api<PlaceSuggestion[]>('/api/geocode', { query: { q } })
+      for (const s of found) seen.set(s.ref, s)
       if (request === lastRequest) suggestions.value = found
     } catch {
       // The map search is a convenience: saved places and "create by hand" keep working.
@@ -82,12 +85,16 @@ const items = computed<SelectMenuItem[][]>(() => {
   return groups
 })
 
-/** USelectMenu wants undefined for "nothing selected"; the API uses null. */
+/**
+ * Always null rather than undefined when empty: Reka's combobox treats an undefined value as
+ * uncontrolled, keeps its own copy and reports changes a tick later, after the search term (and
+ * with it the suggestion list) has been reset. It would then show the raw "suggestion:…" value.
+ */
 const selected = computed({
-  get: () => model.value ?? undefined,
-  set: (value: string | undefined) => {
+  get: () => model.value ?? null,
+  set: (value: string | null | undefined) => {
     if (value?.startsWith(SUGGESTION)) {
-      const suggestion = suggestions.value.find(s => s.ref === value.slice(SUGGESTION.length))
+      const suggestion = seen.get(value.slice(SUGGESTION.length))
       if (suggestion) void importSuggestion(suggestion)
       return
     }
