@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import { isBrowserImage } from '#shared/utils/format'
 import type { MediaItem } from '#shared/types/api'
 import { MEDIA_KIND_LABELS } from '#shared/constants/domain'
 
 /** Square thumbnail: the image itself, or an icon for PDFs and other files. */
 const props = withDefaults(defineProps<{ item: Pick<MediaItem, 'url' | 'contentType' | 'title' | 'kind'>, size?: 'sm' | 'md' | 'lg' }>(), { size: 'md' })
 
-const isImage = computed(() => props.item.contentType.startsWith('image/'))
+const isImage = computed(() => isBrowserImage(props.item.contentType))
 const icon = computed(() => props.item.contentType === 'application/pdf' ? 'i-lucide-file-text' : 'i-lucide-file')
 </script>
 

@@ -31,3 +31,13 @@ describe('formatBytes', () => {
     expect(formatBytes(5 * 1024 * 1024 + 300_000)).toBe('5,3 MB')
   })
 })
+
+describe('isBrowserImage', () => {
+  it('accepts web image types and rejects TIFF and SVG', async () => {
+    const { isBrowserImage } = await import('./format')
+    expect(isBrowserImage('image/jpeg')).toBe(true)
+    expect(isBrowserImage('image/tiff')).toBe(false)
+    expect(isBrowserImage('image/svg+xml')).toBe(false)
+    expect(isBrowserImage('application/pdf')).toBe(false)
+  })
+})

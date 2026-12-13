@@ -32,3 +32,8 @@ export function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`
   return `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB`
 }
+
+/** Image types every browser can show in an <img> (TIFF scans, for example, cannot). */
+export function isBrowserImage(contentType: string): boolean {
+  return /^image\/(png|jpe?g|gif|webp|avif|bmp)$/i.test(contentType)
+}
