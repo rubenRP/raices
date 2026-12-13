@@ -46,6 +46,7 @@ const searchGroups = computed(() => [{
       :default-size="15"
       :min-size="12"
       :max-size="20"
+      class="print:hidden"
       :ui="{ footer: 'border-t border-default' }"
     >
       <template #header="{ collapsed }">

@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { addRelativeSchema, citationInputSchema, eventInputSchema, personInputSchema, placeInputSchema, sourceInputSchema, taskInputSchema } from '../../shared/utils/schemas'
-import { createLocalDb, type Db } from '../utils/db'
+import { createLocalDb } from '../db/local'
+import type { Db } from '../utils/db'
 import { createEvent, listEvents } from './events'
 import { addRelative, createPerson, deletePerson, getGraph, getPersonDetail, listPersons, setChild } from './people'
 import { createPlace, getStats } from './places'

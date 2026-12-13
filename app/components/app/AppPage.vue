@@ -19,6 +19,7 @@ useHead({ title: () => `${props.title} · Raíces` })
   >
     <template #header>
       <UDashboardNavbar
+        class="print:hidden"
         :title="props.title"
         :ui="{ title: 'font-display text-lg truncate' }"
       >

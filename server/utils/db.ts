@@ -25,22 +25,9 @@ async function createDb(): Promise<Db> {
     return drizzle(neon(url), { schema }) as unknown as Db
   }
   if (import.meta.dev) {
+    // Dead code in production builds, so PGlite is never bundled there.
+    const { createLocalDb } = await import('../db/local')
     return createLocalDb('.data/pglite')
   }
   throw createError({ statusCode: 500, statusMessage: 'Falta DATABASE_URL en la configuración del servidor.' })
-}
-
-/** Embedded Postgres for local development and tests. `dataDir` undefined keeps it in memory. */
-export async function createLocalDb(dataDir?: string): Promise<Db> {
-  const { PGlite } = await import('@electric-sql/pglite')
-  const { drizzle } = await import('drizzle-orm/pglite')
-  const { migrate } = await import('drizzle-orm/pglite/migrator')
-  if (dataDir) {
-    const { mkdir } = await import('node:fs/promises')
-    await mkdir(dataDir, { recursive: true })
-  }
-  const client = new PGlite(dataDir)
-  const db = drizzle(client, { schema })
-  await migrate(db, { migrationsFolder: 'drizzle' })
-  return db as unknown as Db
 }
