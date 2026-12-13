@@ -1,0 +1,173 @@
+<script setup lang="ts">
+import type { Place } from '#shared/types/api'
+
+/** Create or edit a place, with coordinate lookup on OpenStreetMap. Emits the saved place. */
+const props = defineProps<{ place?: Place | null, initialName?: string }>()
+const emit = defineEmits<{ saved: [Place], cancel: [] }>()
+
+const api = useApi()
+const notify = useNotify()
+
+const state = reactive({
+  name: props.place?.name ?? props.initialName ?? '',
+  parish: props.place?.parish ?? '',
+  municipality: props.place?.municipality ?? '',
+  province: props.place?.province ?? '',
+  country: props.place?.country ?? 'España',
+  latitude: props.place?.latitude ?? null as number | null,
+  longitude: props.place?.longitude ?? null as number | null,
+  notes: props.place?.notes ?? ''
+})
+const saving = ref(false)
+const searching = ref(false)
+const candidates = ref<Array<{ label: string, latitude: number, longitude: number }>>([])
+
+async function lookup() {
+  const q = [state.name, state.municipality, state.province, state.country].filter(Boolean).join(', ')
+  if (q.length < 2) return
+  searching.value = true
+  try {
+    candidates.value = await api<typeof candidates.value>('/api/places/geocode', { query: { q } })
+    if (!candidates.value.length) notify.error({ statusMessage: 'No he encontrado ese lugar en el mapa.' }, 'Sin resultados')
+  } catch (error) {
+    notify.error(error, 'No se pudo buscar')
+  } finally {
+    searching.value = false
+  }
+}
+
+function pick(c: { latitude: number, longitude: number }) {
+  state.latitude = Math.round(c.latitude * 1e6) / 1e6
+  state.longitude = Math.round(c.longitude * 1e6) / 1e6
+  candidates.value = []
+}
+
+async function save() {
+  if (!state.name.trim()) return
+  saving.value = true
+  try {
+    const body = { ...state, latitude: state.latitude ?? null, longitude: state.longitude ?? null }
+    const saved = props.place
+      ? await api<Place>(`/api/places/${props.place.id}`, { method: 'PATCH', body })
+      : await api<Place>('/api/places', { method: 'POST', body })
+    await refreshNuxtData('places')
+    emit('saved', saved)
+  } catch (error) {
+    notify.error(error)
+  } finally {
+    saving.value = false
+  }
+}
+</script>
+
+<template>
+  <form
+    class="space-y-4"
+    @submit.prevent="save"
+  >
+    <UFormField
+      label="Nombre"
+      required
+    >
+      <UInput
+        v-model="state.name"
+        placeholder="San Andrés de las Puentes"
+        class="w-full"
+        autofocus
+      />
+    </UFormField>
+    <div class="grid sm:grid-cols-2 gap-4">
+      <UFormField label="Municipio">
+        <UInput
+          v-model="state.municipality"
+          placeholder="Torre del Bierzo"
+          class="w-full"
+        />
+      </UFormField>
+      <UFormField label="Provincia">
+        <UInput
+          v-model="state.province"
+          placeholder="León"
+          class="w-full"
+        />
+      </UFormField>
+      <UFormField
+        label="Parroquia"
+        help="Si es distinta del lugar (anejos)."
+      >
+        <UInput
+          v-model="state.parish"
+          class="w-full"
+        />
+      </UFormField>
+      <UFormField label="País">
+        <UInput
+          v-model="state.country"
+          class="w-full"
+        />
+      </UFormField>
+    </div>
+    <div class="grid grid-cols-[1fr_1fr_auto] gap-2 items-end">
+      <UFormField label="Latitud">
+        <UInputNumber
+          v-model="state.latitude"
+          :step="0.000001"
+          :format-options="{ maximumFractionDigits: 6 }"
+          class="w-full"
+        />
+      </UFormField>
+      <UFormField label="Longitud">
+        <UInputNumber
+          v-model="state.longitude"
+          :step="0.000001"
+          :format-options="{ maximumFractionDigits: 6 }"
+          class="w-full"
+        />
+      </UFormField>
+      <UButton
+        icon="i-lucide-map-pinned"
+        color="neutral"
+        variant="outline"
+        :loading="searching"
+        label="Buscar"
+        @click="lookup"
+      />
+    </div>
+    <div
+      v-if="candidates.length"
+      class="rounded-md border border-default divide-y divide-default"
+    >
+      <button
+        v-for="c in candidates"
+        :key="c.label"
+        type="button"
+        class="block w-full text-left px-3 py-2 text-sm hover:bg-elevated"
+        @click="pick(c)"
+      >
+        {{ c.label }}
+      </button>
+    </div>
+    <UFormField label="Notas">
+      <UTextarea
+        v-model="state.notes"
+        :rows="2"
+        autoresize
+        class="w-full"
+      />
+    </UFormField>
+    <div class="flex justify-end gap-2">
+      <UButton
+        color="neutral"
+        variant="ghost"
+        label="Cancelar"
+        @click="emit('cancel')"
+      />
+      <UButton
+        type="submit"
+        :loading="saving"
+        :disabled="!state.name.trim()"
+        label="Guardar lugar"
+      />
+    </div>
+  </form>
+</template>

@@ -1,0 +1,125 @@
+import { beforeAll, describe, expect, it } from 'vitest'
+import { addRelativeSchema, citationInputSchema, eventInputSchema, personInputSchema, placeInputSchema, sourceInputSchema, taskInputSchema } from '../../shared/utils/schemas'
+import { createLocalDb, type Db } from '../utils/db'
+import { createEvent, listEvents } from './events'
+import { addRelative, createPerson, deletePerson, getGraph, getPersonDetail, listPersons, setChild } from './people'
+import { createPlace, getStats } from './places'
+import { createCitation, createSource, listCitationsForPerson } from './sources'
+import { createTask, updateTask } from './tasks'
+
+let db: Db
+
+beforeAll(async () => {
+  db = await createLocalDb()
+}, 30_000)
+
+const person = (input: Parameters<typeof personInputSchema.parse>[0]) => createPerson(db, personInputSchema.parse(input))
+const relative = (id: string, input: Parameters<typeof addRelativeSchema.parse>[0]) => addRelative(db, id, addRelativeSchema.parse(input))
+
+describe('people and families', () => {
+  it('adds parents into one family and a sibling through it', async () => {
+    const me = await person({ givenNames: 'Rubén', surname1: 'Rodríguez', sex: 'male' })
+    const father = await relative(me.id, { kind: 'father', newPerson: { givenNames: 'José', surname1: 'Rodríguez' } })
+    const mother = await relative(me.id, { kind: 'mother', newPerson: { givenNames: 'María', surname1: 'Pérez' } })
+    expect(mother.familyId).toBe(father.familyId)
+
+    const sister = await relative(father.relativeId, { kind: 'child', familyId: father.familyId, newPerson: { givenNames: 'Ana', surname1: 'Rodríguez', sex: 'female' } })
+    expect(sister.familyId).toBe(father.familyId)
+
+    const detail = await getPersonDetail(db, me.id)
+    expect(detail.parentFamilies).toHaveLength(1)
+    const parents = detail.parentFamilies[0]!
+    expect(parents.partner1?.givenNames).toBe('José')
+    expect(parents.partner1?.sex).toBe('male')
+    expect(parents.partner2?.givenNames).toBe('María')
+    expect(parents.children.map(c => c.person.givenNames).sort()).toEqual(['Ana', 'Rubén'])
+  })
+
+  it('keeps adoptive parents in a separate family', async () => {
+    const child = await person({ givenNames: 'Pedro' })
+    const bio = await relative(child.id, { kind: 'father', newPerson: { givenNames: 'Bio' } })
+    const adoptive = await relative(child.id, { kind: 'father', childRelation: 'adopted', newPerson: { givenNames: 'Adoptivo' } })
+    expect(adoptive.familyId).not.toBe(bio.familyId)
+    const detail = await getPersonDetail(db, child.id)
+    expect(detail.parentFamilies.map(f => f.relation).sort()).toEqual(['adopted', 'biological'])
+  })
+
+  it('supports several partners with their own children', async () => {
+    const widower = await person({ givenNames: 'Tomás', sex: 'male' })
+    const first = await relative(widower.id, { kind: 'partner', newPerson: { givenNames: 'Primera', sex: 'female' } })
+    const second = await relative(widower.id, { kind: 'partner', newPerson: { givenNames: 'Segunda', sex: 'female' } })
+    await relative(widower.id, { kind: 'child', familyId: first.familyId, newPerson: { givenNames: 'Hijo1' } })
+    await relative(widower.id, { kind: 'child', familyId: second.familyId, newPerson: { givenNames: 'Hijo2' } })
+    const detail = await getPersonDetail(db, widower.id)
+    expect(detail.families).toHaveLength(2)
+    expect(detail.families.map(f => f.children.map(c => c.person.givenNames))).toEqual([['Hijo1'], ['Hijo2']])
+  })
+
+  it('refuses links that create cycles', async () => {
+    const grandpa = await person({ givenNames: 'Abuelo' })
+    const dad = await relative(grandpa.id, { kind: 'child', newPerson: { givenNames: 'Padre' } })
+    await expect(relative(dad.relativeId, { kind: 'child', existingPersonId: grandpa.id })).rejects.toThrow(/ciclo/)
+    await expect(setChild(db, dad.familyId, grandpa.id)).rejects.toThrow()
+  })
+
+  it('deletes a person and empty families', async () => {
+    const lonely = await person({ givenNames: 'Solo' })
+    const link = await relative(lonely.id, { kind: 'partner', newPerson: { givenNames: 'Pareja' } })
+    await deletePerson(db, lonely.id)
+    await deletePerson(db, link.relativeId)
+    const graph = await getGraph(db)
+    expect(graph.families.find(f => f.id === link.familyId)).toBeUndefined()
+  })
+})
+
+describe('events, sources and summaries', () => {
+  it('summarizes birth, death and occupation from events', async () => {
+    const place = await createPlace(db, placeInputSchema.parse({ name: 'San Andrés de las Puentes', municipality: 'Torre del Bierzo' }))
+    const p = await person({ givenNames: 'Manuel', surname1: 'García' })
+    await createEvent(db, eventInputSchema.parse({ type: 'baptism', date: { qualifier: 'exact', start: { year: 1730, month: 3, day: 2 } }, placeId: place.id, participants: [{ personId: p.id }] }))
+    await createEvent(db, eventInputSchema.parse({ type: 'burial', date: { qualifier: 'about', start: { year: 1790 } }, participants: [{ personId: p.id }] }))
+    await createEvent(db, eventInputSchema.parse({ type: 'occupation', value: 'Labrador', date: { qualifier: 'exact', start: { year: 1752 } }, participants: [{ personId: p.id }] }))
+
+    const summary = (await listPersons(db)).find(s => s.id === p.id)!
+    expect(summary.birth).toEqual({ type: 'baptism', date: { qualifier: 'exact', start: { year: 1730, month: 3, day: 2 } }, placeName: 'San Andrés de las Puentes' })
+    expect(summary.death?.type).toBe('burial')
+    expect(summary.occupation).toBe('Labrador')
+
+    const timeline = await listEvents(db, { personId: p.id })
+    expect(timeline.map(e => e.type)).toEqual(['baptism', 'occupation', 'burial'])
+  })
+
+  it('includes godparents and family events in a person timeline', async () => {
+    const husband = await person({ givenNames: 'Juan', sex: 'male' })
+    const wife = await relative(husband.id, { kind: 'partner', newPerson: { givenNames: 'Juana', sex: 'female' } })
+    const godfather = await person({ givenNames: 'Padrino' })
+    const marriage = await createEvent(db, eventInputSchema.parse({ type: 'marriage', familyId: wife.familyId, date: { qualifier: 'exact', start: { year: 1760 } }, participants: [{ personId: godfather.id, role: 'witness' }] }))
+
+    const wifeDetail = await getPersonDetail(db, wife.relativeId)
+    expect(wifeDetail.events.map(e => e.id)).toContain(marriage.id)
+    const witnessDetail = await getPersonDetail(db, godfather.id)
+    expect(witnessDetail.events[0]?.participants[0]?.role).toBe('witness')
+
+    const source = await createSource(db, sourceInputSchema.parse({ title: 'Libro 2 de matrimonios', kind: 'parish_register' }))
+    await createCitation(db, citationInputSchema.parse({ sourceId: source.id, eventId: marriage.id, detail: 'f. 12v', quality: 'primary' }))
+    const citations = await listCitationsForPerson(db, husband.id)
+    expect(citations).toHaveLength(1)
+    expect(citations[0]?.targetLabel).toBe('Matrimonio')
+  })
+
+  it('marks tasks done and reopens them', async () => {
+    const task = await createTask(db, taskInputSchema.parse({ title: 'Pedir certificado literal' }))
+    expect(task.completedAt).toBeNull()
+    const done = await updateTask(db, task.id, { status: 'done' })
+    expect(done.completedAt).not.toBeNull()
+    const reopened = await updateTask(db, task.id, { status: 'todo' })
+    expect(reopened.completedAt).toBeNull()
+  })
+
+  it('computes stats', async () => {
+    const stats = await getStats(db)
+    expect(stats.persons).toBeGreaterThan(5)
+    expect(stats.earliestYear).toBe(1730)
+    expect(stats.openTasks).toBe(1)
+  })
+})

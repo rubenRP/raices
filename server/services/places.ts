@@ -1,0 +1,89 @@
+import { asc, count, countDistinct, eq, isNotNull, min, ne, sql } from 'drizzle-orm'
+import { createError } from 'h3'
+import type { z } from 'zod'
+import type { AppSettings, Place, PlaceWithCounts, Stats } from '../../shared/types/api'
+import type { placeInputSchema, placePatchSchema } from '../../shared/utils/schemas'
+import { events, families, media, persons, places, researchTasks, settings, sources } from '../db/schema'
+import type { Db } from '../utils/db'
+import { recentPersons } from './people'
+
+function toPlace(p: typeof places.$inferSelect): Place {
+  return { ...p, createdAt: p.createdAt.toISOString(), updatedAt: p.updatedAt.toISOString() }
+}
+
+export async function listPlaces(db: Db): Promise<PlaceWithCounts[]> {
+  const [rows, counts] = await Promise.all([
+    db.select().from(places).orderBy(asc(places.name)),
+    db.select({ placeId: events.placeId, n: count() }).from(events).where(isNotNull(events.placeId)).groupBy(events.placeId)
+  ])
+  const countBy = new Map(counts.map(c => [c.placeId, Number(c.n)]))
+  return rows.map(p => ({ ...toPlace(p), eventCount: countBy.get(p.id) ?? 0 }))
+}
+
+export async function getPlace(db: Db, id: string): Promise<Place> {
+  const [row] = await db.select().from(places).where(eq(places.id, id))
+  if (!row) throw createError({ statusCode: 404, statusMessage: 'El lugar no existe.' })
+  return toPlace(row)
+}
+
+export async function createPlace(db: Db, input: z.output<typeof placeInputSchema>): Promise<Place> {
+  const [row] = await db.insert(places).values(input).returning()
+  return toPlace(row!)
+}
+
+export async function updatePlace(db: Db, id: string, input: z.output<typeof placePatchSchema>): Promise<Place> {
+  const [row] = await db.update(places).set(input).where(eq(places.id, id)).returning()
+  if (!row) throw createError({ statusCode: 404, statusMessage: 'El lugar no existe.' })
+  return toPlace(row)
+}
+
+export async function deletePlace(db: Db, id: string): Promise<void> {
+  await db.delete(places).where(eq(places.id, id))
+}
+
+/* ------------------------------ settings/stats ----------------------------- */
+
+export async function getSettings(db: Db): Promise<AppSettings> {
+  const rows = await db.select().from(settings)
+  const map = new Map(rows.map(r => [r.key, r.value]))
+  return { homePersonId: (map.get('homePersonId') as string | null | undefined) ?? null }
+}
+
+export async function updateSettings(db: Db, input: Partial<AppSettings>): Promise<AppSettings> {
+  for (const [key, value] of Object.entries(input)) {
+    if (value === undefined) continue
+    await db.insert(settings).values({ key, value: value as never })
+      .onConflictDoUpdate({ target: settings.key, set: { value: value as never, updatedAt: new Date() } })
+  }
+  return getSettings(db)
+}
+
+export async function getStats(db: Db): Promise<Stats> {
+  const [[p], [f], [e], [s], [m], [t], surnameRows, [earliest], recent] = await Promise.all([
+    db.select({ n: count() }).from(persons),
+    db.select({ n: count() }).from(families),
+    db.select({ n: count() }).from(events),
+    db.select({ n: count() }).from(sources),
+    db.select({ n: count() }).from(media),
+    db.select({ n: count() }).from(researchTasks).where(sql`${researchTasks.status} in ('todo', 'in_progress', 'waiting')`),
+    db.select({ surname: persons.surname1, count: countDistinct(persons.id) })
+      .from(persons)
+      .where(ne(persons.surname1, ''))
+      .groupBy(persons.surname1)
+      .orderBy(sql`2 desc`, asc(persons.surname1))
+      .limit(12),
+    db.select({ sort: min(events.dateSort) }).from(events),
+    recentPersons(db)
+  ])
+  return {
+    persons: Number(p?.n ?? 0),
+    families: Number(f?.n ?? 0),
+    events: Number(e?.n ?? 0),
+    sources: Number(s?.n ?? 0),
+    media: Number(m?.n ?? 0),
+    openTasks: Number(t?.n ?? 0),
+    surnames: surnameRows.map(r => ({ surname: r.surname, count: Number(r.count) })),
+    earliestYear: earliest?.sort ? Math.floor(earliest.sort / 10000) : null,
+    recentPersons: recent
+  }
+}

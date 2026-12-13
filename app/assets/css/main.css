@@ -1,0 +1,122 @@
+@import "@fontsource-variable/public-sans/wght.css";
+@import "@fontsource-variable/source-serif-4/wght.css";
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+/*
+ * Raíces palette: terracotta (earth, roof tiles of El Bierzo) on parchment.
+ */
+
+@theme static {
+  --font-sans: 'Public Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Source Serif 4 Variable', ui-serif, Georgia, serif;
+
+  --color-terracotta-50: #FBF4EF;
+  --color-terracotta-100: #F5E4D8;
+  --color-terracotta-200: #EBC6AE;
+  --color-terracotta-300: #DDA27F;
+  --color-terracotta-400: #CC7C54;
+  --color-terracotta-500: #B5603A;
+  --color-terracotta-600: #9A4B2C;
+  --color-terracotta-700: #7D3B24;
+  --color-terracotta-800: #632F1F;
+  --color-terracotta-900: #4F271B;
+  --color-terracotta-950: #2C130C;
+
+  --color-parchment-50: #FBF8F2;
+  --color-parchment-100: #F4EEE2;
+  --color-parchment-200: #E7DECD;
+  --color-parchment-300: #D3C7B1;
+  --color-parchment-400: #ADA08A;
+  --color-parchment-500: #877A66;
+  --color-parchment-600: #685D4D;
+  --color-parchment-700: #4E463B;
+  --color-parchment-800: #36312A;
+  --color-parchment-900: #24201C;
+  --color-parchment-950: #161310;
+
+  --color-moss-50: #F3F6EF;
+  --color-moss-100: #E3EBDA;
+  --color-moss-200: #C6D6B4;
+  --color-moss-300: #A2BC88;
+  --color-moss-400: #7F9F62;
+  --color-moss-500: #628347;
+  --color-moss-600: #4C6837;
+  --color-moss-700: #3C522D;
+  --color-moss-800: #314227;
+  --color-moss-900: #2A3822;
+  --color-moss-950: #141E10;
+}
+
+@layer base {
+  html,
+  body {
+    @apply bg-default text-default antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-serif);
+    letter-spacing: -0.01em;
+  }
+}
+
+:root {
+  --ui-radius: 0.375rem;
+  --ui-primary: var(--ui-color-primary-600);
+
+  --ui-bg: #FBF8F2;
+  --ui-bg-muted: #F4EEE2;
+  --ui-bg-elevated: #FFFDF9;
+  --ui-bg-accented: #E9E0CF;
+  --ui-bg-inverted: #24201C;
+
+  --ui-text-dimmed: #877A66;
+  --ui-text-muted: #685D4D;
+  --ui-text-toned: #4E463B;
+  --ui-text: #36312A;
+  --ui-text-highlighted: #1E1A16;
+
+  --ui-border: #E2D8C5;
+  --ui-border-muted: #ECE4D5;
+  --ui-border-accented: #D3C7B1;
+
+  /* Chart colours, by sex. Validated for contrast on both surfaces. */
+  --tree-male: #3D6A8C;
+  --tree-male-soft: #E3ECF3;
+  --tree-female: #A24A64;
+  --tree-female-soft: #F5E3E8;
+  --tree-unknown: #7A6F5E;
+  --tree-unknown-soft: #EEE8DC;
+  --tree-line: #B9AC95;
+}
+
+.dark {
+  --ui-primary: var(--ui-color-primary-400);
+
+  --ui-bg: #171512;
+  --ui-bg-muted: #1F1C18;
+  --ui-bg-elevated: #26221D;
+  --ui-bg-accented: #322D26;
+  --ui-bg-inverted: #F4EEE2;
+
+  --ui-text-dimmed: #8C8273;
+  --ui-text-muted: #A89E8E;
+  --ui-text-toned: #BFB6A7;
+  --ui-text: #DCD5C9;
+  --ui-text-highlighted: #FAF7F1;
+
+  --ui-border: #322D26;
+  --ui-border-muted: #28241F;
+  --ui-border-accented: #3E382F;
+
+  --tree-male: #8DB4D3;
+  --tree-male-soft: #1E2A34;
+  --tree-female: #E19AAF;
+  --tree-female-soft: #35212A;
+  --tree-unknown: #B5AA97;
+  --tree-unknown-soft: #2B2721;
+  --tree-line: #5A5244;
+}

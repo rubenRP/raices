@@ -1,0 +1,69 @@
+// https://nuxt.com/docs/api/configuration/nuxt-config
+export default defineNuxtConfig({
+  modules: ['@nuxt/eslint', '@nuxt/ui', '@clerk/nuxt'],
+
+  // Private single-user app: render on the client only. The Nitro API still runs on the server.
+  ssr: false,
+
+  devtools: { enabled: true },
+
+  app: {
+    head: {
+      htmlAttrs: { lang: 'es' },
+      title: 'Raíces',
+      meta: [
+        { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
+        { name: 'robots', content: 'noindex, nofollow' },
+        { name: 'theme-color', content: '#8a4b2c' }
+      ],
+      link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }]
+    }
+  },
+
+  css: ['~/assets/css/main.css'],
+
+  runtimeConfig: {
+    /** Comma-separated list of emails allowed to use the app. Empty means nobody (fail closed). */
+    allowedEmails: '',
+    /** Local development only: skip Clerk on /api. Ignored in production builds. */
+    devAuthBypass: false,
+    /**
+     * Neon connection string (NUXT_DATABASE_URL, or DATABASE_URL as set by the Vercel–Neon integration;
+     * read at runtime in server/utils/env.ts). Empty in local development means "use embedded PGlite".
+     */
+    databaseUrl: '',
+    /** Vercel Blob read-write token (NUXT_BLOB_TOKEN or BLOB_READ_WRITE_TOKEN). Empty locally means ".data/uploads". */
+    blobToken: '',
+    public: {
+      /** Mirrors devAuthBypass for the client route guard (NUXT_PUBLIC_DEV_AUTH_BYPASS). Dev only. */
+      devAuthBypass: false
+    }
+  },
+
+  routeRules: {
+    '/api/**': { cache: false, headers: { 'cache-control': 'private, no-store' } }
+  },
+
+  compatibilityDate: '2026-12-01',
+
+  clerk: {
+    signInUrl: '/login',
+    signUpUrl: '/login',
+    signInFallbackRedirectUrl: '/',
+    signUpFallbackRedirectUrl: '/',
+    skipServerMiddleware: true
+  },
+
+  eslint: {
+    config: {
+      stylistic: {
+        commaDangle: 'never',
+        braceStyle: '1tbs'
+      }
+    }
+  },
+
+  icon: {
+    clientBundle: { scan: true }
+  }
+})

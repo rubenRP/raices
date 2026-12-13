@@ -1,0 +1,253 @@
+/** Shapes returned by the API. Dates are ISO strings once serialized to JSON. */
+import type {
+  ChildRelation,
+  CitationQuality,
+  EventType,
+  FamilyKind,
+  MediaKind,
+  NameKind,
+  ParticipantRole,
+  Sex,
+  SourceKind,
+  TaskPriority,
+  TaskStatus
+} from '../constants/domain'
+import type { FuzzyDate } from '../utils/dates'
+
+export interface VitalSummary {
+  type: EventType
+  date: FuzzyDate | null
+  placeName: string | null
+}
+
+export interface PersonSummary {
+  id: string
+  givenNames: string
+  surname1: string
+  surname2: string
+  nickname: string | null
+  sex: Sex
+  living: boolean
+  photoMediaId: string | null
+  /** Birth, or baptism when there is no birth. */
+  birth: VitalSummary | null
+  /** Death, or burial when there is no death. */
+  death: VitalSummary | null
+  /** Latest known occupation. */
+  occupation: string | null
+}
+
+export interface Person extends PersonSummary {
+  notes: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface PersonName {
+  id: string
+  personId: string
+  kind: NameKind
+  givenNames: string
+  surname1: string
+  surname2: string
+  note: string | null
+}
+
+export interface PlaceRef {
+  id: string
+  name: string
+  municipality: string | null
+  province: string | null
+  latitude: number | null
+  longitude: number | null
+}
+
+export interface Place extends PlaceRef {
+  parish: string | null
+  country: string
+  notes: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface PlaceWithCounts extends Place {
+  eventCount: number
+}
+
+export interface EventParticipant {
+  id: string
+  personId: string
+  role: ParticipantRole
+  note: string | null
+  name: string
+}
+
+export interface EventView {
+  id: string
+  type: EventType
+  value: string | null
+  date: FuzzyDate | null
+  dateSort: number | null
+  placeId: string | null
+  place: PlaceRef | null
+  familyId: string | null
+  /** Partners of the family, for couple events. */
+  familyPartnerIds: string[]
+  description: string | null
+  notes: string | null
+  participants: EventParticipant[]
+  citationCount: number
+  mediaCount: number
+}
+
+export interface ChildLink {
+  person: PersonSummary
+  relation: ChildRelation
+  sortOrder: number
+}
+
+export interface FamilyView {
+  id: string
+  kind: FamilyKind
+  notes: string | null
+  partner1: PersonSummary | null
+  partner2: PersonSummary | null
+  children: ChildLink[]
+}
+
+export interface Repository {
+  id: string
+  name: string
+  address: string | null
+  phone: string | null
+  email: string | null
+  url: string | null
+  notes: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface Source {
+  id: string
+  title: string
+  kind: SourceKind
+  repositoryId: string | null
+  author: string | null
+  callNumber: string | null
+  coverage: string | null
+  url: string | null
+  notes: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface SourceWithRepository extends Source {
+  repositoryName: string | null
+  citationCount: number
+}
+
+export interface CitationView {
+  id: string
+  sourceId: string
+  sourceTitle: string
+  sourceKind: SourceKind
+  detail: string | null
+  transcription: string | null
+  quality: CitationQuality
+  personId: string | null
+  eventId: string | null
+  familyId: string | null
+  /** Short description of what the citation supports, e.g. "Bautismo de Manuel García". */
+  targetLabel: string
+  notes: string | null
+  createdAt: string
+}
+
+export interface MediaLink {
+  id: string
+  personId: string | null
+  eventId: string | null
+  familyId: string | null
+  sourceId: string | null
+  citationId: string | null
+  label: string
+}
+
+export interface MediaItem {
+  id: string
+  kind: MediaKind
+  title: string
+  description: string | null
+  pathname: string
+  contentType: string
+  size: number
+  date: FuzzyDate | null
+  placeId: string | null
+  placeName: string | null
+  createdAt: string
+  /** Same-origin URL that streams the file after checking the session. */
+  url: string
+  links: MediaLink[]
+}
+
+export interface ResearchTask {
+  id: string
+  title: string
+  details: string | null
+  status: TaskStatus
+  priority: TaskPriority
+  personId: string | null
+  personName: string | null
+  repositoryId: string | null
+  repositoryName: string | null
+  sourceId: string | null
+  sourceTitle: string | null
+  dueDate: string | null
+  result: string | null
+  completedAt: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface PersonDetail {
+  person: Person
+  names: PersonName[]
+  /** Families the person is a child of (usually one; more with adoption or foster care). */
+  parentFamilies: Array<FamilyView & { relation: ChildRelation }>
+  /** Families the person is a partner in, one per partner. */
+  families: FamilyView[]
+  events: EventView[]
+  citations: CitationView[]
+  media: MediaItem[]
+  tasks: ResearchTask[]
+}
+
+/** Light-weight whole-tree data for the charts. */
+export interface GraphFamily {
+  id: string
+  kind: FamilyKind
+  partner1Id: string | null
+  partner2Id: string | null
+  children: Array<{ childId: string, relation: ChildRelation, sortOrder: number }>
+}
+
+export interface Graph {
+  persons: PersonSummary[]
+  families: GraphFamily[]
+}
+
+export interface Stats {
+  persons: number
+  families: number
+  events: number
+  sources: number
+  media: number
+  openTasks: number
+  surnames: Array<{ surname: string, count: number }>
+  earliestYear: number | null
+  recentPersons: PersonSummary[]
+}
+
+export interface AppSettings {
+  homePersonId: string | null
+}
