@@ -6,19 +6,47 @@ import { lifeSpan } from '#shared/utils/format'
 useClerkSpanish()
 const devBypass = import.meta.dev && useRuntimeConfig().public.devAuthBypass
 const { persons } = usePersons()
+const route = useRoute()
 
-const nav: NavigationMenuItem[][] = [[
-  { label: 'Inicio', icon: 'i-lucide-house', to: '/' },
-  { label: 'Personas', icon: 'i-lucide-users', to: '/personas' },
-  { label: 'Árbol', icon: 'i-lucide-network', to: '/arbol' },
-  { label: 'Cronología y mapa', icon: 'i-lucide-map', to: '/cronologia' },
-  { label: 'Lugares', icon: 'i-lucide-map-pin', to: '/lugares' },
-  { label: 'Fuentes', icon: 'i-lucide-library', to: '/fuentes' },
-  { label: 'Documentos y fotos', icon: 'i-lucide-images', to: '/archivos' },
-  { label: 'Tareas', icon: 'i-lucide-list-checks', to: '/tareas' }
-], [
-  { label: 'Ajustes', icon: 'i-lucide-settings', to: '/ajustes' }
-]]
+const sections: Array<{ label: string, items: Array<{ label: string, icon: string, to: string }> }> = [{
+  label: 'Archivo',
+  items: [
+    { label: 'Inicio', icon: 'i-lucide-house', to: '/' },
+    { label: 'Personas', icon: 'i-lucide-users', to: '/personas' },
+    { label: 'Árbol', icon: 'i-lucide-network', to: '/arbol' },
+    { label: 'Cronología y mapa', icon: 'i-lucide-map', to: '/cronologia' },
+    { label: 'Lugares', icon: 'i-lucide-map-pin', to: '/lugares' }
+  ]
+}, {
+  label: 'Investigación',
+  items: [
+    { label: 'Fuentes', icon: 'i-lucide-library', to: '/fuentes' },
+    { label: 'Documentos y fotos', icon: 'i-lucide-images', to: '/archivos' },
+    { label: 'Tareas', icon: 'i-lucide-list-checks', to: '/tareas' }
+  ]
+}]
+const settingsItem = { label: 'Ajustes', icon: 'i-lucide-settings', to: '/ajustes' }
+
+function isActive(to: string) {
+  return to === '/' ? route.path === '/' : route.path === to || route.path.startsWith(`${to}/`)
+}
+
+/** Active entries get the rubric diamond of the register; the icon only shows when collapsed. */
+function navItem(item: { label: string, icon: string, to: string }): NavigationMenuItem {
+  return {
+    ...item,
+    active: isActive(item.to),
+    class: isActive(item.to)
+      ? 'font-semibold after:absolute after:-left-1 after:top-1/2 after:size-1.5 after:-translate-y-1/2 after:rotate-45 after:bg-primary'
+      : undefined
+  }
+}
+
+const mainNav = computed<NavigationMenuItem[]>(() => sections.flatMap(section => [
+  { label: section.label, type: 'label' as const },
+  ...section.items.map(navItem)
+]))
+const footerNav = computed<NavigationMenuItem[]>(() => [navItem(settingsItem)])
 
 const searchGroups = computed(() => [{
   id: 'persons',
@@ -33,7 +61,7 @@ const searchGroups = computed(() => [{
 }, {
   id: 'pages',
   label: 'Ir a',
-  items: nav.flat().map(item => ({ id: String(item.to), label: String(item.label), icon: item.icon, to: item.to }))
+  items: [...sections.flatMap(s => s.items), settingsItem].map(item => ({ id: item.to, label: item.label, icon: item.icon, to: item.to }))
 }])
 </script>
 
@@ -46,7 +74,7 @@ const searchGroups = computed(() => [{
       :default-size="15"
       :min-size="12"
       :max-size="20"
-      class="print:hidden"
+      class="print:hidden bg-(--sidebar-bg)"
       :ui="{ footer: 'border-t border-default' }"
     >
       <template #header="{ collapsed }">
@@ -57,7 +85,7 @@ const searchGroups = computed(() => [{
           <AppLogo size="sm" />
           <span
             v-if="!collapsed"
-            class="font-display text-lg font-semibold text-highlighted"
+            class="font-display italic text-2xl font-medium text-highlighted"
           >Raíces</span>
         </NuxtLink>
       </template>
@@ -66,20 +94,28 @@ const searchGroups = computed(() => [{
         <UDashboardSearchButton
           :collapsed="collapsed"
           label="Buscar persona…"
-          class="bg-transparent ring-default"
+          class="bg-elevated ring-accented"
         />
         <UNavigationMenu
           :collapsed="collapsed"
-          :items="nav[0]"
+          :items="mainNav"
           orientation="vertical"
+          variant="link"
           tooltip
+          :ui="{
+            label: 'label-caps pt-4 first:pt-1',
+            link: 'text-[0.9375rem]',
+            linkLeadingIcon: collapsed ? 'size-5' : 'hidden'
+          }"
         />
         <UNavigationMenu
           :collapsed="collapsed"
-          :items="nav[1]"
+          :items="footerNav"
           orientation="vertical"
+          variant="link"
           tooltip
           class="mt-auto"
+          :ui="{ link: 'text-[0.9375rem]', linkLeadingIcon: collapsed ? 'size-5' : 'hidden' }"
         />
       </template>
 

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import {
-  EVENT_TYPE_ICONS,
   EVENT_TYPE_LABELS,
   PARTICIPANT_ROLE_LABELS,
   type ParticipantRole
@@ -10,13 +9,16 @@ import { approximateAge, formatFuzzyDate } from '#shared/utils/dates'
 import { displayName } from '#shared/utils/names'
 
 /**
- * The facts of a person's life in date order. Events where the person only took part (as a
- * godparent, a witness…) read "Madrina en el bautismo de X" and look lighter.
+ * The facts of a person's life in date order, set as the ledger of a register: date, fact and
+ * place, with footnote calls to the sources that back each fact. Events where the person only
+ * took part (as a godparent, a witness…) read "Madrina en el bautismo de X" and look lighter.
  */
 const props = defineProps<{
   events: EventView[]
   person: Person
   families: FamilyView[]
+  /** Footnote numbers of the citations of each event, by event id. */
+  footnotes?: Record<string, number[]>
 }>()
 const emit = defineEmits<{ edit: [EventView], remove: [EventView], cite: [EventView] }>()
 
@@ -60,62 +62,125 @@ const items = computed(() => props.events.map((event) => {
   }
   const age = own && !NO_AGE.has(event.type) ? approximateAge(props.person.birth?.date, event.date) : null
   const others = event.participants.filter(p => p.personId !== props.person.id && (own ? true : p.role !== 'principal'))
-  return { event, own, title, subtitle, age, others }
+  const notes = props.footnotes?.[event.id] ?? []
+  return { event, own, title: subtitle ?? title, age, others, notes, approximate: !!event.date && event.date.qualifier !== 'exact' }
 }))
 </script>
 
 <template>
-  <ol class="relative">
-    <li
-      v-for="item in items"
-      :key="item.event.id"
-      class="group relative flex gap-3 pb-5 last:pb-0"
-    >
-      <span
-        class="absolute left-4 top-9 -bottom-0 w-px bg-default group-last:hidden"
-        aria-hidden="true"
-      />
-      <span
-        class="relative z-10 grid size-8 shrink-0 place-items-center rounded-full ring-1"
-        :class="item.own ? 'bg-primary/10 text-primary ring-primary/25' : 'bg-muted text-muted ring-default'"
+  <table class="w-full text-sm">
+    <thead class="hidden sm:table-header-group">
+      <tr class="label-caps text-left">
+        <th
+          scope="col"
+          class="w-32 pb-1.5 pr-4 font-semibold"
+        >
+          Fecha
+        </th>
+        <th
+          scope="col"
+          class="pb-1.5 pr-4 font-semibold"
+        >
+          Hecho
+        </th>
+        <th
+          scope="col"
+          class="hidden md:table-cell w-[30%] pb-1.5 pr-4 font-semibold"
+        >
+          Lugar
+        </th>
+        <th
+          scope="col"
+          class="w-0 pb-1.5"
+        >
+          <span class="sr-only">Acciones</span>
+        </th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr
+        v-for="item in items"
+        :key="item.event.id"
+        class="group align-top border-t border-default"
       >
-        <UIcon
-          :name="EVENT_TYPE_ICONS[item.event.type]"
-          class="size-4"
-        />
-      </span>
-      <div class="min-w-0 flex-1 pt-0.5">
-        <div class="flex items-start gap-2">
-          <div class="min-w-0 flex-1">
-            <p
-              class="font-medium leading-snug"
-              :class="item.own ? 'text-highlighted' : 'text-toned'"
+        <td class="py-3 pr-3 sm:pr-4 font-mono text-[0.8125rem] text-highlighted w-24 sm:w-32">
+          <span
+            v-if="item.event.date"
+            :class="item.approximate && 'border border-dashed border-muted px-1 py-px text-toned'"
+          >{{ formatFuzzyDate(item.event.date) }}</span>
+          <span
+            v-else
+            class="text-dimmed"
+          >s. f.</span>
+        </td>
+        <td class="py-2.5 pr-4">
+          <p
+            class="font-display text-[1.0625rem] leading-snug"
+            :class="item.own ? 'text-highlighted' : 'text-toned italic'"
+          >
+            {{ item.title }}<sup
+              v-if="item.notes.length"
+              class="footnote-ref pl-0.5"
+            >{{ item.notes.join(',') }}</sup>
+          </p>
+          <p
+            v-if="item.event.place || (item.age !== null && item.age > 0)"
+            class="text-muted"
+          >
+            <NuxtLink
+              v-if="item.event.place"
+              :to="`/lugares/${item.event.place.id}`"
+              class="md:hidden hover:text-primary"
+            >{{ item.event.place.name }}</NuxtLink>
+            <span
+              v-if="item.event.place && item.age !== null && item.age > 0"
+              class="md:hidden"
+            > · </span>
+            <span v-if="item.age !== null && item.age > 0">a los {{ item.age }} años</span>
+          </p>
+          <p
+            v-if="item.event.description"
+            class="mt-0.5 text-toned"
+          >
+            {{ item.event.description }}
+          </p>
+          <p
+            v-if="item.others.length || item.event.mediaCount"
+            class="mt-0.5 text-muted"
+          >
+            <template
+              v-for="(p, i) in item.others"
+              :key="p.id"
             >
-              <template v-if="item.subtitle">
-                {{ item.subtitle }}
-              </template>
-              <template v-else>
-                {{ item.title }}
-              </template>
-            </p>
-            <p class="text-sm text-muted">
-              <span
-                v-if="item.event.date"
-                class="tabular-nums"
-              >{{ formatFuzzyDate(item.event.date, 'long') }}</span>
-              <span v-if="item.event.date && item.event.place"> · </span>
+              <span v-if="i > 0">; </span>
+              {{ PARTICIPANT_ROLE_LABELS[p.role] }}:
               <NuxtLink
-                v-if="item.event.place"
-                :to="`/lugares/${item.event.place.id}`"
-                class="hover:text-primary"
-              >{{ item.event.place.name }}</NuxtLink>
-              <span v-if="item.age !== null && item.age > 0"> · a los {{ item.age }} años</span>
-              <span
-                v-if="!item.event.date && !item.event.place"
-                class="text-dimmed"
-              >Sin fecha ni lugar</span>
-            </p>
-          </div>
+                :to="`/personas/${p.personId}`"
+                class="text-secondary hover:text-primary"
+              >{{ p.name }}</NuxtLink>
+            </template>
+            <span
+              v-if="item.event.mediaCount"
+              class="inline-flex items-center gap-0.5 whitespace-nowrap"
+              :class="{ 'ml-2': item.others.length > 0 }"
+            >
+              <UIcon
+                name="i-lucide-paperclip"
+                class="size-3.5"
+              />{{ item.event.mediaCount }}
+            </span>
+          </p>
+        </td>
+        <td class="hidden md:table-cell py-3 pr-4 text-muted">
+          <NuxtLink
+            v-if="item.event.place"
+            :to="`/lugares/${item.event.place.id}`"
+            class="hover:text-primary"
+          >
+            {{ item.event.place.name }}
+          </NuxtLink>
+        </td>
+        <td class="py-2 whitespace-nowrap">
           <div class="flex items-center gap-0.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity">
             <UButton
               size="xs"
@@ -142,43 +207,8 @@ const items = computed(() => props.events.map((event) => {
               @click="emit('remove', item.event)"
             />
           </div>
-        </div>
-        <p
-          v-if="item.event.description"
-          class="mt-1 text-sm text-toned"
-        >
-          {{ item.event.description }}
-        </p>
-        <div
-          v-if="item.others.length || item.event.citationCount || item.event.mediaCount"
-          class="mt-1.5 flex flex-wrap items-center gap-1.5"
-        >
-          <NuxtLink
-            v-for="p in item.others"
-            :key="p.id"
-            :to="`/personas/${p.personId}`"
-            class="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-toned hover:text-primary"
-          >
-            <span class="text-dimmed">{{ PARTICIPANT_ROLE_LABELS[p.role] }}:</span> {{ p.name }}
-          </NuxtLink>
-          <UBadge
-            v-if="item.event.citationCount"
-            size="sm"
-            color="secondary"
-            variant="subtle"
-            icon="i-lucide-book-marked"
-            :label="item.event.citationCount === 1 ? '1 fuente' : `${item.event.citationCount} fuentes`"
-          />
-          <UBadge
-            v-if="item.event.mediaCount"
-            size="sm"
-            color="neutral"
-            variant="subtle"
-            icon="i-lucide-paperclip"
-            :label="String(item.event.mediaCount)"
-          />
-        </div>
-      </div>
-    </li>
-  </ol>
+        </td>
+      </tr>
+    </tbody>
+  </table>
 </template>

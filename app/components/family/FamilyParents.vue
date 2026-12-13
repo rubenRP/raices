@@ -135,8 +135,8 @@ const siblings = computed(() => {
       v-if="siblings.length"
       class="border-t border-default pt-3"
     >
-      <h3 class="text-sm font-semibold text-highlighted mb-2 font-sans">
-        Hermanos <span class="text-xs font-normal text-dimmed tabular-nums">{{ siblings.length }}</span>
+      <h3 class="label-caps mb-2">
+        Hermanos <span class="font-mono tracking-normal">{{ siblings.length }}</span>
       </h3>
       <ul class="space-y-2">
         <li

@@ -80,7 +80,7 @@ function selectPlace(placeId: string) {
 const colorMode = useColorMode()
 const legendSwatches = computed(() => {
   const dark = colorMode.value === 'dark'
-  const ramp = dark ? ['#9A4B2C', '#B5603A', '#CC7C54', '#EBC6AE'] : ['#CC7C54', '#B5603A', '#9A4B2C', '#632F1F']
+  const ramp = dark ? ['#9B2C1F', '#B8412F', '#CF6655', '#EDBDB3'] : ['#CF6655', '#B8412F', '#9B2C1F', '#521A14']
   // Oldest first, matching the bins.
   return bins.value.map((year, i) => ({ year, color: ramp[ramp.length - 1 - i]! }))
 })

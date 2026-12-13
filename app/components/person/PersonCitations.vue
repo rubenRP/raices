@@ -9,8 +9,11 @@ import { formatFuzzyDate } from '#shared/utils/dates'
  */
 const props = defineProps<{
   personId: string
+  /** In footnote order. */
   citations: CitationView[]
   events: EventView[]
+  /** Footnote number of each citation, by citation id. */
+  numbers?: Record<string, number>
 }>()
 const emit = defineEmits<{ changed: [] }>()
 
@@ -64,12 +67,13 @@ defineExpose({ start })
   <div>
     <div
       v-if="props.citations.length"
-      class="space-y-2"
+      class="-mt-2.5 divide-y divide-default"
     >
       <CitationCard
         v-for="c in props.citations"
         :key="c.id"
         :citation="c"
+        :number="props.numbers?.[c.id]"
         show-source
         @edit="edit"
         @delete="remove"

@@ -36,7 +36,7 @@ const menu = computed(() => [
 </script>
 
 <template>
-  <div class="rounded-lg border border-default bg-default/60 p-3.5 space-y-3">
+  <div class="py-4 first:pt-1 last:pb-0 space-y-3">
     <div class="flex items-start gap-2">
       <div class="min-w-0 flex-1">
         <PersonChip
@@ -85,10 +85,7 @@ const menu = computed(() => [
         class="inline-flex items-center gap-1.5 text-toned hover:text-primary"
         @click="emit('edit-event', marriage)"
       >
-        <UIcon
-          name="i-lucide-heart-handshake"
-          class="size-4 text-primary"
-        />
+        <span class="size-1.5 rotate-45 bg-primary" />
         Casados
         <template v-if="marriage.date">
           {{ formatFuzzyDate(marriage.date, 'long') }}
@@ -120,13 +117,13 @@ const menu = computed(() => [
 
     <div>
       <div class="flex items-center justify-between mb-1.5">
-        <h3 class="text-xs font-semibold uppercase tracking-wide text-dimmed font-sans">
-          Hijos <span class="tabular-nums">{{ props.family.children.length || '' }}</span>
+        <h3 class="label-caps">
+          Hijos <span class="font-mono tracking-normal">{{ props.family.children.length || '' }}</span>
         </h3>
         <UButton
           size="xs"
-          color="neutral"
-          variant="ghost"
+          color="primary"
+          variant="link"
           icon="i-lucide-plus"
           label="Añadir hijo/a"
           @click="emit('add-child')"

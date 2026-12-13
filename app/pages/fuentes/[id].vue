@@ -238,7 +238,7 @@ async function onMediaChanged() {
         </p>
         <div
           v-else
-          class="space-y-2"
+          class="divide-y divide-default border-y border-default"
         >
           <CitationCard
             v-for="citation in citations"

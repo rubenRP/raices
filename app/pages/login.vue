@@ -8,11 +8,11 @@ const { isLoaded, isSignedIn } = useAuth()
 
 const appearance = computed(() => ({
   variables: {
-    colorPrimary: colorMode.value === 'dark' ? '#CC7C54' : '#9A4B2C',
-    borderRadius: '0.375rem',
-    fontFamily: 'Public Sans Variable, sans-serif',
+    colorPrimary: colorMode.value === 'dark' ? '#CF6655' : '#9B2C1F',
+    borderRadius: '0.125rem',
+    fontFamily: 'Instrument Sans Variable, sans-serif',
     ...(colorMode.value === 'dark'
-      ? { colorBackground: '#26221D', colorText: '#FAF7F1', colorTextSecondary: '#A89E8E', colorInputBackground: '#1F1C18', colorInputText: '#FAF7F1', colorNeutral: '#FAF7F1' }
+      ? { colorBackground: '#221E19', colorText: '#F8F4EC', colorTextSecondary: '#A99D8A', colorInputBackground: '#1E1A16', colorInputText: '#F8F4EC', colorNeutral: '#F8F4EC' }
       : {})
   },
   elements: { rootBox: 'w-full', cardBox: 'w-full shadow-lg' }
@@ -29,7 +29,7 @@ watch([isLoaded, isSignedIn], ([loaded, signedIn]) => {
       <div class="flex flex-col items-center gap-3 text-center">
         <AppLogo size="lg" />
         <div>
-          <h1 class="text-3xl font-semibold text-highlighted">
+          <h1 class="text-4xl italic font-medium text-highlighted">
             Raíces
           </h1>
           <p class="text-muted mt-1">

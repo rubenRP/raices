@@ -25,6 +25,14 @@ const person = computed(() => detail.value?.person ?? null)
 const loadError = computed(() => (error.value ? errorMessage(error.value) : ''))
 const isHome = computed(() => settings.value.homePersonId === id.value)
 const title = computed(() => (person.value ? displayName(person.value) : 'Persona'))
+/** The heading sets the second surname in italics, as in the register mock-up. */
+const nameParts = computed(() => {
+  const p = person.value
+  if (!p) return { main: '', last: '' }
+  const main = [p.givenNames, p.surname1].map(s => s.trim()).filter(Boolean).join(' ')
+  const last = p.surname2?.trim() ?? ''
+  return main ? { main, last } : { main: title.value, last: '' }
+})
 
 /** Refetch this person and the shared lists (charts, pickers) after any change. */
 async function changed() {
@@ -247,6 +255,25 @@ const occupations = computed(() => (detail.value?.events ?? []).filter(e =>
 
 /* --------------------------- citations and media -------------------------- */
 
+/**
+ * Footnote numbering: citations of events in ledger order first, then those about the person or a
+ * union. Each fact shows the numbers of its citations; the sources list uses the same numbers.
+ */
+const footnotes = computed(() => {
+  const d = detail.value
+  const empty = { ordered: [] as PersonDetail['citations'], byEvent: {} as Record<string, number[]>, byCitation: {} as Record<string, number> }
+  if (!d) return empty
+  const eventOrder = new Map(d.events.map((e, i) => [e.id, i]))
+  const rank = (c: PersonDetail['citations'][number]) =>
+    c.eventId && eventOrder.has(c.eventId) ? eventOrder.get(c.eventId)! : c.personId ? 100_000 : 200_000
+  const ordered = [...d.citations].sort((a, b) => rank(a) - rank(b))
+  ordered.forEach((c, i) => {
+    empty.byCitation[c.id] = i + 1
+    if (c.eventId) (empty.byEvent[c.eventId] ??= []).push(i + 1)
+  })
+  return { ...empty, ordered }
+})
+
 const citationsRef = ref<{ start: (eventId?: string) => void } | null>(null)
 const namesRef = ref<{ start: (name: null) => void } | null>(null)
 const galleryRef = ref<{ upload: () => void } | null>(null)
@@ -311,79 +338,62 @@ const galleryRef = ref<{ upload: () => void } | null>(null)
 
     <div
       v-else
-      class="mx-auto w-full max-w-6xl space-y-6"
+      class="mx-auto w-full max-w-6xl space-y-8 pb-8"
     >
       <!-- Header -->
-      <header class="flex flex-col sm:flex-row gap-5 sm:items-center">
+      <header class="flex flex-col sm:flex-row gap-6 sm:items-end border-b-[3px] border-double border-accented pb-6">
         <PersonAvatar
+          v-if="person.photoMediaId"
           :person="person"
           size="3xl"
           class="shrink-0"
         />
-        <div class="min-w-0 flex-1 space-y-1.5">
-          <div class="flex flex-wrap items-center gap-2">
-            <h1 class="text-2xl sm:text-3xl font-semibold text-highlighted leading-tight">
-              {{ title }}
-            </h1>
-            <UBadge
+        <div class="min-w-0 flex-1 space-y-2">
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span class="label-caps text-primary!">Persona</span>
+            <span
               v-if="isHome"
-              color="primary"
-              variant="subtle"
-              icon="i-lucide-house"
-              label="Persona raíz"
-            />
+              class="label-caps inline-flex items-center gap-1.5"
+            >
+              <span class="size-1.5 rotate-45 bg-primary" />Persona raíz
+            </span>
           </div>
+          <h1 class="text-4xl sm:text-5xl font-medium leading-[1.05] tracking-tight text-highlighted">
+            {{ nameParts.main }}<em
+              v-if="nameParts.last"
+              class="font-normal"
+            >{{ ` ${nameParts.last}` }}</em>
+          </h1>
+          <p class="font-mono text-[0.9375rem] text-highlighted">
+            {{ lifeSpan(person) || 'Fechas desconocidas' }}
+          </p>
           <p class="text-muted">
             <span
               v-if="person.nickname"
               class="italic"
             >«{{ person.nickname }}» · </span>
-            <span class="tabular-nums">{{ lifeSpan(person) || 'Fechas desconocidas' }}</span>
+            <span>{{ SEX_LABELS[person.sex] }}</span>
             <template v-if="person.occupation">
               · {{ person.occupation }}
             </template>
+            <template v-if="person.living">
+              · <span class="text-secondary font-medium">Vive</span>
+            </template>
           </p>
-          <div class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-toned">
-            <span
-              v-if="birthLine"
-              class="inline-flex items-center gap-1.5"
-            >
-              <UIcon
-                :name="birthLine.icon"
-                class="size-4 text-dimmed"
-              />{{ birthLine.text }}
-            </span>
-            <span
-              v-if="deathLine"
-              class="inline-flex items-center gap-1.5"
-            >
-              <UIcon
-                :name="deathLine.icon"
-                class="size-4 text-dimmed"
-              />{{ deathLine.text }}
-            </span>
-          </div>
-          <div class="flex flex-wrap gap-1.5 pt-0.5">
-            <UBadge
-              color="neutral"
-              variant="outline"
-              size="sm"
-              :label="SEX_LABELS[person.sex]"
-            />
-            <UBadge
-              v-if="person.living"
-              color="secondary"
-              variant="subtle"
-              size="sm"
-              label="Vive"
-            />
-          </div>
+          <p
+            v-if="birthLine || deathLine"
+            class="text-sm text-toned"
+          >
+            <span v-if="birthLine">{{ birthLine.text }}</span>
+            <span v-if="birthLine && deathLine"> &nbsp;—&nbsp; </span>
+            <span v-if="deathLine">{{ deathLine.text }}</span>
+          </p>
         </div>
       </header>
 
-      <div class="grid lg:grid-cols-[minmax(0,1fr)_22rem] gap-6 items-start">
+      <div class="grid lg:grid-cols-[minmax(0,1fr)_20rem] gap-x-12 gap-y-10 items-start">
         <!-- Main column -->
-        <div class="space-y-6 min-w-0">
+        <div class="space-y-10 min-w-0">
           <PersonSection
             title="Hechos"
             icon="i-lucide-calendar-days"
@@ -395,9 +405,9 @@ const galleryRef = ref<{ upload: () => void } | null>(null)
                 :content="{ align: 'end' }"
               >
                 <UButton
-                  size="xs"
-                  color="neutral"
-                  variant="ghost"
+                  size="sm"
+                  color="primary"
+                  variant="link"
                   icon="i-lucide-plus"
                   label="Añadir"
                 />
@@ -408,6 +418,7 @@ const galleryRef = ref<{ upload: () => void } | null>(null)
               :events="detail.events"
               :person="person"
               :families="detail.families"
+              :footnotes="footnotes.byEvent"
               @edit="editEvent"
               @remove="removeEvent"
               @cite="(e) => citationsRef?.start(e.id)"
@@ -441,9 +452,9 @@ const galleryRef = ref<{ upload: () => void } | null>(null)
           >
             <template #actions>
               <UButton
-                size="xs"
-                color="neutral"
-                variant="ghost"
+                size="sm"
+                color="primary"
+                variant="link"
                 icon="i-lucide-plus"
                 label="Añadir pareja"
                 @click="openRelative('partner')"
@@ -451,7 +462,7 @@ const galleryRef = ref<{ upload: () => void } | null>(null)
             </template>
             <div
               v-if="detail.families.length"
-              class="space-y-3"
+              class="divide-y divide-default"
             >
               <FamilyCard
                 v-for="family in detail.families"
@@ -493,9 +504,9 @@ const galleryRef = ref<{ upload: () => void } | null>(null)
           >
             <template #actions>
               <UButton
-                size="xs"
-                color="neutral"
-                variant="ghost"
+                size="sm"
+                color="primary"
+                variant="link"
                 icon="i-lucide-plus"
                 label="Añadir fuente"
                 @click="citationsRef?.start()"
@@ -504,7 +515,8 @@ const galleryRef = ref<{ upload: () => void } | null>(null)
             <PersonCitations
               ref="citationsRef"
               :person-id="id"
-              :citations="detail.citations"
+              :citations="footnotes.ordered"
+              :numbers="footnotes.byCitation"
               :events="detail.events"
               @changed="changed"
             />
@@ -516,9 +528,9 @@ const galleryRef = ref<{ upload: () => void } | null>(null)
           >
             <template #actions>
               <UButton
-                size="xs"
-                color="neutral"
-                variant="ghost"
+                size="sm"
+                color="primary"
+                variant="link"
                 icon="i-lucide-pencil"
                 :label="person.notes ? 'Editar' : 'Escribir'"
                 @click="editing = true"
@@ -540,7 +552,7 @@ const galleryRef = ref<{ upload: () => void } | null>(null)
         </div>
 
         <!-- Aside -->
-        <aside class="space-y-6 min-w-0">
+        <aside class="space-y-10 min-w-0">
           <PersonSection
             title="Padres"
             icon="i-lucide-git-fork"
@@ -561,9 +573,9 @@ const galleryRef = ref<{ upload: () => void } | null>(null)
           >
             <template #actions>
               <UButton
-                size="xs"
-                color="neutral"
-                variant="ghost"
+                size="sm"
+                color="primary"
+                variant="link"
                 icon="i-lucide-plus"
                 aria-label="Añadir profesión"
                 @click="newEvent('occupation')"
@@ -605,9 +617,9 @@ const galleryRef = ref<{ upload: () => void } | null>(null)
           >
             <template #actions>
               <UButton
-                size="xs"
-                color="neutral"
-                variant="ghost"
+                size="sm"
+                color="primary"
+                variant="link"
                 icon="i-lucide-plus"
                 aria-label="Añadir nombre"
                 @click="namesRef?.start(null)"
@@ -628,9 +640,9 @@ const galleryRef = ref<{ upload: () => void } | null>(null)
           >
             <template #actions>
               <UButton
-                size="xs"
-                color="neutral"
-                variant="ghost"
+                size="sm"
+                color="primary"
+                variant="link"
                 icon="i-lucide-upload"
                 label="Subir"
                 @click="galleryRef?.upload()"

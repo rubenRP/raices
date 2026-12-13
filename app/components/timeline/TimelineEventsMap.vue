@@ -19,8 +19,8 @@ const emit = defineEmits<{ select: [placeId: string] }>()
 const colorMode = useColorMode()
 /* Validated ordinal ramps (dataviz checker): oldest bin last. */
 const RAMP = {
-  light: ['#CC7C54', '#B5603A', '#9A4B2C', '#632F1F'],
-  dark: ['#9A4B2C', '#B5603A', '#CC7C54', '#EBC6AE']
+  light: ['#CF6655', '#B8412F', '#9B2C1F', '#521A14'],
+  dark: ['#9B2C1F', '#B8412F', '#CF6655', '#EDBDB3']
 }
 const ramp = computed(() => RAMP[colorMode.value === 'dark' ? 'dark' : 'light'])
 

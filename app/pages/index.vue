@@ -27,20 +27,21 @@ const maxSurname = computed(() => Math.max(1, ...(stats.value?.surnames.map(s =>
     id="home"
     title="Inicio"
   >
-    <div class="mx-auto w-full max-w-5xl space-y-8">
-      <section class="pt-2">
-        <h1 class="text-3xl sm:text-4xl font-semibold text-highlighted">
+    <div class="mx-auto w-full max-w-5xl space-y-10 pb-8">
+      <section class="pt-2 border-b-[3px] border-double border-accented pb-6">
+        <span class="label-caps text-primary!">Archivo familiar</span>
+        <h1 class="mt-1 text-5xl sm:text-6xl italic font-medium tracking-tight text-highlighted">
           Raíces
         </h1>
         <p
           v-if="stats?.earliestYear"
-          class="mt-2 text-muted text-lg"
+          class="mt-3 text-muted text-lg"
         >
-          Tu árbol llega hasta <span class="font-semibold text-highlighted tabular-nums">{{ stats.earliestYear }}</span>.
+          Tu árbol llega hasta <span class="font-mono text-highlighted">{{ stats.earliestYear }}</span>.
         </p>
         <p
           v-else
-          class="mt-2 text-muted text-lg"
+          class="mt-3 text-muted text-lg"
         >
           Tu árbol genealógico, tus documentos y tu investigación, en un solo sitio.
         </p>
@@ -61,10 +62,10 @@ const maxSurname = computed(() => Math.max(1, ...(stats.value?.surnames.map(s =>
         v-else-if="isEmpty"
         :ui="{ body: 'sm:p-8' }"
       >
-        <h2 class="text-xl font-semibold text-highlighted">
+        <h2 class="text-2xl font-medium text-highlighted">
           Empieza por ti
         </h2>
-        <ol class="mt-4 space-y-3 text-toned list-decimal list-inside">
+        <ol class="mt-4 space-y-3 text-toned list-decimal list-inside marker:font-mono marker:text-primary">
           <li>Añádete como primera persona del árbol.</li>
           <li>En tu ficha, pulsa «Definir como persona raíz»: los árboles empezarán desde ti.</li>
           <li>Añade a tus padres y abuelos con lo que sepas. Las fechas pueden ser aproximadas («hacia 1920»).</li>
@@ -79,36 +80,27 @@ const maxSurname = computed(() => Math.max(1, ...(stats.value?.surnames.map(s =>
       </UCard>
 
       <template v-else-if="stats">
-        <section class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <section class="grid grid-cols-2 sm:grid-cols-5 border-y border-default divide-default sm:divide-x">
           <NuxtLink
             v-for="tile in tiles"
             :key="tile.label"
             :to="tile.to"
-            class="rounded-lg border border-default bg-elevated p-4 transition hover:border-accented hover:shadow-sm"
+            class="group px-4 py-4 sm:first:pl-0"
           >
-            <UIcon
-              :name="tile.icon"
-              class="size-5 text-primary"
-            />
-            <p class="mt-3 text-2xl font-semibold text-highlighted tabular-nums">
+            <p class="font-display text-4xl font-medium text-highlighted tabular-nums group-hover:text-primary">
               {{ tile.value.toLocaleString('es-ES') }}
             </p>
-            <p class="text-sm text-muted">
+            <p class="label-caps mt-1">
               {{ tile.label }}
             </p>
           </NuxtLink>
         </section>
 
-        <div class="grid lg:grid-cols-3 gap-6">
-          <UCard
+        <div class="grid lg:grid-cols-3 gap-x-12 gap-y-10">
+          <PersonSection
+            title="Persona raíz"
             class="lg:col-span-2"
-            :ui="{ body: 'space-y-4' }"
           >
-            <template #header>
-              <h2 class="text-lg font-semibold text-highlighted">
-                Persona raíz
-              </h2>
-            </template>
             <div
               v-if="home"
               class="flex flex-wrap items-center justify-between gap-4"
@@ -147,17 +139,12 @@ const maxSurname = computed(() => Math.max(1, ...(stats.value?.surnames.map(s =>
             >
               Aún no has elegido persona raíz. Abre tu ficha y pulsa «Definir como persona raíz».
             </p>
-          </UCard>
+          </PersonSection>
 
-          <UCard>
-            <template #header>
-              <h2 class="text-lg font-semibold text-highlighted">
-                Apellidos
-              </h2>
-            </template>
+          <PersonSection title="Apellidos">
             <ul
               v-if="stats.surnames.length"
-              class="space-y-2"
+              class="space-y-2.5"
             >
               <li
                 v-for="s in stats.surnames"
@@ -167,13 +154,13 @@ const maxSurname = computed(() => Math.max(1, ...(stats.value?.surnames.map(s =>
                   :to="{ path: '/personas', query: { apellido: s.surname } }"
                   class="group block"
                 >
-                  <div class="flex justify-between text-sm">
-                    <span class="text-default group-hover:text-primary">{{ s.surname }}</span>
-                    <span class="text-muted tabular-nums">{{ s.count }}</span>
+                  <div class="flex justify-between">
+                    <span class="font-display text-[1.05rem] text-default group-hover:text-primary">{{ s.surname }}</span>
+                    <span class="font-mono text-sm text-muted">{{ s.count }}</span>
                   </div>
-                  <div class="mt-1 h-1.5 rounded-full bg-muted overflow-hidden">
+                  <div class="mt-1 h-px bg-accented">
                     <div
-                      class="h-full rounded-full bg-primary/70"
+                      class="h-0.5 -mt-px bg-primary"
                       :style="{ width: `${(s.count / maxSurname) * 100}%` }"
                     />
                   </div>
@@ -186,15 +173,10 @@ const maxSurname = computed(() => Math.max(1, ...(stats.value?.surnames.map(s =>
             >
               Sin apellidos todavía.
             </p>
-          </UCard>
+          </PersonSection>
         </div>
 
-        <UCard>
-          <template #header>
-            <h2 class="text-lg font-semibold text-highlighted">
-              Modificadas recientemente
-            </h2>
-          </template>
+        <PersonSection title="Modificadas recientemente">
           <ul class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <li
               v-for="p in stats.recentPersons"
@@ -212,7 +194,7 @@ const maxSurname = computed(() => Math.max(1, ...(stats.value?.surnames.map(s =>
           >
             Nada todavía.
           </p>
-        </UCard>
+        </PersonSection>
       </template>
     </div>
   </AppPage>

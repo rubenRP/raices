@@ -10,7 +10,7 @@ export function resolveFocus(index: TreeIndex, requested: unknown, homePersonId:
 
 /**
  * Shortens text to fit `maxWidth` pixels at `fontSize`, with an ellipsis. SVG text cannot wrap or
- * clip itself, so this estimates with an average glyph width (Public Sans ≈ 0.56 em).
+ * clip itself, so this estimates with an average glyph width (Instrument Sans ≈ 0.56 em).
  */
 export function fitText(text: string, maxWidth: number, fontSize: number, charWidth = 0.56): string {
   const clean = text.trim()

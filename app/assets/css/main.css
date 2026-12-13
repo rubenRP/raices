@@ -1,51 +1,60 @@
-@import "@fontsource-variable/public-sans/wght.css";
-@import "@fontsource-variable/source-serif-4/wght.css";
+@import "@fontsource-variable/instrument-sans/wght.css";
+@import "@fontsource-variable/newsreader/opsz.css";
+@import "@fontsource-variable/newsreader/opsz-italic.css";
+@import "@fontsource/courier-prime/400.css";
+@import "@fontsource/courier-prime/700.css";
 @import "tailwindcss";
 @import "@nuxt/ui";
 
 /*
- * Raíces palette: terracotta (earth, roof tiles of El Bierzo) on parchment.
+ * "Registro": the app as a well-kept parish register. Ink on paper, hairline rules instead of
+ * boxes, rubric red for what matters (like the red initials of the sacramental books) and
+ * iron-gall blue-black for links.
  */
 
 @theme static {
-  --font-sans: 'Public Sans Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-serif: 'Source Serif 4 Variable', ui-serif, Georgia, serif;
+  --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Newsreader Variable', ui-serif, Georgia, serif;
+  --font-mono: 'Courier Prime', ui-monospace, 'Courier New', monospace;
 
-  --color-terracotta-50: #FBF4EF;
-  --color-terracotta-100: #F5E4D8;
-  --color-terracotta-200: #EBC6AE;
-  --color-terracotta-300: #DDA27F;
-  --color-terracotta-400: #CC7C54;
-  --color-terracotta-500: #B5603A;
-  --color-terracotta-600: #9A4B2C;
-  --color-terracotta-700: #7D3B24;
-  --color-terracotta-800: #632F1F;
-  --color-terracotta-900: #4F271B;
-  --color-terracotta-950: #2C130C;
+  /* Rúbrica: the red of rubricated initials. 600 is the accent. */
+  --color-rubrica-50: #FBF1EF;
+  --color-rubrica-100: #F6DFDA;
+  --color-rubrica-200: #EDBDB3;
+  --color-rubrica-300: #E09485;
+  --color-rubrica-400: #CF6655;
+  --color-rubrica-500: #B8412F;
+  --color-rubrica-600: #9B2C1F;
+  --color-rubrica-700: #7F2419;
+  --color-rubrica-800: #661E16;
+  --color-rubrica-900: #521A14;
+  --color-rubrica-950: #2D0C09;
 
-  --color-parchment-50: #FBF8F2;
-  --color-parchment-100: #F4EEE2;
-  --color-parchment-200: #E7DECD;
-  --color-parchment-300: #D3C7B1;
-  --color-parchment-400: #ADA08A;
-  --color-parchment-500: #877A66;
-  --color-parchment-600: #685D4D;
-  --color-parchment-700: #4E463B;
-  --color-parchment-800: #36312A;
-  --color-parchment-900: #24201C;
-  --color-parchment-950: #161310;
+  /* Ferrogálica: iron-gall ink, blue-black. 700 is the secondary colour. */
+  --color-ferrogalica-50: #F3F6F9;
+  --color-ferrogalica-100: #E2E9F0;
+  --color-ferrogalica-200: #C5D2DF;
+  --color-ferrogalica-300: #9DB1C6;
+  --color-ferrogalica-400: #7290AD;
+  --color-ferrogalica-500: #557392;
+  --color-ferrogalica-600: #405A76;
+  --color-ferrogalica-700: #26384C;
+  --color-ferrogalica-800: #1F2E3F;
+  --color-ferrogalica-900: #192533;
+  --color-ferrogalica-950: #0E151D;
 
-  --color-moss-50: #F3F6EF;
-  --color-moss-100: #E3EBDA;
-  --color-moss-200: #C6D6B4;
-  --color-moss-300: #A2BC88;
-  --color-moss-400: #7F9F62;
-  --color-moss-500: #628347;
-  --color-moss-600: #4C6837;
-  --color-moss-700: #3C522D;
-  --color-moss-800: #314227;
-  --color-moss-900: #2A3822;
-  --color-moss-950: #141E10;
+  /* Papel: from folio (50) through paper, thread and sepia to ink (900). */
+  --color-papel-50: #FBF8F2;
+  --color-papel-100: #F5F0E6;
+  --color-papel-200: #EBE3D4;
+  --color-papel-300: #DDD3C1;
+  --color-papel-400: #B5A890;
+  --color-papel-500: #8A7C67;
+  --color-papel-600: #6B5D4B;
+  --color-papel-700: #52473A;
+  --color-papel-800: #3A3229;
+  --color-papel-900: #1E1A15;
+  --color-papel-950: #120F0C;
 }
 
 @layer base {
@@ -63,60 +72,89 @@
   }
 }
 
+/* Small capitals label above a block ("PERSONA", "PADRES"…). */
+@utility label-caps {
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ui-text-muted);
+}
+
+/* Footnote call next to a fact, pointing at its source. */
+@utility footnote-ref {
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 0;
+  vertical-align: super;
+  color: var(--ui-primary);
+}
+
 :root {
-  --ui-radius: 0.375rem;
+  --ui-radius: 0.125rem;
   --ui-primary: var(--ui-color-primary-600);
+  --ui-secondary: var(--ui-color-secondary-700);
 
-  --ui-bg: #FBF8F2;
-  --ui-bg-muted: #F4EEE2;
-  --ui-bg-elevated: #FFFDF9;
-  --ui-bg-accented: #E9E0CF;
-  --ui-bg-inverted: #24201C;
+  --ui-bg: #F5F0E6;
+  --ui-bg-muted: #EFE8DA;
+  --ui-bg-elevated: #FBF8F2;
+  --ui-bg-accented: #E6DECF;
+  --ui-bg-inverted: #1E1A15;
 
-  --ui-text-dimmed: #877A66;
-  --ui-text-muted: #685D4D;
-  --ui-text-toned: #4E463B;
-  --ui-text: #36312A;
-  --ui-text-highlighted: #1E1A16;
+  --ui-text-dimmed: #8A7C67;
+  --ui-text-muted: #6B5D4B;
+  --ui-text-toned: #52473A;
+  --ui-text: #2A241D;
+  --ui-text-highlighted: #1E1A15;
 
-  --ui-border: #E2D8C5;
-  --ui-border-muted: #ECE4D5;
-  --ui-border-accented: #D3C7B1;
+  --ui-border: #DDD3C1;
+  --ui-border-muted: #E6DECF;
+  --ui-border-accented: #CFC4B0;
+  --ui-border-inverted: #1E1A15;
+
+  --sidebar-bg: #EFE8DA;
 
   /* Chart colours, by sex. Validated for contrast on both surfaces. */
-  --tree-male: #3D6A8C;
-  --tree-male-soft: #E3ECF3;
-  --tree-female: #A24A64;
-  --tree-female-soft: #F5E3E8;
-  --tree-unknown: #7A6F5E;
-  --tree-unknown-soft: #EEE8DC;
-  --tree-line: #B9AC95;
+  --tree-male: #2B4A6B;
+  --tree-male-soft: #E3EAF1;
+  --tree-female: #8E3A55;
+  --tree-female-soft: #F3E2E7;
+  --tree-unknown: #6B5D4B;
+  --tree-unknown-soft: #ECE5D8;
+  --tree-line: #B5A890;
 }
 
 .dark {
   --ui-primary: var(--ui-color-primary-400);
+  --ui-secondary: var(--ui-color-secondary-300);
 
-  --ui-bg: #171512;
-  --ui-bg-muted: #1F1C18;
-  --ui-bg-elevated: #26221D;
-  --ui-bg-accented: #322D26;
-  --ui-bg-inverted: #F4EEE2;
+  --ui-bg: #171411;
+  --ui-bg-muted: #1E1A16;
+  --ui-bg-elevated: #221E19;
+  --ui-bg-accented: #2E2821;
+  --ui-bg-inverted: #F5F0E6;
 
-  --ui-text-dimmed: #8C8273;
-  --ui-text-muted: #A89E8E;
-  --ui-text-toned: #BFB6A7;
-  --ui-text: #DCD5C9;
-  --ui-text-highlighted: #FAF7F1;
+  --ui-text-dimmed: #8C8170;
+  --ui-text-muted: #A99D8A;
+  --ui-text-toned: #C4B9A6;
+  --ui-text: #DED6C8;
+  --ui-text-highlighted: #F8F4EC;
 
-  --ui-border: #322D26;
-  --ui-border-muted: #28241F;
-  --ui-border-accented: #3E382F;
+  --ui-border: #332D25;
+  --ui-border-muted: #2A251F;
+  --ui-border-accented: #40382E;
+  --ui-border-inverted: #F5F0E6;
 
-  --tree-male: #8DB4D3;
-  --tree-male-soft: #1E2A34;
-  --tree-female: #E19AAF;
-  --tree-female-soft: #35212A;
-  --tree-unknown: #B5AA97;
-  --tree-unknown-soft: #2B2721;
-  --tree-line: #5A5244;
+  --sidebar-bg: #1C1814;
+
+  --tree-male: #9DB7D2;
+  --tree-male-soft: #1F2833;
+  --tree-female: #DE9AB0;
+  --tree-female-soft: #33212A;
+  --tree-unknown: #B5A890;
+  --tree-unknown-soft: #2A251F;
+  --tree-line: #5A5145;
 }

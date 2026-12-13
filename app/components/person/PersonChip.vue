@@ -4,7 +4,7 @@ import type { PersonSummary } from '#shared/types/api'
 import { lifeSpan } from '#shared/utils/format'
 import { displayName } from '#shared/utils/names'
 
-/** Avatar, name and life span, linking to the person's page. */
+/** Avatar, name (serif) and life span (typewriter), linking to the person's page. */
 const props = withDefaults(defineProps<{
   person: PersonSummary
   size?: 'sm' | 'md' | 'lg'
@@ -25,14 +25,17 @@ const props = withDefaults(defineProps<{
     />
     <span class="min-w-0">
       <span
-        class="block truncate font-medium text-highlighted"
-        :class="[props.link && 'group-hover:text-primary', props.size === 'sm' && 'text-sm']"
+        class="block truncate font-display text-highlighted"
+        :class="[
+          props.link && 'group-hover:text-primary',
+          props.size === 'sm' ? 'text-[0.95rem]' : props.size === 'lg' ? 'text-xl' : 'text-[1.05rem]'
+        ]"
       >
         {{ displayName(props.person) }}
       </span>
       <span
         v-if="props.detail || lifeSpan(props.person)"
-        class="block truncate text-xs text-muted tabular-nums"
+        class="block truncate font-mono text-xs text-muted"
       >
         {{ props.detail ?? lifeSpan(props.person) }}
       </span>

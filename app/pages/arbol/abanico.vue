@@ -37,12 +37,12 @@ const PALETTES = {
   light: {
     branch: ['#257de0', '#f47230', '#00b894', '#f2a600'],
     completeness: ['#9DB883', '#628347', '#3C522D'],
-    ink: { dark: '#1E1A16', light: '#FBF8F2' }
+    ink: { dark: '#1E1A15', light: '#FBF8F2' }
   },
   dark: {
     branch: ['#338ced', '#e76624', '#00a888', '#d28e05'],
     completeness: ['#4C6837', '#7F9F62', '#B5CC9C'],
-    ink: { dark: '#171512', light: '#FAF7F1' }
+    ink: { dark: '#171411', light: '#F8F4EC' }
   }
 } as const
 const palette = computed(() => PALETTES[colorMode.value === 'dark' ? 'dark' : 'light'])
