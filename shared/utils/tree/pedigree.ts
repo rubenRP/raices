@@ -99,3 +99,28 @@ export function layoutPedigree(index: TreeIndex, focusId: string, options: Pedig
   }
   return { slots, links, bounds: boundsOf(slots, W, H), nodeWidth: W, nodeHeight: H }
 }
+
+export interface GenerationCoverage {
+  /** 2 = parents, 3 = grandparents, 4 = great-grandparents… */
+  generation: number
+  /** Ancestors of this generation already in the tree. */
+  found: number
+  /** Ancestors every person has in this generation: 2 parents, 4 grandparents… */
+  total: number
+}
+
+/**
+ * How complete each generation of ancestors is, from parents up to `generations` (counting the
+ * focus person as generation 1). A person reached through two lines (pedigree collapse) fills
+ * both slots, as in any Ahnentafel.
+ */
+export function generationCoverage(index: TreeIndex, focusId: string, generations: number): GenerationCoverage[] {
+  const { slots } = ahnentafel(index, focusId, generations)
+  const rows: GenerationCoverage[] = []
+  for (let g = 2; g <= generations; g++) rows.push({ generation: g, found: 0, total: 2 ** (g - 1) })
+  for (const n of slots.keys()) {
+    const row = rows[generationOf(n) - 2]
+    if (row) row.found++
+  }
+  return rows
+}

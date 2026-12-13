@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildIndex } from './graph'
-import { layoutPedigree } from './pedigree'
+import { generationCoverage, layoutPedigree } from './pedigree'
 import { collapseGraph, family, graph, person } from './test-graph'
 
 describe('layoutPedigree', () => {
@@ -47,5 +47,23 @@ describe('layoutPedigree', () => {
 
   it('is empty for an unknown person', () => {
     expect(layoutPedigree(buildIndex(collapseGraph()), 'x', { generations: 4 }).slots).toEqual([])
+  })
+})
+
+describe('generationCoverage', () => {
+  it('counts the known ancestors of each generation, repeats included', () => {
+    expect(generationCoverage(buildIndex(collapseGraph()), 'me', 5)).toEqual([
+      { generation: 2, found: 2, total: 2 },
+      { generation: 3, found: 4, total: 4 },
+      { generation: 4, found: 4, total: 8 },
+      { generation: 5, found: 0, total: 16 }
+    ])
+  })
+
+  it('reports empty generations for a person without parents', () => {
+    expect(generationCoverage(buildIndex(collapseGraph()), 'ggf', 3)).toEqual([
+      { generation: 2, found: 0, total: 2 },
+      { generation: 3, found: 0, total: 4 }
+    ])
   })
 })

@@ -3,7 +3,7 @@ import type { EventView } from '../../types/api'
 import { buildIndex } from './graph'
 import { collapseGraph } from './test-graph'
 import { binOf, centuryOf, filterEvents, groupByCentury, placeMarkers, scopePeople, toRoman, yearBins } from './timeline'
-import { bestInk, contrastRatio, fitText, resolveFocus } from './view'
+import { bestInk, contrastRatio, fitText, generationLabel, resolveFocus } from './view'
 
 function event(id: string, partial: Partial<EventView> = {}): EventView {
   return {
@@ -149,5 +149,14 @@ describe('kinship labels', () => {
     expect(descendantLabel(2, 'male')).toBe('nieto')
     expect(descendantLabel(3, 'unknown')).toBe('bisnieto/a')
     expect(descendantLabel(6, 'male')).toBe('descendiente (6.ª generación)')
+  })
+})
+
+describe('generationLabel', () => {
+  it('names generations of ancestors in Spanish', () => {
+    expect(generationLabel(2)).toBe('Padres')
+    expect(generationLabel(4)).toBe('Bisabuelos')
+    expect(generationLabel(5)).toBe('Tatarabuelos')
+    expect(generationLabel(9)).toBe('8.ª generación')
   })
 })

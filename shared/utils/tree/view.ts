@@ -55,6 +55,13 @@ export function ancestorLabel(n: number, sex: Sex): string {
   return `${stem}${word(sex, 'abuelo', 'abuela')} ${sideWord}`
 }
 
+const GENERATION_LABELS = ['', '', 'Padres', 'Abuelos', 'Bisabuelos', 'Tatarabuelos', 'Trastatarabuelos']
+
+/** Spanish name of a generation of ancestors (1 = focus, 2 = parents): «Abuelos», «Bisabuelos»… */
+export function generationLabel(generation: number): string {
+  return GENERATION_LABELS[generation] || `${generation - 1}.ª generación`
+}
+
 /** Spanish kinship term for a descendant `depth` generations below: hijo, nieta, bisnieto… */
 export function descendantLabel(depth: number, sex: Sex): string {
   if (depth <= 0) return ''

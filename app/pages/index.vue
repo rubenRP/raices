@@ -19,6 +19,14 @@ const tiles = computed(() => stats.value
     ]
   : [])
 
+const homeLinks = computed(() => home.value
+  ? [
+      { label: 'Árbol', icon: 'i-lucide-network', to: `/arbol?persona=${home.value.id}` },
+      { label: 'Abanico', icon: 'i-lucide-chart-pie', to: `/arbol/abanico?persona=${home.value.id}` },
+      { label: 'Mapa', icon: 'i-lucide-map', to: `/cronologia?persona=${home.value.id}` }
+    ]
+  : [])
+
 const maxSurname = computed(() => Math.max(1, ...(stats.value?.surnames.map(s => s.count) ?? [1])))
 </script>
 
@@ -101,38 +109,26 @@ const maxSurname = computed(() => Math.max(1, ...(stats.value?.surnames.map(s =>
             title="Persona raíz"
             class="lg:col-span-2"
           >
-            <div
+            <template
               v-if="home"
-              class="flex flex-wrap items-center justify-between gap-4"
+              #actions
             >
-              <PersonChip
-                :person="home"
-                size="lg"
+              <UButton
+                v-for="link in homeLinks"
+                :key="link.label"
+                :to="link.to"
+                :icon="link.icon"
+                :label="link.label"
+                size="sm"
+                color="primary"
+                variant="link"
+                :ui="{ leadingIcon: 'hidden sm:inline-flex' }"
               />
-              <div class="flex flex-wrap gap-2">
-                <UButton
-                  :to="`/arbol?persona=${home.id}`"
-                  icon="i-lucide-network"
-                  label="Árbol"
-                  color="neutral"
-                  variant="outline"
-                />
-                <UButton
-                  :to="`/arbol/abanico?persona=${home.id}`"
-                  icon="i-lucide-chart-pie"
-                  label="Abanico"
-                  color="neutral"
-                  variant="outline"
-                />
-                <UButton
-                  :to="`/cronologia?persona=${home.id}`"
-                  icon="i-lucide-map"
-                  label="Mapa"
-                  color="neutral"
-                  variant="outline"
-                />
-              </div>
-            </div>
+            </template>
+            <TreeHomePedigree
+              v-if="home"
+              :person-id="home.id"
+            />
             <p
               v-else
               class="text-muted"
