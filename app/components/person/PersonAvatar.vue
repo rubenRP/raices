@@ -8,11 +8,18 @@ const props = withDefaults(defineProps<{
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '3xl'
 }>(), { size: 'md' })
 
-const ring = computed(() => ({
-  male: 'ring-[var(--tree-male)] text-[var(--tree-male)]',
-  female: 'ring-[var(--tree-female)] text-[var(--tree-female)]',
-  unknown: 'ring-[var(--tree-unknown)] text-[var(--tree-unknown)]'
+const tint = computed(() => ({
+  male: { ring: 'ring-[var(--tree-male)]', text: 'text-[var(--tree-male)]' },
+  female: { ring: 'ring-[var(--tree-female)]', text: 'text-[var(--tree-female)]' },
+  unknown: { ring: 'ring-[var(--tree-unknown)]', text: 'text-[var(--tree-unknown)]' }
 }[props.person.sex]))
+
+/*
+ * Newsreader's ascent puts the centre of its capitals 0.1 em above the centre of the line box
+ * ((ascent − descent − capHeight) / 2 with 1470, 530 and 1340 units of 2000), so the initials are
+ * nudged down by that much to sit in the middle of the circle.
+ */
+const ui = computed(() => ({ fallback: `translate-y-[0.1em] ${tint.value.text}` }))
 </script>
 
 <template>
@@ -22,7 +29,8 @@ const ring = computed(() => ({
     :text="initials(props.person)"
     :size="props.size"
     class="ring-1 bg-elevated font-display font-medium"
-    :class="ring"
+    :class="tint.ring"
+    :ui="ui"
     loading="lazy"
   />
 </template>

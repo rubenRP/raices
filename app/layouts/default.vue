@@ -42,8 +42,8 @@ function navItem(item: { label: string, icon: string, to: string }): NavigationM
   }
 }
 
-const mainNav = computed<NavigationMenuItem[]>(() => sections.flatMap(section => [
-  { label: section.label, type: 'label' as const },
+const mainNav = computed<NavigationMenuItem[]>(() => sections.flatMap((section, index) => [
+  { label: section.label, type: 'label' as const, class: index > 0 ? 'pt-6' : undefined },
   ...section.items.map(navItem)
 ]))
 const footerNav = computed<NavigationMenuItem[]>(() => [navItem(settingsItem)])
@@ -103,7 +103,7 @@ const searchGroups = computed(() => [{
           variant="link"
           tooltip
           :ui="{
-            label: 'label-caps pt-4 first:pt-1',
+            label: 'label-caps pb-1',
             link: 'text-[0.9375rem]',
             linkLeadingIcon: collapsed ? 'size-5' : 'hidden'
           }"
