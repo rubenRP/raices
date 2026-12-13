@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { NuxtLink } from '#components'
 import type { PersonSummary } from '#shared/types/api'
 import { lifeSpan } from '#shared/utils/format'
 import { displayName } from '#shared/utils/names'
@@ -14,7 +15,7 @@ const props = withDefaults(defineProps<{
 
 <template>
   <component
-    :is="props.link ? resolveComponent('NuxtLink') : 'div'"
+    :is="props.link ? NuxtLink : 'div'"
     :to="props.link ? `/personas/${props.person.id}` : undefined"
     class="group flex items-center gap-3 min-w-0"
   >
