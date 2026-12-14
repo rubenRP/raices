@@ -52,7 +52,7 @@ npm run dev
 ```
 
 Without `DATABASE_URL` the app uses an embedded PGlite database in `.data/pglite`, migrated on
-first use. Without `BLOB_READ_WRITE_TOKEN`, uploads go to `.data/uploads`. Without Clerk keys, Clerk
+first use. Without `BLOB_STORE_ID` or `BLOB_READ_WRITE_TOKEN`, uploads go to `.data/uploads`. Without Clerk keys, Clerk
 runs in keyless mode with a temporary development instance.
 
 ## Commands

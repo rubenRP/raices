@@ -4,17 +4,17 @@ import { dirname, join, normalize } from 'node:path'
 import { Readable } from 'node:stream'
 
 /**
- * File storage. Production uses a private Vercel Blob store; local development without
- * BLOB_READ_WRITE_TOKEN keeps files under .data/uploads.
+ * File storage. Production uses a private Vercel Blob store (BLOB_READ_WRITE_TOKEN, or BLOB_STORE_ID
+ * with OIDC); local development without either keeps files under .data/uploads.
  */
 export type StorageMode = 'blob' | 'local'
 
 const LOCAL_ROOT = '.data/uploads'
 
 export function storageMode(): StorageMode {
-  if (blobToken()) return 'blob'
+  if (blobToken() || blobStoreId()) return 'blob'
   if (import.meta.dev) return 'local'
-  throw createError({ statusCode: 500, statusMessage: 'Falta BLOB_READ_WRITE_TOKEN en la configuración del servidor.' })
+  throw createError({ statusCode: 500, statusMessage: 'Falta conectar el almacén de Vercel Blob (BLOB_STORE_ID o BLOB_READ_WRITE_TOKEN).' })
 }
 
 function localPath(pathname: string): string {
@@ -32,7 +32,7 @@ export async function saveLocalFile(pathname: string, data: Uint8Array): Promise
 export async function readStoredFile(pathname: string): Promise<{ stream: ReadableStream, size: number | null } | null> {
   if (storageMode() === 'blob') {
     const { get } = await import('@vercel/blob')
-    const result = await get(pathname, { access: 'private', token: blobToken() })
+    const result = await get(pathname, { access: 'private', ...blobAuth() })
     if (!result || result.statusCode !== 200) return null
     return { stream: result.stream, size: result.blob.size }
   }
@@ -45,7 +45,7 @@ export async function readStoredFile(pathname: string): Promise<{ stream: Readab
 export async function deleteStoredFile(pathname: string): Promise<void> {
   if (storageMode() === 'blob') {
     const { del } = await import('@vercel/blob')
-    await del(pathname, { token: blobToken() })
+    await del(pathname, blobAuth())
     return
   }
   const path = localPath(pathname)

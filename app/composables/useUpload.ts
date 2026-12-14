@@ -31,9 +31,9 @@ export function useUpload() {
     try {
       let stored: { pathname: string, contentType: string, size: number }
       if (mode === 'blob') {
-        const { upload: blobUpload } = await import('@vercel/blob/client')
+        const { uploadPresigned } = await import('@vercel/blob/client')
         const pathname = `media/${crypto.randomUUID()}/${safeName(file.name)}`
-        const result = await blobUpload(pathname, file, {
+        const result = await uploadPresigned(pathname, file, {
           access: 'private',
           handleUploadUrl: '/api/media/upload',
           multipart: file.size > 10 * 1024 * 1024,

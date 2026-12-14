@@ -26,7 +26,9 @@ The first deploy creates the tables.
 ## 3. File storage (Vercel Blob)
 
 Project → **Storage → Create → Blob**, choose **Private** access, and connect it to the project.
-This sets `BLOB_READ_WRITE_TOKEN`. Files are uploaded straight from the browser (so scans larger
+Newer stores set only `BLOB_STORE_ID` and authenticate with the function's OIDC token (keep
+**Settings → Security → Secure backend access with OIDC federation** on); older ones set
+`BLOB_READ_WRITE_TOKEN`. Either works. Files are uploaded straight from the browser (so scans larger
 than the 4.5 MB function limit work) and are only served through `/api/media/:id/file` after the
 session check.
 
@@ -59,7 +61,7 @@ person. Then, in your page, use «Definir como persona raíz».
 | Variable | Where it comes from | Required |
 |----------|--------------------|----------|
 | `DATABASE_URL` | Neon (integration or manual) | yes |
-| `BLOB_READ_WRITE_TOKEN` | Vercel Blob (private store) | yes |
+| `BLOB_STORE_ID` or `BLOB_READ_WRITE_TOKEN` | Vercel Blob (private store) | yes, one of them |
 | `NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Clerk production instance | yes |
 | `NUXT_CLERK_SECRET_KEY` | Clerk production instance | yes |
 | `NUXT_ALLOWED_EMAILS` | Your email(s) | yes |
