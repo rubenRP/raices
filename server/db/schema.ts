@@ -61,6 +61,8 @@ export const persons = pgTable('persons', {
   surname2: text('surname2').notNull().default(''),
   nickname: text('nickname'),
   sex: sexEnum('sex').notNull().default('unknown'),
+  // Display and completeness only for now; see «Living people» in the README before sharing
+  // data beyond the single user.
   living: boolean('living').notNull().default(false),
   notes: text('notes'),
   photoMediaId: uuid('photo_media_id').references((): AnyPgColumn => media.id, { onDelete: 'set null' }),

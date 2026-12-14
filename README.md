@@ -23,6 +23,13 @@ The UI is in Spanish. Code and docs are in English.
 - **Completeness** on the home page: what each person still lacks (birth, parents, death,
   occupation, a source…), the home person and their ancestors first, with a percentage for the
   whole tree. Gaps that are unknown or not worth researching can be skipped and brought back.
+- **Living people** are flagged with the «Vive» switch. Today the flag only shows «Vive» in
+  place of the death date and stops completeness asking for their death, or for the occupation
+  of a living child under 16. People are presumed dead unless flagged. The switch also promises
+  to treat the living «with more care»: that is a stated intent, not yet behaviour. Their data
+  is served and exported like anyone else's, which is fine while the app has a single user.
+  Anything that shares data beyond that user (a GEDCOM export, a public or shared view) must
+  hide or redact flagged people.
 - **Charts**: interactive hourglass tree, pedigree, fan chart, and a timeline with a map.
 - **Backup**: one-click JSON export of all data.
 
