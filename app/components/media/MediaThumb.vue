@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { isBrowserImage } from '#shared/utils/format'
 import type { MediaItem } from '#shared/types/api'
-import { MEDIA_KIND_LABELS } from '#shared/constants/domain'
+import { mediaTitle } from '#shared/utils/media'
 
 /** Square thumbnail: the image itself, or an icon for PDFs and other files. */
-const props = withDefaults(defineProps<{ item: Pick<MediaItem, 'url' | 'contentType' | 'title' | 'kind'>, size?: 'sm' | 'md' | 'lg' }>(), { size: 'md' })
+const props = withDefaults(defineProps<{ item: Pick<MediaItem, 'url' | 'contentType' | 'title' | 'kind'> & Partial<Pick<MediaItem, 'links'>>, size?: 'sm' | 'md' | 'lg' }>(), { size: 'md' })
 
 const isImage = computed(() => isBrowserImage(props.item.contentType))
 const icon = computed(() => props.item.contentType === 'application/pdf' ? 'i-lucide-file-text' : 'i-lucide-file')
@@ -18,7 +18,7 @@ const icon = computed(() => props.item.contentType === 'application/pdf' ? 'i-lu
     <img
       v-if="isImage"
       :src="props.item.url"
-      :alt="props.item.title || MEDIA_KIND_LABELS[props.item.kind]"
+      :alt="mediaTitle(props.item)"
       loading="lazy"
       class="size-full object-cover"
     >

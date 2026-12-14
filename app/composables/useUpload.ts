@@ -51,7 +51,7 @@ export function useUpload() {
         body: {
           ...stored,
           kind: meta.kind,
-          title: meta.title ?? file.name.replace(/\.[^.]+$/, ''),
+          title: meta.title ?? '',
           description: meta.description ?? null,
           date: meta.date ?? null,
           placeId: meta.placeId ?? null,

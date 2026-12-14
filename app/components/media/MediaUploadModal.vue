@@ -117,7 +117,7 @@ async function submit() {
           >
             <UInput
               v-model="title"
-              placeholder="Partida de bautismo de…"
+              placeholder="Automático («Foto de …»)"
               class="w-full"
             />
           </UFormField>

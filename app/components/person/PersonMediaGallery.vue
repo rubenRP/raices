@@ -3,6 +3,7 @@ import { MEDIA_KIND_LABELS } from '#shared/constants/domain'
 import type { MediaItem } from '#shared/types/api'
 import { formatFuzzyDate } from '#shared/utils/dates'
 import { formatBytes, isBrowserImage } from '#shared/utils/format'
+import { mediaTitle } from '#shared/utils/media'
 
 /** Photos and documents of the person (or of their events), with a viewer and uploads. */
 const props = defineProps<{
@@ -74,7 +75,7 @@ defineExpose({ upload: () => (uploading.value = true) })
         :key="m.id"
         type="button"
         class="group relative text-left"
-        :aria-label="`Ver ${m.title || MEDIA_KIND_LABELS[m.kind]}`"
+        :aria-label="`Ver ${mediaTitle(m)}`"
         @click="viewing = m"
       >
         <MediaThumb
@@ -88,7 +89,7 @@ defineExpose({ upload: () => (uploading.value = true) })
           class="absolute top-1 right-1 size-4 text-inverted drop-shadow"
           aria-label="Foto de perfil"
         />
-        <span class="mt-1 block truncate text-xs text-muted">{{ m.title || MEDIA_KIND_LABELS[m.kind] }}</span>
+        <span class="mt-1 block truncate text-xs text-muted">{{ mediaTitle(m) }}</span>
       </button>
     </div>
     <p
@@ -107,7 +108,7 @@ defineExpose({ upload: () => (uploading.value = true) })
 
     <UModal
       v-model:open="viewerOpen"
-      :title="viewing?.title || (viewing ? MEDIA_KIND_LABELS[viewing.kind] : '')"
+      :title="viewing ? mediaTitle(viewing) : ''"
       :description="viewing ? [MEDIA_KIND_LABELS[viewing.kind], formatFuzzyDate(viewing.date, 'long'), viewing.placeName, formatBytes(viewing.size)].filter(Boolean).join(' · ') : undefined"
       :ui="{ content: 'sm:max-w-4xl' }"
     >
@@ -120,13 +121,13 @@ defineExpose({ upload: () => (uploading.value = true) })
             <img
               v-if="isImage(viewing)"
               :src="viewing.url"
-              :alt="viewing.title"
+              :alt="mediaTitle(viewing)"
               class="max-h-[70vh] w-auto object-contain"
             >
             <iframe
               v-else-if="isPdf(viewing)"
               :src="viewing.url"
-              :title="viewing.title"
+              :title="mediaTitle(viewing)"
               class="w-full h-[70vh] bg-white"
             />
             <div

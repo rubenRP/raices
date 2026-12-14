@@ -3,7 +3,7 @@ import { MEDIA_KINDS, MEDIA_KIND_LABELS, type MediaKind } from '#shared/constant
 import type { MediaItem, MediaLink } from '#shared/types/api'
 import type { FuzzyDate } from '#shared/utils/dates'
 import { formatBytes, isBrowserImage } from '#shared/utils/format'
-import { mediaFileName } from '#shared/utils/media'
+import { mediaFileName, mediaTitle } from '#shared/utils/media'
 
 /**
  * Side panel for one stored file: large preview, editable metadata, what it is linked to, and
@@ -48,6 +48,9 @@ const kindItems = MEDIA_KINDS.map(k => ({ value: k, label: MEDIA_KIND_LABELS[k] 
 const isImage = computed(() => (current.value ? isBrowserImage(current.value.contentType) : false))
 const isPdf = computed(() => current.value?.contentType === 'application/pdf')
 const fileName = computed(() => (current.value ? mediaFileName(current.value) : ''))
+const displayTitle = computed(() => (current.value ? mediaTitle(current.value) : 'Archivo'))
+/** What the title becomes if the field is left empty. */
+const autoTitle = computed(() => (current.value ? mediaTitle({ ...current.value, kind: form.kind, title: '' }) : ''))
 const typeLabel = computed(() => {
   const type = current.value?.contentType ?? ''
   if (type === 'application/pdf') return 'PDF'
@@ -149,7 +152,7 @@ async function setAsPortrait(link: MediaLink) {
 async function remove() {
   if (!current.value) return
   const ok = await confirm({
-    title: `¿Eliminar «${current.value.title || fileName.value}»?`,
+    title: `¿Eliminar «${displayTitle.value}»?`,
     description: 'Se borrará el archivo y sus enlaces. Esta acción no se puede deshacer.'
   })
   if (!ok) return
@@ -169,7 +172,7 @@ async function remove() {
 <template>
   <USlideover
     v-model:open="open"
-    :title="current?.title || 'Archivo'"
+    :title="displayTitle"
     :description="current ? `${MEDIA_KIND_LABELS[current.kind]} · ${typeLabel} · ${formatBytes(current.size)}` : undefined"
     :ui="{ content: 'sm:max-w-2xl', body: 'space-y-6' }"
   >
@@ -186,14 +189,14 @@ async function remove() {
           >
             <img
               :src="current.url"
-              :alt="current.title"
+              :alt="displayTitle"
               class="w-full max-h-[60vh] object-contain"
             >
           </a>
           <iframe
             v-else-if="isPdf"
             :src="current.url"
-            :title="current.title || 'PDF'"
+            :title="displayTitle"
             class="w-full h-[60vh] bg-white"
           />
           <div
@@ -246,6 +249,7 @@ async function remove() {
             <UFormField label="Título">
               <UInput
                 v-model="form.title"
+                :placeholder="autoTitle"
                 class="w-full"
               />
             </UFormField>

@@ -2,6 +2,7 @@
 import { MEDIA_KINDS, MEDIA_KIND_LABELS, type MediaKind } from '#shared/constants/domain'
 import type { MediaItem } from '#shared/types/api'
 import { formatFuzzyDate } from '#shared/utils/dates'
+import { mediaTitle } from '#shared/utils/media'
 import { foldText } from '#shared/utils/names'
 
 const route = useRoute()
@@ -30,7 +31,7 @@ const filtered = computed(() => {
   const q = foldText(search.value)
   return media.value.filter(item =>
     (kind.value === 'all' || item.kind === kind.value)
-    && (!q || foldText([item.title, item.description, item.placeName, ...item.links.map(l => l.label)].filter(Boolean).join(' ')).includes(q))
+    && (!q || foldText([mediaTitle(item), item.description, item.placeName, ...item.links.map(l => l.label)].filter(Boolean).join(' ')).includes(q))
   )
 })
 
@@ -134,7 +135,7 @@ async function onUploaded(items: MediaItem[]) {
             class="group-hover:ring-primary transition"
           />
           <span class="block text-sm font-medium truncate text-highlighted group-hover:text-primary">
-            {{ item.title || 'Sin título' }}
+            {{ mediaTitle(item) }}
           </span>
           <span class="block text-xs text-muted truncate">
             {{ [MEDIA_KIND_LABELS[item.kind], formatFuzzyDate(item.date)].filter(Boolean).join(' · ') }}

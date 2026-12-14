@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { SOURCE_KIND_LABELS } from '#shared/constants/domain'
 import type { CitationView, MediaItem, SourceWithRepository } from '#shared/types/api'
+import { mediaTitle } from '#shared/utils/media'
 
 const route = useRoute()
 const id = computed(() => String(route.params.id))
@@ -287,7 +288,7 @@ async function onMediaChanged() {
               size="lg"
               class="group-hover:ring-primary transition"
             />
-            <span class="block text-xs truncate text-toned group-hover:text-primary">{{ item.title || 'Sin título' }}</span>
+            <span class="block text-xs truncate text-toned group-hover:text-primary">{{ mediaTitle(item) }}</span>
           </button>
         </div>
       </section>

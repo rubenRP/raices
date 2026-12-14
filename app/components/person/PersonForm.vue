@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { isBrowserImage } from '#shared/utils/format'
+import { mediaTitle } from '#shared/utils/media'
 import { SEXES, SEX_LABELS, type Sex } from '#shared/constants/domain'
 import type { MediaItem, Person } from '#shared/types/api'
 
@@ -119,7 +120,7 @@ async function save() {
           type="button"
           class="rounded-md"
           :class="state.photoMediaId === image.id && 'ring-2 ring-primary ring-offset-2 ring-offset-default'"
-          :aria-label="`Usar ${image.title || 'esta imagen'} como foto`"
+          :aria-label="`Usar ${mediaTitle(image)} como foto`"
           @click="state.photoMediaId = image.id"
         >
           <MediaThumb

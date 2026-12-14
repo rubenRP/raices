@@ -1,3 +1,5 @@
+import type { MediaKind } from '../constants/domain'
+import type { MediaLink } from '../types/api'
 import type { DatePart, FuzzyDate } from './dates'
 
 /**
@@ -46,13 +48,45 @@ function isoPart(part: DatePart): string {
     .join('-')
 }
 
+const TITLE_NOUNS: Record<MediaKind, string> = {
+  photo: 'Foto',
+  certificate: 'Partida',
+  document: 'Documento',
+  other: 'Archivo'
+}
+
+type LinkLabel = Pick<MediaLink, 'label' | 'personId' | 'familyId'>
+
+function joinNames(names: string[]): string {
+  if (names.length <= 1) return names[0] ?? ''
+  if (names.length > 3) return `${names.slice(0, 2).join(', ')} y ${names.length - 2} más`
+  return `${names.slice(0, -1).join(', ')} y ${names.at(-1)}`
+}
+
 /**
- * Human file name from the metadata: "<date> <title>.<ext>", with the date as YYYY[-MM[-DD]] so
- * names sort chronologically. Falls back to "archivo" without a title.
+ * Title to show: the one typed in the form, else one built from the kind and what the file is
+ * linked to, e.g. "Foto de Ramona Álvarez" or "Partida: Bautismo de Juan Pérez". Uploads no
+ * longer take the file name as title (it was "Screenshot 2026-…" or "IMG_1234" most of the time).
  */
-export function mediaFileName(item: { title: string, date: FuzzyDate | null, pathname: string }): string {
+export function mediaTitle(item: { title: string, kind: MediaKind, links?: LinkLabel[] }): string {
+  const title = item.title.trim()
+  if (title) return title
+  const links = (item.links ?? []).filter(l => l.label)
+  const people = links.filter(l => l.personId || l.familyId).map(l => l.label)
+  const others = links.filter(l => !l.personId && !l.familyId).map(l => l.label)
+  let text = TITLE_NOUNS[item.kind]
+  if (people.length) text += ` de ${joinNames(people)}`
+  if (others.length) text += `: ${joinNames(others)}`
+  return text
+}
+
+/**
+ * Human file name: "<date> <title>.<ext>" (title as in mediaTitle), with the date as
+ * YYYY[-MM[-DD]] so names sort chronologically.
+ */
+export function mediaFileName(item: { title: string, kind: MediaKind, links?: LinkLabel[], date: FuzzyDate | null, pathname: string }): string {
   const date = item.date ? isoPart(item.date.start) : ''
-  const title = item.title
+  const title = mediaTitle(item)
     .replace(/[/\\:*?"<>|\p{Cc}]+/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim()
