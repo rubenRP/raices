@@ -1,9 +1,10 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { addRelativeSchema, citationInputSchema, eventInputSchema, personInputSchema, placeImportSchema, placeInputSchema, sourceInputSchema, taskInputSchema } from '../../shared/utils/schemas'
+import { addRelativeSchema, citationInputSchema, eventInputSchema, mediaInputSchema, personInputSchema, placeImportSchema, placeInputSchema, sourceInputSchema, taskInputSchema } from '../../shared/utils/schemas'
 import { createLocalDb } from '../db/local'
 import { getCompleteness, restoreCheck, skipCheck } from './completeness'
 import type { Db } from '../utils/db'
 import { createEvent, listEvents } from './events'
+import { createMedia } from './media'
 import { addRelative, createPerson, deletePerson, getGraph, getPersonDetail, listPersons, setChild } from './people'
 import { createPlace, getStats, importPlace } from './places'
 import { createCitation, createSource, listCitationsForPerson } from './sources'
@@ -207,5 +208,29 @@ describe('completeness', () => {
     await skipCheck(db, p.id, 'birth')
     await deletePerson(db, p.id)
     expect((await getCompleteness(db)).skipped.some(s => s.person.id === p.id)).toBe(false)
+  })
+})
+
+describe('media', () => {
+  it('links an already uploaded file instead of duplicating it', async () => {
+    const a = await person({ givenNames: 'Rosa', surname1: 'Media' })
+    const b = await person({ givenNames: 'Tomás', surname1: 'Media' })
+    const pathname = `media/${'c'.repeat(64)}.jpg`
+    const input = (personId: string, title: string) => mediaInputSchema.parse({
+      pathname, contentType: 'image/jpeg', size: 10, title, links: [{ personId }]
+    })
+    const first = await createMedia(db, input(a.id, 'Retrato'))
+    const second = await createMedia(db, input(b.id, 'Otro título'))
+    expect(first.duplicate).toBe(false)
+    expect(second.duplicate).toBe(true)
+    expect(second.id).toBe(first.id)
+    expect(second.title).toBe('Retrato')
+    expect(second.links.map(l => l.personId).sort()).toEqual([a.id, b.id].sort())
+  })
+
+  it('only accepts content-hash pathnames', () => {
+    const base = { contentType: 'image/jpeg', size: 1 }
+    expect(mediaInputSchema.safeParse({ ...base, pathname: 'media/123/foto.jpg' }).success).toBe(false)
+    expect(mediaInputSchema.safeParse({ ...base, pathname: `media/${'d'.repeat(64)}.jpg` }).success).toBe(true)
   })
 })

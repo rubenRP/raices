@@ -2,6 +2,7 @@ import type { MediaItem } from '#shared/types/api'
 import type { FuzzyDate } from '#shared/utils/dates'
 import type { MediaLinkTarget } from '#shared/utils/schemas'
 import type { MediaKind } from '#shared/constants/domain'
+import { fileExtension, mediaPathname, sha256Hex } from '#shared/utils/media'
 
 export interface UploadMeta {
   kind: MediaKind
@@ -12,27 +13,25 @@ export interface UploadMeta {
   links?: MediaLinkTarget[]
 }
 
-function safeName(name: string): string {
-  return name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w.-]+/g, '-').replace(/-+/g, '-').slice(-120) || 'archivo'
-}
-
 /**
  * Uploads a file and registers it as media. In production the browser sends the file straight to
  * the private Vercel Blob store (no 4.5 MB function body limit); locally it goes to .data/uploads.
+ * Files are stored as media/<sha256>.<ext>; uploading a file that is already there links the
+ * existing item instead (`duplicate: true`).
  */
 export function useUpload() {
   const api = useApi()
   const progress = ref<number | null>(null)
   let mode: 'blob' | 'local' | null = null
 
-  async function upload(file: File, meta: UploadMeta): Promise<MediaItem> {
+  async function upload(file: File, meta: UploadMeta): Promise<MediaItem & { duplicate: boolean }> {
     mode ??= (await api<{ mode: 'blob' | 'local' }>('/api/media/upload-config')).mode
     progress.value = 0
     try {
       let stored: { pathname: string, contentType: string, size: number }
       if (mode === 'blob') {
         const { uploadPresigned } = await import('@vercel/blob/client')
-        const pathname = `media/${crypto.randomUUID()}/${safeName(file.name)}`
+        const pathname = mediaPathname(await sha256Hex(await file.arrayBuffer()), fileExtension(file.name, file.type))
         const result = await uploadPresigned(pathname, file, {
           access: 'private',
           handleUploadUrl: '/api/media/upload',
@@ -47,7 +46,7 @@ export function useUpload() {
         stored = await api('/api/media/local-upload', { method: 'POST', body: form })
       }
       progress.value = 100
-      return await api<MediaItem>('/api/media', {
+      return await api<MediaItem & { duplicate: boolean }>('/api/media', {
         method: 'POST',
         body: {
           ...stored,

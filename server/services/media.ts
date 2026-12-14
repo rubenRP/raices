@@ -129,8 +129,17 @@ async function linkLabels(db: Db, links: Array<typeof mediaLinks.$inferSelect>):
   return labels
 }
 
-export async function createMedia(db: Db, input: z.output<typeof mediaInputSchema>): Promise<MediaItem> {
+/**
+ * Registers an uploaded file. Pathnames are content hashes, so a file that is already registered
+ * is not duplicated: the existing item gets the new links and is returned with `duplicate: true`.
+ */
+export async function createMedia(db: Db, input: z.output<typeof mediaInputSchema>): Promise<MediaItem & { duplicate: boolean }> {
   const { links, ...fields } = input
+  const [existing] = await db.select({ id: media.id }).from(media).where(eq(media.pathname, fields.pathname))
+  if (existing) {
+    for (const link of links) await addMediaLink(db, existing.id, link)
+    return { ...await getMedia(db, existing.id), duplicate: true }
+  }
   const [row] = await db.insert(media).values({
     ...fields,
     description: fields.description ?? null,
@@ -139,7 +148,7 @@ export async function createMedia(db: Db, input: z.output<typeof mediaInputSchem
     placeId: fields.placeId ?? null
   }).returning({ id: media.id })
   for (const link of links) await addMediaLink(db, row!.id, link)
-  return getMedia(db, row!.id)
+  return { ...await getMedia(db, row!.id), duplicate: false }
 }
 
 export async function updateMedia(db: Db, id: string, input: z.output<typeof mediaPatchSchema>): Promise<MediaItem> {

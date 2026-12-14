@@ -18,7 +18,7 @@ The UI is in Spanish. Code and docs are in English.
 - **Fuzzy dates** as old records give them: «hacia 1750», «antes de 1730», «entre 1715 y 1720».
 - **Sources and citations**: which parish book, civil registry entry or census supports each fact,
   where in it (folio, page) and its transcription. Archives (repositories) with contact details.
-- **Documents and photos** in a private Vercel Blob store, linked to people, events and sources.
+- **Documents and photos** in a private Vercel Blob store, linked to people, events and sources. Files are stored under their SHA-256 (so the same file is never stored twice) and download with a name built from their date and title.
 - **Research tasks**: certificates to request, archives to visit, books to check.
 - **Completeness** on the home page: what each person still lacks (birth, parents, death,
   occupation, a source…), the home person and their ancestors first, with a percentage for the

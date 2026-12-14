@@ -196,7 +196,7 @@ export const media = pgTable('media', {
   kind: mediaKindEnum('kind').notNull().default('photo'),
   title: text('title').notNull().default(''),
   description: text('description'),
-  /** Blob pathname (Vercel Blob) or key under .data/uploads (local development). */
+  /** Blob pathname (Vercel Blob) or key under .data/uploads: media/<sha256>.<ext> (see shared/utils/media.ts). */
   pathname: text('pathname').notNull(),
   contentType: text('content_type').notNull(),
   size: integer('size').notNull().default(0),
@@ -204,7 +204,7 @@ export const media = pgTable('media', {
   dateSort: integer('date_sort'),
   placeId: uuid('place_id').references(() => places.id, { onDelete: 'set null' }),
   ...timestamps
-})
+}, t => [uniqueIndex('media_pathname_idx').on(t.pathname)])
 
 export const mediaLinks = pgTable('media_links', {
   id: uuid('id').primaryKey().defaultRandom(),

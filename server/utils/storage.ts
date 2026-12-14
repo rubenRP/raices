@@ -50,17 +50,6 @@ export async function deleteStoredFile(pathname: string): Promise<void> {
   }
   const path = localPath(pathname)
   await rm(path, { force: true })
-  // Each upload has its own media/<uuid>/ folder; drop it once empty (fails harmlessly otherwise).
-  await rmdir(dirname(path)).catch(() => {})
-}
-
-/** Pathname for a new upload: media/<random>/<safe file name>. */
-export function newMediaPathname(fileName: string): string {
-  const safe = fileName
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^\w.-]+/g, '-')
-    .replace(/-+/g, '-')
-    .slice(-120) || 'archivo'
-  return `media/${crypto.randomUUID()}/${safe}`
+  // Older uploads have their own media/<uuid>/ folder; drop it once empty (fails harmlessly otherwise).
+  if (dirname(path) !== normalize(join(LOCAL_ROOT, 'media'))) await rmdir(dirname(path)).catch(() => {})
 }

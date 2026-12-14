@@ -1,5 +1,6 @@
 import { handleUploadPresigned, type HandleUploadPresignedBody } from '@vercel/blob/client'
 import { issueSignedToken } from '@vercel/blob'
+import { MEDIA_PATHNAME } from '#shared/utils/media'
 
 const MAX_BYTES = 100 * 1024 * 1024
 
@@ -21,7 +22,7 @@ export default defineEventHandler(async (event) => {
     // Only verifies upload-completed callbacks, which this route rejects above.
     webhookPublicKey: 'unused',
     getSignedToken: async (pathname) => {
-      if (!pathname.startsWith('media/') || pathname.includes('..')) {
+      if (!MEDIA_PATHNAME.test(pathname)) {
         throw createError({ statusCode: 400, statusMessage: 'Ruta no válida.' })
       }
       const token = await issueSignedToken({
@@ -30,7 +31,15 @@ export default defineEventHandler(async (event) => {
         operations: ['put'],
         maximumSizeInBytes: MAX_BYTES
       })
-      return { token, urlOptions: { maximumSizeInBytes: MAX_BYTES, addRandomSuffix: false } }
+      return {
+        token,
+        urlOptions: {
+          maximumSizeInBytes: MAX_BYTES,
+          addRandomSuffix: false,
+          // The key is the content hash, so a repeated upload writes the same bytes.
+          allowOverwrite: true
+        }
+      }
     }
   })
 })

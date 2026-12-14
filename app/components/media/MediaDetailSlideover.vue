@@ -3,6 +3,7 @@ import { MEDIA_KINDS, MEDIA_KIND_LABELS, type MediaKind } from '#shared/constant
 import type { MediaItem, MediaLink } from '#shared/types/api'
 import type { FuzzyDate } from '#shared/utils/dates'
 import { formatBytes, isBrowserImage } from '#shared/utils/format'
+import { mediaFileName } from '#shared/utils/media'
 
 /**
  * Side panel for one stored file: large preview, editable metadata, what it is linked to, and
@@ -46,7 +47,7 @@ watch(open, (value) => {
 const kindItems = MEDIA_KINDS.map(k => ({ value: k, label: MEDIA_KIND_LABELS[k] }))
 const isImage = computed(() => (current.value ? isBrowserImage(current.value.contentType) : false))
 const isPdf = computed(() => current.value?.contentType === 'application/pdf')
-const fileName = computed(() => current.value?.pathname.split('/').pop() ?? '')
+const fileName = computed(() => (current.value ? mediaFileName(current.value) : ''))
 const typeLabel = computed(() => {
   const type = current.value?.contentType ?? ''
   if (type === 'application/pdf') return 'PDF'

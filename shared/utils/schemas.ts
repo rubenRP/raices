@@ -17,6 +17,7 @@ import {
   TASK_STATUSES
 } from '../constants/domain'
 import { isFuzzyDate, type FuzzyDate } from './dates'
+import { MEDIA_PATHNAME } from './media'
 
 const id = z.uuid()
 const optionalId = z.uuid().nullable().optional()
@@ -176,7 +177,7 @@ export const mediaLinkTargetSchema = z.object({
 export type MediaLinkTarget = z.input<typeof mediaLinkTargetSchema>
 
 export const mediaInputSchema = z.object({
-  pathname: z.string().min(1).max(1000).refine(p => p.startsWith('media/') && !p.includes('..'), 'Ruta no válida'),
+  pathname: z.string().regex(MEDIA_PATHNAME, 'Ruta no válida'),
   contentType: z.string().min(1).max(200),
   size: z.number().int().min(0),
   kind: z.enum(MEDIA_KINDS).default('photo'),

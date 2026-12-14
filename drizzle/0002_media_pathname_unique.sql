@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "media_pathname_idx" ON "media" USING btree ("pathname");

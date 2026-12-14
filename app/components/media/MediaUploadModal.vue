@@ -43,7 +43,7 @@ const kindItems = MEDIA_KINDS.map(k => ({ value: k, label: MEDIA_KIND_LABELS[k] 
 async function submit() {
   if (!files.value.length) return
   busy.value = true
-  const created: MediaItem[] = []
+  const created: Array<MediaItem & { duplicate: boolean }> = []
   try {
     for (const [index, file] of files.value.entries()) {
       current.value = index + 1
@@ -56,7 +56,16 @@ async function submit() {
         links: props.links
       }))
     }
-    notify.success(created.length === 1 ? 'Archivo subido' : `${created.length} archivos subidos`)
+    const duplicates = created.filter(item => item.duplicate).length
+    if (duplicates === created.length) {
+      notify.success(duplicates === 1 ? 'Ese archivo ya estaba subido: lo he enlazado' : 'Esos archivos ya estaban subidos: los he enlazado')
+    } else {
+      const uploaded = created.length - duplicates
+      notify.success([
+        uploaded === 1 ? 'Archivo subido' : `${uploaded} archivos subidos`,
+        duplicates ? `${duplicates} ya estaba${duplicates === 1 ? '' : 'n'} subido${duplicates === 1 ? '' : 's'} y se ha${duplicates === 1 ? '' : 'n'} enlazado` : ''
+      ].filter(Boolean).join('; '))
+    }
     emit('uploaded', created)
     await refreshNuxtData('media')
     open.value = false
