@@ -69,7 +69,7 @@ defineExpose({ start })
       v-if="props.citations.length"
       class="-mt-2.5 divide-y divide-default"
     >
-      <CitationCard
+      <SourceCitationCard
         v-for="c in props.citations"
         :key="c.id"
         :citation="c"
@@ -102,7 +102,7 @@ defineExpose({ start })
               class="w-full"
             />
           </UFormField>
-          <CitationForm
+          <SourceCitationForm
             :key="editing?.id ?? target"
             :citation="editing"
             :person-id="!editing && target === 'person' ? props.personId : null"

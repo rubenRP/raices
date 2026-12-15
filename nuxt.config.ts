@@ -46,6 +46,15 @@ export default defineNuxtConfig({
 
   compatibilityDate: '2026-12-01',
 
+  typescript: {
+    tsConfig: {
+      // Components in subfolders get the folder as a prefix (source/CitationForm.vue is
+      // <SourceCitationForm>). Fail typecheck on a tag that resolves to no component instead of
+      // rendering nothing at runtime.
+      vueCompilerOptions: { checkUnknownComponents: true }
+    }
+  },
+
   clerk: {
     signInUrl: '/login',
     signUpUrl: '/login',

@@ -241,7 +241,7 @@ async function onMediaChanged() {
           v-else
           class="divide-y divide-default border-y border-default"
         >
-          <CitationCard
+          <SourceCitationCard
             v-for="citation in citations"
             :key="citation.id"
             :citation="citation"
@@ -313,7 +313,7 @@ async function onMediaChanged() {
       @update:open="(open: boolean) => !open && (citationModal = null)"
     >
       <template #body>
-        <CitationForm
+        <SourceCitationForm
           :citation="citationModal"
           @saved="onCitationSaved"
           @cancel="citationModal = null"

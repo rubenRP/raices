@@ -342,7 +342,7 @@ function webLabel(url: string) {
       @update:open="(open: boolean) => !open && (repositoryModal = null)"
     >
       <template #body>
-        <RepositoryForm
+        <SourceRepositoryForm
           :repository="repositoryModal?.repository"
           @saved="() => { notify.success('Archivo guardado'); repositoryModal = null }"
           @cancel="repositoryModal = null"
