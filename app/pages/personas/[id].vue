@@ -3,7 +3,7 @@ import { COMPLETENESS_CHECKS, EVENT_TYPE_ICONS, SEX_LABELS, type ChildRelation, 
 import type { ChildLink, EventView, FamilyView, Person, PersonDetail } from '#shared/types/api'
 import { formatFuzzyDate } from '#shared/utils/dates'
 import { lifeSpan, vitalLine } from '#shared/utils/format'
-import { displayName } from '#shared/utils/names'
+import { displayName, surnames } from '#shared/utils/names'
 
 type RelativeMode = 'father' | 'mother' | 'parent' | 'partner' | 'child' | 'setPartner'
 type ParentFamily = PersonDetail['parentFamilies'][number]
@@ -25,13 +25,14 @@ const person = computed(() => detail.value?.person ?? null)
 const loadError = computed(() => (error.value ? errorMessage(error.value) : ''))
 const isHome = computed(() => settings.value.homePersonId === id.value)
 const title = computed(() => (person.value ? displayName(person.value) : 'Persona'))
-/** The heading sets the second surname in italics, as in the register mock-up. */
+/** The heading sets both surnames in italics, after the given names in roman. */
 const nameParts = computed(() => {
   const p = person.value
   if (!p) return { main: '', last: '' }
-  const main = [p.givenNames, p.surname1].map(s => s.trim()).filter(Boolean).join(' ')
-  const last = p.surname2?.trim() ?? ''
-  return main ? { main, last } : { main: title.value, last: '' }
+  const main = p.givenNames.trim()
+  const last = surnames(p)
+  if (!main && !last) return { main: title.value, last: '' }
+  return { main, last: main && last ? ` ${last}` : last }
 })
 
 /** Refetch this person and the shared lists (charts, pickers) after any change. */
@@ -397,7 +398,7 @@ watch([detail, () => route.query.completar], async ([loaded, check]) => {
             {{ nameParts.main }}<em
               v-if="nameParts.last"
               class="font-normal"
-            >{{ ` ${nameParts.last}` }}</em>
+            >{{ nameParts.last }}</em>
           </h1>
           <p class="font-mono text-[0.9375rem] text-highlighted">
             {{ lifeSpan(person) || 'Fechas desconocidas' }}
