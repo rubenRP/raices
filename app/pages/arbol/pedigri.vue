@@ -13,9 +13,15 @@ const focusId = computed(() => resolveFocus(index.value, route.query.persona, se
 const GENERATION_ITEMS = [3, 4, 5, 6].map(n => ({ label: `${n} generaciones`, value: n }))
 const generations = ref(4)
 
-const layout = computed(() => focusId.value ? layoutPedigree(index.value, focusId.value, { generations: generations.value }) : null)
-const W = computed(() => layout.value?.nodeWidth ?? 200)
-const H = computed(() => layout.value?.nodeHeight ?? 56)
+// Wide and tall enough for a long name on two lines (given names over surnames) plus birth and death.
+const NODE_WIDTH = 240
+const NODE_HEIGHT = 72
+
+const layout = computed(() => focusId.value
+  ? layoutPedigree(index.value, focusId.value, { generations: generations.value, nodeWidth: NODE_WIDTH, nodeHeight: NODE_HEIGHT })
+  : null)
+const W = computed(() => layout.value?.nodeWidth ?? NODE_WIDTH)
+const H = computed(() => layout.value?.nodeHeight ?? NODE_HEIGHT)
 
 const slots = computed(() => (layout.value?.slots ?? []).map(slot => ({
   ...slot,
@@ -53,9 +59,17 @@ watch([layout, canvas], async ([l, c]) => {
   placed = true
 }, { immediate: true })
 
+/** The whole chart on the printed sheet, whatever part of it the screen shows. */
+const printBox = computed(() => {
+  const b = layout.value?.bounds
+  return b && b.width > 0 ? { x: b.minX, y: b.minY, width: b.width, height: b.height } : null
+})
+
+// A pedigree grows sideways: print it on a landscape sheet. Set only while this page is open.
+useHead({ style: [{ key: 'pedigree-print-page', textContent: '@page { size: landscape; margin: 10mm; }' }] })
+
 function print() {
-  fitAll(false)
-  window.setTimeout(() => window.print(), 50)
+  window.print()
 }
 </script>
 
@@ -95,7 +109,7 @@ function print() {
       </UDashboardToolbar>
     </template>
 
-    <div class="pedigree-area relative flex-1 min-h-[28rem] overflow-hidden bg-muted/40">
+    <div class="relative flex-1 min-h-[28rem] overflow-hidden bg-muted/40">
       <div
         v-if="pending && !graph.persons.length"
         class="absolute inset-0 grid place-items-center"
@@ -111,6 +125,7 @@ function print() {
           ref="canvas"
           class="absolute inset-0"
           label="Pedigrí: antepasados por generaciones, de izquierda a derecha"
+          :print-box="printBox"
         >
           <path
             v-for="link in layout?.links ?? []"
@@ -233,10 +248,10 @@ function print() {
   fill: var(--ui-primary);
 }
 
+/* On paper an unknown ancestor is a blank box to fill in, not a button. */
 @media print {
-  .pedigree-area {
-    background: none;
-    min-height: 90vh;
+  .pedigree-empty text {
+    display: none;
   }
 }
 </style>

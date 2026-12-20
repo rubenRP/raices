@@ -127,34 +127,37 @@
   --tree-line: #B5A890;
 }
 
-.dark {
-  --ui-primary: var(--ui-color-primary-400);
-  --ui-secondary: var(--ui-color-secondary-300);
+/* Paper is light: prints keep the light palette (dark cards and pale ink on white paper otherwise). */
+@media screen {
+  .dark {
+    --ui-primary: var(--ui-color-primary-400);
+    --ui-secondary: var(--ui-color-secondary-300);
 
-  --ui-bg: #171411;
-  --ui-bg-muted: #1E1A16;
-  --ui-bg-elevated: #221E19;
-  --ui-bg-accented: #2E2821;
-  --ui-bg-inverted: #F5F0E6;
+    --ui-bg: #171411;
+    --ui-bg-muted: #1E1A16;
+    --ui-bg-elevated: #221E19;
+    --ui-bg-accented: #2E2821;
+    --ui-bg-inverted: #F5F0E6;
 
-  --ui-text-dimmed: #8C8170;
-  --ui-text-muted: #A99D8A;
-  --ui-text-toned: #C4B9A6;
-  --ui-text: #DED6C8;
-  --ui-text-highlighted: #F8F4EC;
+    --ui-text-dimmed: #8C8170;
+    --ui-text-muted: #A99D8A;
+    --ui-text-toned: #C4B9A6;
+    --ui-text: #DED6C8;
+    --ui-text-highlighted: #F8F4EC;
 
-  --ui-border: #332D25;
-  --ui-border-muted: #2A251F;
-  --ui-border-accented: #40382E;
-  --ui-border-inverted: #F5F0E6;
+    --ui-border: #332D25;
+    --ui-border-muted: #2A251F;
+    --ui-border-accented: #40382E;
+    --ui-border-inverted: #F5F0E6;
 
-  --sidebar-bg: #1C1814;
+    --sidebar-bg: #1C1814;
 
-  --tree-male: #9DB7D2;
-  --tree-male-soft: #1F2833;
-  --tree-female: #DE9AB0;
-  --tree-female-soft: #33212A;
-  --tree-unknown: #B5A890;
-  --tree-unknown-soft: #2A251F;
-  --tree-line: #5A5145;
+    --tree-male: #9DB7D2;
+    --tree-male-soft: #1F2833;
+    --tree-female: #DE9AB0;
+    --tree-female-soft: #33212A;
+    --tree-unknown: #B5A890;
+    --tree-unknown-soft: #2A251F;
+    --tree-line: #5A5145;
+  }
 }

@@ -3,7 +3,7 @@ import type { EventView } from '../../types/api'
 import { buildIndex } from './graph'
 import { collapseGraph } from './test-graph'
 import { binOf, centuryOf, filterEvents, groupByCentury, placeMarkers, scopePeople, toRoman, yearBins } from './timeline'
-import { bestInk, contrastRatio, fitText, generationLabel, resolveFocus } from './view'
+import { bestInk, contrastRatio, fitMeasured, fitName, fitText, generationLabel, resolveFocus } from './view'
 
 function event(id: string, partial: Partial<EventView> = {}): EventView {
   return {
@@ -46,6 +46,43 @@ describe('fitText', () => {
     expect(fitted.endsWith('…')).toBe(true)
     expect(fitted.length).toBeLessThanOrEqual(Math.floor(80 / (12 * 0.56)))
     expect(fitText('Largo', 5, 12)).toBe('')
+  })
+})
+
+describe('fitMeasured', () => {
+  // 1 px per character per pixel of font size, so widths are easy to reason about.
+  const measure = (text: string, size: number) => text.length * size
+
+  it('keeps text that fits and cuts the rest to the longest prefix that fits with its ellipsis', () => {
+    expect(fitMeasured('  Ana ', 30, 10, 400, measure)).toBe('Ana')
+    expect(fitMeasured('San Andrés', 60, 10, 400, measure)).toBe('San A…')
+    // No space left before the ellipsis.
+    expect(fitMeasured('San Andrés', 50, 10, 400, measure)).toBe('San…')
+    expect(fitMeasured('Largo', 15, 10, 400, measure)).toBe('')
+  })
+})
+
+describe('fitName', () => {
+  const measure = (text: string, size: number) => text.length * size
+  const person = { givenNames: 'Manuel María', surname1: 'Rodríguez', surname2: 'Payero' }
+  const options = { fontSize: 10, minSize: 8, fontWeight: 600 }
+
+  it('uses one line when the whole name fits', () => {
+    expect(fitName(person, 290, measure, options)).toEqual({ lines: ['Manuel María Rodríguez Payero'], fontSize: 10 })
+  })
+
+  it('puts the surnames on a second line rather than cutting them', () => {
+    expect(fitName(person, 160, measure, options)).toEqual({ lines: ['Manuel María', 'Rodríguez Payero'], fontSize: 10 })
+  })
+
+  it('shrinks the type before cutting, and cuts only below the minimum size', () => {
+    expect(fitName(person, 144, measure, options)).toEqual({ lines: ['Manuel María', 'Rodríguez Payero'], fontSize: 9 })
+    expect(fitName(person, 80, measure, options)).toEqual({ lines: ['Manuel Ma…', 'Rodríguez…'], fontSize: 8 })
+  })
+
+  it('handles a name without surnames or given names', () => {
+    expect(fitName({ givenNames: '', surname1: '', surname2: '' }, 200, measure, options).lines).toEqual(['Sin nombre'])
+    expect(fitName({ givenNames: 'Ramona', surname1: '', surname2: '' }, 40, measure, options).lines).toEqual(['Ramo…'])
   })
 })
 

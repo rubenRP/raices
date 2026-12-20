@@ -3,7 +3,7 @@ import type { PersonSummary } from '#shared/types/api'
 import { formatFuzzyDate } from '#shared/utils/dates'
 import { lifeSpan } from '#shared/utils/format'
 import { displayName, initials, surnames } from '#shared/utils/names'
-import { fitText } from '#shared/utils/tree/view'
+import { fitMeasured, fitName } from '#shared/utils/tree/view'
 
 /**
  * A person as an SVG card, drawn with its top-left corner at (0, 0). Click or Space selects
@@ -23,37 +23,70 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{ select: [], open: [] }>()
 
+const measure = useTextWidth()
+const clipId = useId()
+
+const RADIUS = 8
+const STRIP = 4
+/** Line height as a multiple of the font size. */
+const LEADING = 1.2
+
 const avatarR = computed(() => (props.variant === 'wide' ? 16 : 18))
 const avatarCx = computed(() => 10 + avatarR.value)
 const textX = computed(() => avatarCx.value + avatarR.value + 10)
-const textWidth = computed(() => props.width - textX.value - (props.variant === 'wide' ? 10 : 22))
+/** Room right of the text: the open button (compact), or the padding plus the ↻ mark (wide). */
+const textWidth = computed(() => props.width - textX.value - (props.variant === 'wide' ? (props.repeated ? 24 : 12) : 22))
 
 const accent = computed(() => `var(--tree-${props.person.sex})`)
 const soft = computed(() => `var(--tree-${props.person.sex}-soft)`)
 
-const lines = computed(() => {
+/** The coloured strip on the left edge, following the card's rounded corners. */
+const stripPath = computed(() => {
+  const h = props.height
+  const top = Math.round((RADIUS - Math.sqrt(RADIUS ** 2 - (RADIUS - STRIP) ** 2)) * 100) / 100
+  return `M${STRIP},${top}V${h - top}A${RADIUS},${RADIUS} 0 0 1 0,${h - RADIUS}V${RADIUS}A${RADIUS},${RADIUS} 0 0 1 ${STRIP},${top}Z`
+})
+
+interface Line {
+  text: string
+  size: number
+  weight: number
+  muted: boolean
+}
+
+/** Non-empty lines only, so the block can be centred whatever is known about the person. */
+const lines = computed<Line[]>(() => {
   const p = props.person
   const w = textWidth.value
+  const line = (text: string, size: number, weight: number, muted: boolean): Line => ({ text: fitMeasured(text, w, size, weight, measure), size, weight, muted })
   if (props.variant === 'wide') {
+    // The name is never cut while it fits on two lines at a readable size.
+    const name = fitName(p, w, measure, { fontSize: 12.5, minSize: 10.5, fontWeight: 600 })
     const birth = p.birth ? `${p.birth.type === 'baptism' ? 'bau.' : 'n.'} ${[formatFuzzyDate(p.birth.date), p.birth.placeName].filter(Boolean).join(', ')}` : ''
     const death = p.death ? `${p.death.type === 'burial' ? 'ent.' : '†'} ${[formatFuzzyDate(p.death.date), p.death.placeName].filter(Boolean).join(', ')}` : (p.living ? 'Vive' : '')
     return [
-      { text: fitText(displayName(p), w, 12.5), size: 12.5, weight: 600, muted: false },
-      { text: fitText(birth.trim(), w, 11), size: 11, weight: 400, muted: true },
-      { text: fitText(death.trim(), w, 11), size: 11, weight: 400, muted: true }
-    ]
+      ...name.lines.map(text => ({ text, size: name.fontSize, weight: 600, muted: false })),
+      line(birth, 11, 400, true),
+      line(death, 11, 400, true)
+    ].filter(l => l.text)
   }
   const given = p.givenNames.trim() || (surnames(p) ? '' : displayName(p))
   return [
-    { text: fitText(given || surnames(p), w, 13), size: 13, weight: 600, muted: false },
-    { text: given ? fitText(surnames(p), w, 12) : '', size: 12, weight: 500, muted: false },
-    { text: fitText(lifeSpan(p) || p.occupation || '', w, 11), size: 11, weight: 400, muted: true }
-  ]
+    line(given || surnames(p), 13, 600, false),
+    line(given ? surnames(p) : '', 12, 500, false),
+    line(lifeSpan(p) || p.occupation || '', 11, 400, true)
+  ].filter(l => l.text)
 })
 
+/** Vertical centre of each line, with the whole block centred in the card. */
 const lineY = computed(() => {
-  const h = props.height
-  return props.variant === 'wide' ? [h / 2 - 9, h / 2 + 6, h / 2 + 20] : [h / 2 - 10, h / 2 + 5, h / 2 + 20]
+  const heights = lines.value.map(l => l.size * LEADING)
+  let top = (props.height - heights.reduce((sum, h) => sum + h, 0)) / 2
+  return heights.map((h) => {
+    const centre = top + h / 2
+    top += h
+    return centre
+  })
 })
 
 const ariaLabel = computed(() => [
@@ -91,16 +124,18 @@ function onKey(event: KeyboardEvent) {
       class="tree-card-bg"
       :width="props.width"
       :height="props.height"
-      rx="8"
-      :stroke-dasharray="props.repeated ? '5 4' : undefined"
+      :rx="RADIUS"
+    />
+    <path
+      :d="stripPath"
+      :style="{ fill: accent }"
     />
     <rect
-      x="0"
-      y="0"
-      width="4"
+      class="tree-card-outline"
+      :width="props.width"
       :height="props.height"
-      rx="2"
-      :style="{ fill: accent }"
+      :rx="RADIUS"
+      :stroke-dasharray="props.repeated ? '5 4' : undefined"
     />
     <circle
       :cx="avatarCx"
@@ -109,16 +144,25 @@ function onKey(event: KeyboardEvent) {
       :style="{ fill: soft, stroke: accent }"
       stroke-width="1.5"
     />
-    <image
-      v-if="props.person.photoMediaId"
-      :href="`/api/media/${props.person.photoMediaId}/file`"
-      :x="avatarCx - avatarR"
-      :y="props.height / 2 - avatarR"
-      :width="avatarR * 2"
-      :height="avatarR * 2"
-      preserveAspectRatio="xMidYMid slice"
-      clip-path="url(#tree-avatar-clip)"
-    />
+    <template v-if="props.person.photoMediaId">
+      <!-- One clip per card: ids stay unique when a chart is drawn twice (screen and print). -->
+      <clipPath :id="clipId">
+        <circle
+          :cx="avatarCx"
+          :cy="props.height / 2"
+          :r="avatarR"
+        />
+      </clipPath>
+      <image
+        :href="`/api/media/${props.person.photoMediaId}/file`"
+        :x="avatarCx - avatarR"
+        :y="props.height / 2 - avatarR"
+        :width="avatarR * 2"
+        :height="avatarR * 2"
+        preserveAspectRatio="xMidYMid slice"
+        :clip-path="`url(#${clipId})`"
+      />
+    </template>
     <text
       v-else
       :x="avatarCx"
@@ -131,22 +175,18 @@ function onKey(event: KeyboardEvent) {
     >
       {{ initials(props.person) }}
     </text>
-    <template
+    <text
       v-for="(line, i) in lines"
       :key="i"
+      :x="textX"
+      :y="lineY[i]"
+      dominant-baseline="central"
+      :font-size="line.size"
+      :font-weight="line.weight"
+      :class="line.muted ? 'tree-text-muted' : 'tree-text'"
     >
-      <text
-        v-if="line.text"
-        :x="textX"
-        :y="lineY[i]"
-        dominant-baseline="central"
-        :font-size="line.size"
-        :font-weight="line.weight"
-        :class="line.muted ? 'tree-text-muted' : 'tree-text'"
-      >
-        {{ line.text }}
-      </text>
-    </template>
+      {{ line.text }}
+    </text>
     <g
       v-if="props.repeated"
       :transform="`translate(${props.width - (props.variant === 'wide' ? 12 : 30)}, ${props.height - 12})`"
@@ -191,21 +231,26 @@ function onKey(event: KeyboardEvent) {
 
 .tree-card-bg {
   fill: var(--ui-bg-elevated);
-  stroke: var(--ui-border-accented);
-  stroke-width: 1;
-  transition: stroke 150ms, filter 150ms;
 }
 
-.tree-card:hover .tree-card-bg {
+/* Drawn over the strip, so a highlighted border runs unbroken round the card. */
+.tree-card-outline {
+  fill: none;
+  stroke: var(--ui-border-accented);
+  stroke-width: 1;
+  transition: stroke 150ms;
+}
+
+.tree-card:hover .tree-card-outline {
   stroke: var(--ui-text-dimmed);
 }
 
-.tree-card.is-focus .tree-card-bg {
+.tree-card.is-focus .tree-card-outline {
   stroke: var(--ui-primary);
   stroke-width: 2.5;
 }
 
-.tree-card:focus-visible .tree-card-bg {
+.tree-card:focus-visible .tree-card-outline {
   stroke: var(--ui-primary);
   stroke-width: 3;
 }

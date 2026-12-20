@@ -5,12 +5,29 @@ import { zoom, zoomIdentity, type ZoomBehavior } from 'd3-zoom'
 /**
  * Pannable, zoomable SVG surface for the tree charts (drag to move, wheel or pinch to zoom).
  * The slot is drawn in chart coordinates; `fit`, `centerOn` and `zoomBy` move the camera.
+ *
+ * With `printBox`, the slot is drawn a second time on a sheet that only exists in print: that box
+ * of the chart, centred and scaled to the paper whatever the camera shows, and nothing else of
+ * the app.
  */
+defineOptions({ inheritAttrs: false })
+
+type Box = { x: number, y: number, width: number, height: number }
+
 const props = withDefaults(defineProps<{
   label: string
   minScale?: number
   maxScale?: number
-}>(), { minScale: 0.1, maxScale: 2.5 })
+  printBox?: Box | null
+}>(), { minScale: 0.1, maxScale: 2.5, printBox: null })
+
+/** Room round the printed chart, in chart units, so outer strokes are not clipped. */
+const PRINT_MARGIN = 8
+const printViewBox = computed(() => {
+  const b = props.printBox
+  if (!b || b.width <= 0 || b.height <= 0) return null
+  return [b.x - PRINT_MARGIN, b.y - PRINT_MARGIN, b.width + 2 * PRINT_MARGIN, b.height + 2 * PRINT_MARGIN].join(' ')
+})
 
 const svg = ref<SVGSVGElement | null>(null)
 const transform = ref({ x: 0, y: 0, k: 1 })
@@ -73,7 +90,7 @@ function centerOn(x: number, y: number, k = transform.value.k, animate = true) {
 }
 
 /** Shows the whole box, never zooming in past `maxK`. */
-function fit(box: { x: number, y: number, width: number, height: number }, options: { padding?: number, maxK?: number, animate?: boolean } = {}) {
+function fit(box: Box, options: { padding?: number, maxK?: number, animate?: boolean } = {}) {
   const { width, height } = size()
   const padding = options.padding ?? 32
   const k = clampScale(Math.min(
@@ -100,27 +117,38 @@ defineExpose({ centerOn, fit, zoomBy })
 <template>
   <svg
     ref="svg"
+    v-bind="$attrs"
     class="tree-canvas block size-full touch-none select-none"
     role="group"
     :aria-label="props.label"
   >
     <defs>
-      <clipPath
-        id="tree-avatar-clip"
-        clipPathUnits="objectBoundingBox"
-      >
-        <circle
-          cx="0.5"
-          cy="0.5"
-          r="0.5"
-        />
-      </clipPath>
       <slot name="defs" />
     </defs>
     <g :transform="`translate(${transform.x},${transform.y}) scale(${transform.k})`">
       <slot />
     </g>
   </svg>
+  <Teleport
+    v-if="printViewBox"
+    to="body"
+  >
+    <div
+      class="tree-print-sheet"
+      aria-hidden="true"
+      inert
+    >
+      <svg
+        :viewBox="printViewBox"
+        preserveAspectRatio="xMidYMid meet"
+      >
+        <defs>
+          <slot name="defs" />
+        </defs>
+        <slot />
+      </svg>
+    </div>
+  </Teleport>
 </template>
 
 <style scoped>
@@ -130,5 +158,31 @@ defineExpose({ centerOn, fit, zoomBy })
 
 .tree-canvas:active {
   cursor: grabbing;
+}
+</style>
+
+<style>
+.tree-print-sheet {
+  display: none;
+}
+
+@media print {
+  /* The sheet is the whole printout: the app frame (fixed, full height) would only add pages. */
+  body:has(> .tree-print-sheet) > :not(.tree-print-sheet) {
+    display: none !important;
+  }
+
+  /* Fixed to the page box, so it fills the printable area of any paper size and margin. */
+  .tree-print-sheet {
+    display: block;
+    position: fixed;
+    inset: 0;
+  }
+
+  .tree-print-sheet > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
 }
 </style>

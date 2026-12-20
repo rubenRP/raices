@@ -1,4 +1,5 @@
 /** Small view helpers shared by the tree charts. */
+import { displayName, surnames, type NameParts } from '../names'
 import type { TreeIndex } from './graph'
 
 /** Person to centre a chart on: the requested one, else the home person, else the first person. */
@@ -18,6 +19,52 @@ export function fitText(text: string, maxWidth: number, fontSize: number, charWi
   if (clean.length <= maxChars) return clean
   if (maxChars < 2) return ''
   return `${clean.slice(0, maxChars - 1).trimEnd()}…`
+}
+
+/** Width in pixels of one line of text at a font size and weight, as the chart draws it. */
+export type MeasureText = (text: string, fontSize: number, fontWeight: number) => number
+
+/** The `fitText` estimate as a `MeasureText`, for when the real font cannot be measured. */
+export const estimateTextWidth: MeasureText = (text, fontSize) => text.length * fontSize * 0.56
+
+/** Like `fitText`, with widths from `measure` instead of an average glyph. */
+export function fitMeasured(text: string, maxWidth: number, fontSize: number, fontWeight: number, measure: MeasureText): string {
+  const clean = text.trim()
+  if (measure(clean, fontSize, fontWeight) <= maxWidth) return clean
+  const cut = (n: number) => `${clean.slice(0, n).trimEnd()}…`
+  // Longest prefix that still fits with its ellipsis.
+  let lo = 0
+  let hi = clean.length - 1
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2)
+    if (measure(cut(mid), fontSize, fontWeight) <= maxWidth) lo = mid
+    else hi = mid - 1
+  }
+  return lo > 0 ? cut(lo) : ''
+}
+
+/**
+ * A person's name for a card, whole whenever possible: on one line, else given names over
+ * surnames, at the largest size from `fontSize` down to `minSize` (in half pixels). Only a name
+ * too long even then is shortened, line by line, at `minSize`.
+ */
+export function fitName(
+  person: NameParts,
+  maxWidth: number,
+  measure: MeasureText,
+  options: { fontSize: number, minSize: number, fontWeight: number }
+): { lines: string[], fontSize: number } {
+  const { fontSize, minSize, fontWeight } = options
+  const given = person.givenNames.trim()
+  const family = surnames(person)
+  const layouts = [[displayName(person)]]
+  if (given && family) layouts.push([given, family])
+  for (let size = fontSize; size >= minSize; size -= 0.5) {
+    const whole = layouts.find(lines => lines.every(line => measure(line, size, fontWeight) <= maxWidth))
+    if (whole) return { lines: whole, fontSize: size }
+  }
+  const lines = layouts[layouts.length - 1]!.map(line => fitMeasured(line, maxWidth, minSize, fontWeight, measure))
+  return { lines, fontSize: minSize }
 }
 
 /** Relative luminance of a #rrggbb colour (WCAG). */
