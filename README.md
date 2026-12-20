@@ -23,13 +23,25 @@ The UI is in Spanish. Code and docs are in English.
 - **Completeness** on the home page: what each person still lacks (birth, parents, death,
   occupation, a source…), the home person and their ancestors first, with a percentage for the
   whole tree. Gaps that are unknown or not worth researching can be skipped and brought back.
-- **Living people** are flagged with the «Vive» switch. Today the flag only shows «Vive» in
+- **Living people** are flagged with the «Vive» switch. In the app the flag shows «Vive» in
   place of the death date and stops completeness asking for their death, or for the occupation
-  of a living child under 16. People are presumed dead unless flagged. The switch also promises
-  to treat the living «with more care»: that is a stated intent, not yet behaviour. Their data
-  is served and exported like anyone else's, which is fine while the app has a single user.
-  Anything that shares data beyond that user (a GEDCOM export, a public or shared view) must
-  hide or redact flagged people.
+  of a living child under 16. People are presumed dead unless flagged. The switch promises to
+  treat the living «with more care»; so far that means the GEDCOM export hides them by default.
+  Inside the app, and in the JSON backup, their data is served like anyone else's, which is
+  fine while the app has a single user. Anything else that shares data beyond that user (a
+  public or shared view) must hide or redact flagged people too.
+- **GEDCOM** import and export (5.5.1, UTF-8), to move the tree to or from Gramps, MyHeritage,
+  FamilySearch, Ancestry, Geneanet… The export writes living people as «Privado» (only their
+  sex and their place in the tree) unless asked to include them; either way they carry
+  `RESN privacy`, which reads back as the «Vive» flag (the import also flags anyone born in
+  the last hundred years with no death or burial on record). The import shows what it would add
+  before saving anything, adds everything as new records (it does not merge people), reuses
+  places already saved, and reads ANSEL, ANSI and UTF-8 files. Dates, ages, causes and
+  associations it cannot place go into notes, and what it cannot keep is listed as a warning.
+  GEDCOM files carry only file names, so photos and documents are linked only when the same
+  file is already stored in Raíces. GEDCOM cannot hold everything Raíces keeps (source kinds,
+  family kinds other than marriage, step-children, parishes, closed tasks), so it is not a
+  backup.
 - **Charts**: interactive hourglass tree, pedigree, fan chart, and a timeline with a map.
 - **Backup**: one-click JSON export of all data.
 

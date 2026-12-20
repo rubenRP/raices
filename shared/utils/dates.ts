@@ -245,3 +245,86 @@ export function approximateAge(from: FuzzyDate | null | undefined, to: FuzzyDate
   }
   return b - a
 }
+
+/** GEDCOM month abbreviations (English, as the standard requires). */
+const GEDCOM_MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'] as const
+
+const GEDCOM_PREFIX: Record<Exclude<DateQualifier, 'exact' | 'between'>, string> = {
+  about: 'ABT',
+  estimated: 'EST',
+  calculated: 'CAL',
+  before: 'BEF',
+  after: 'AFT'
+}
+
+function formatGedcomPart(part: DatePart): string {
+  const year = String(part.year)
+  if (part.month === undefined) return year
+  const month = GEDCOM_MONTHS[part.month - 1]
+  return part.day === undefined ? `${month} ${year}` : `${part.day} ${month} ${year}`
+}
+
+/** GEDCOM 5.5.1 date value: "12 MAR 1890", "ABT 1750", "BET 1715 AND 1720". */
+export function formatGedcomDate(date: FuzzyDate | null | undefined): string {
+  if (!date) return ''
+  const start = formatGedcomPart(date.start)
+  if (date.qualifier === 'exact') return start
+  if (date.qualifier === 'between') return `BET ${start} AND ${date.end ? formatGedcomPart(date.end) : start}`
+  return `${GEDCOM_PREFIX[date.qualifier]} ${start}`
+}
+
+/**
+ * One GEDCOM date: "[day] [MON] year". A dual year such as "1750/51" (the old new-year rule) is
+ * read as the later, modern year.
+ */
+function parseGedcomPart(text: string): DatePart | null {
+  const words = text.trim().split(/\s+/).filter(Boolean)
+  if (words.length === 0 || words.length > 3) return null
+  const yearMatch = words[words.length - 1]!.match(/^(\d{1,4})(?:\/(\d{1,2}))?$/)
+  if (!yearMatch) return null
+  let year = Number(yearMatch[1])
+  if (yearMatch[2]) {
+    const tail = yearMatch[2]
+    const base = Math.floor(year / 10 ** tail.length) * 10 ** tail.length
+    year = base + Number(tail) < year ? base + 10 ** tail.length + Number(tail) : base + Number(tail)
+  }
+  if (words.length === 1) return checked({ year })
+  const month = GEDCOM_MONTHS.indexOf(words[words.length - 2] as typeof GEDCOM_MONTHS[number]) + 1
+  if (month === 0) return null
+  if (words.length === 2) return checked({ year, month })
+  if (!/^\d{1,2}$/.test(words[0]!)) return null
+  return checked({ year, month, day: Number(words[0]) })
+}
+
+/**
+ * Parses a GEDCOM date value (ABT, EST, CAL, BEF, AFT, BET…AND, FROM…TO, INT). Falls back to the
+ * Spanish parser for files that write dates as free text. Returns null when the value is empty or
+ * not understood (a date phrase in parentheses, a non-Gregorian calendar we cannot convert…).
+ */
+export function parseGedcomDate(input: string | null | undefined): FuzzyDate | null {
+  if (!input) return null
+  // Gregorian and Julian dates read the same for genealogy; drop the calendar escape.
+  let text = input.toUpperCase().replace(/@#D(?:GREGORIAN|JULIAN)@/g, ' ').replace(/\s+/g, ' ').trim()
+  if (!text || /@#D/.test(text)) return null
+  // "INT 1890 (about Christmas)": keep the interpreted date, drop the phrase.
+  text = text.replace(/^INT\s+/, '').replace(/\s*\(.*\)\s*$/, '').trim()
+  if (!text) return null
+
+  let match = text.match(/^BET\s+(.+?)\s+AND\s+(.+)$/) ?? text.match(/^FROM\s+(.+?)\s+TO\s+(.+)$/)
+  if (match) {
+    const start = parseGedcomPart(match[1]!)
+    const end = parseGedcomPart(match[2]!)
+    if (!start || !end || compareParts(start, end) > 0) return null
+    return { qualifier: 'between', start, end }
+  }
+  match = text.match(/^(ABT|EST|CAL|BEF|AFT|FROM|TO)\s+(.+)$/)
+  if (match) {
+    const start = parseGedcomPart(match[2]!)
+    if (!start) return null
+    const qualifier = ({ ABT: 'about', EST: 'estimated', CAL: 'calculated', BEF: 'before', AFT: 'after', FROM: 'after', TO: 'before' } as const)[match[1] as 'ABT']
+    return { qualifier, start }
+  }
+  const start = parseGedcomPart(text)
+  if (start) return { qualifier: 'exact', start }
+  return parseFuzzyDate(input)
+}

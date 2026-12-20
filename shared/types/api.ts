@@ -293,3 +293,21 @@ export interface Completeness {
 export interface AppSettings {
   homePersonId: string | null
 }
+
+/** What a GEDCOM import added, or would add on a dry run. */
+export interface GedcomImportSummary {
+  persons: number
+  /** People marked as living because they were born in the last century with no death on record. */
+  living: number
+  families: number
+  events: number
+  sources: number
+  repositories: number
+  citations: number
+  newPlaces: number
+  reusedPlaces: number
+  tasks: number
+  /** Links to files already stored in Raíces (GEDCOM files carry only file names). */
+  mediaLinks: number
+  warnings: string[]
+}

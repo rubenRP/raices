@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest'
 import {
   approximateAge,
   formatFuzzyDate,
+  formatGedcomDate,
   fuzzyDateSortKey,
   fuzzyDateYear,
   isFuzzyDate,
   parseDatePart,
-  parseFuzzyDate
+  parseFuzzyDate,
+  parseGedcomDate
 } from './dates'
 
 describe('parseDatePart', () => {
@@ -111,5 +113,36 @@ describe('approximateAge', () => {
     expect(approximateAge(parseFuzzyDate('h. 1750'), parseFuzzyDate('1800'))).toBe(50)
     expect(approximateAge(parseFuzzyDate('1800'), parseFuzzyDate('1750'))).toBeNull()
     expect(approximateAge(null, parseFuzzyDate('1750'))).toBeNull()
+  })
+})
+
+describe('GEDCOM dates', () => {
+  it.each([
+    ['12 MAR 1890', { qualifier: 'exact', start: { year: 1890, month: 3, day: 12 } }],
+    ['MAR 1890', { qualifier: 'exact', start: { year: 1890, month: 3 } }],
+    ['1890', { qualifier: 'exact', start: { year: 1890 } }],
+    ['ABT 1750', { qualifier: 'about', start: { year: 1750 } }],
+    ['EST 1700', { qualifier: 'estimated', start: { year: 1700 } }],
+    ['CAL 1701', { qualifier: 'calculated', start: { year: 1701 } }],
+    ['BEF 1730', { qualifier: 'before', start: { year: 1730 } }],
+    ['AFT 2 FEB 1800', { qualifier: 'after', start: { year: 1800, month: 2, day: 2 } }],
+    ['BET 1715 AND 1720', { qualifier: 'between', start: { year: 1715 }, end: { year: 1720 } }],
+    ['FROM 1715 TO 1720', { qualifier: 'between', start: { year: 1715 }, end: { year: 1720 } }],
+    ['FROM 1715', { qualifier: 'after', start: { year: 1715 } }],
+    ['abt 1750', { qualifier: 'about', start: { year: 1750 } }],
+    ['@#DJULIAN@ 1 JAN 1580', { qualifier: 'exact', start: { year: 1580, month: 1, day: 1 } }],
+    ['INT 1890 (por Navidad)', { qualifier: 'exact', start: { year: 1890 } }],
+    ['10 FEB 1750/51', { qualifier: 'exact', start: { year: 1751, month: 2, day: 10 } }],
+    ['hacia 1750', { qualifier: 'about', start: { year: 1750 } }]
+  ])('parses %s', (text, expected) => {
+    expect(parseGedcomDate(text)).toEqual(expected)
+  })
+
+  it.each(['', '(en invierno)', '31 FEB 1890', 'BET 1720 AND 1715', '@#DHEBREW@ 5600'])('rejects %j', (text) => {
+    expect(parseGedcomDate(text)).toBeNull()
+  })
+
+  it.each(['12 MAR 1890', 'MAR 1890', '1890', 'ABT 1750', 'EST 1700', 'CAL 1701', 'BEF 1730', 'AFT 1800', 'BET 1715 AND 1720'])('round-trips %s', (text) => {
+    expect(formatGedcomDate(parseGedcomDate(text))).toBe(text)
   })
 })
