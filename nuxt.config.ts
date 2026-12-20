@@ -14,9 +14,16 @@ export default defineNuxtConfig({
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
         { name: 'robots', content: 'noindex, nofollow' },
-        { name: 'theme-color', content: '#9b2c1f' }
+        { name: 'theme-color', content: '#9b2c1f' },
+        // Home-screen name on iOS; Android and desktop read it from the manifest.
+        { name: 'apple-mobile-web-app-title', content: 'Raíces' }
       ],
-      link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }]
+      link: [
+        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+        // iOS ignores the manifest icons and the SVG favicon: it needs a square PNG it rounds itself.
+        { rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png' },
+        { rel: 'manifest', href: '/site.webmanifest' }
+      ]
     }
   },
 
