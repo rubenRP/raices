@@ -59,7 +59,7 @@ i18n/locales/{es,en}/   # Message catalogs, one file per area; en files `satisfi
   - Places with a blank country stand for the default country (`resolveDefaultCountry`).
 - **Landing page** (`site/`): plain HTML and CSS, no build. Keep `index.html` and `es/index.html`
   in step. Its screenshots are of the example family, light mode, 1440×900 at 2×, saved as WebP
-  2000 px wide.
+  2000 px wide. The README shows the English ones, so keep their paths.
 - ESLint: no trailing commas, 1tbs braces.
 
 ## Checks

@@ -1,4 +1,8 @@
-# Raíces
+<p align="center">
+  <img src="public/favicon.svg" alt="" width="80" height="80">
+</p>
+
+<h1 align="center">Raíces</h1>
 
 Raíces (Spanish for "roots") is a self-hosted web app to build and research your family tree:
 people, families, events and occupations, the sources and citations behind each fact,
@@ -9,6 +13,9 @@ and English, and it is especially at home with Spanish records: double surnames,
 registers, and a place search that knows every Spanish village, church and cemetery.
 
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-9b2c1f)](LICENSE)
+
+![The Raíces home page: counts of people, facts and sources, the root person with four generations
+of ancestors, and the surnames in the tree.](site/assets/shots/en/home.webp)
 
 ## Status
 
@@ -57,6 +64,27 @@ Raíces is young. It holds its author's tree every day, and you can run your own
 - **Spanish and English**: each browser follows its own language until you pick one in
   Settings. Text the server writes (error messages, GEDCOM notes, file names) follows the
   language of the request.
+
+<table>
+  <tr>
+    <td width="50%"><img src="site/assets/shots/en/person.webp" alt="A person's page: birth, baptism with the godfather, occupation, two marriages with a witness, and death, each with its place, plus parents and occupations."></td>
+    <td width="50%"><img src="site/assets/shots/en/tree.webp" alt="Interactive tree centred on one person, with parents above, two wives beside him, and children and grandchildren below."></td>
+  </tr>
+  <tr>
+    <td>A person, with each fact's place, participants and sources</td>
+    <td>The interactive tree</td>
+  </tr>
+  <tr>
+    <td><img src="site/assets/shots/en/fan.webp" alt="Fan chart of five generations of ancestors, coloured by sex, with the ancestors still to find drawn as dashed outlines."></td>
+    <td><img src="site/assets/shots/en/timeline.webp" alt="Timeline of ancestors by century, beside a map with circles sized by the number of events in each place."></td>
+  </tr>
+  <tr>
+    <td>Fan chart, with the ancestors still to find</td>
+    <td>Timeline and map</td>
+  </tr>
+</table>
+
+The screenshots show the fictional family in [examples/](#try-it-with-an-example).
 
 ## Privacy
 
