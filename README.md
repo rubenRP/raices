@@ -1,10 +1,24 @@
 # Raíces
 
-A private, single-user web app to build and explore a family tree: people, families, events,
-occupations, sources and citations, certificates and photos, and the research still to do.
+Raíces (Spanish for "roots") is a self-hosted web app to build and research your family tree:
+people, families, events and occupations, the sources and citations behind each fact,
+certificates and photos, and the research still to do.
 
-The UI is in Spanish and English: each browser follows its own language until you pick one in
-Settings. Code and docs are in English.
+It is made for one person working on their own family history. The interface is in Spanish
+and English, and it is especially at home with Spanish records: double surnames, parish
+registers, and a place search that knows every Spanish village, church and cemetery.
+
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-9b2c1f)](LICENSE)
+
+## Status
+
+Raíces is young. It holds its author's tree every day, and you can run your own copy, but:
+
+- It is **single-user**: one tree, and whoever signs in sees and edits all of it. There are no
+  roles and no public or shared views.
+- It runs on **Vercel**, with Postgres on Neon, files in Vercel Blob and sign-in through Clerk.
+  Locally it needs none of them (see [Local development](#local-development)), but other
+  production setups are not supported yet.
 
 ## Features
 
@@ -13,55 +27,71 @@ Settings. Code and docs are in English.
   adopted, foster or step.
 - **Events** (birth, baptism, marriage, death, burial, occupation, residence, census…) with
   places and participants: godparents, witnesses, officiants.
-- **Place search** while typing: Spanish villages, municipalities, churches and cemeteries from
-  CartoCiudad (IGN), and places abroad from Photon (OpenStreetMap). One click saves the place
-  with its municipality, province and coordinates, reusing it if it already exists.
 - **Fuzzy dates** as old records give them, typed in either language: «hacia 1750», «antes de
   1730», «entre 1715 y 1720», "about 1750", "before 1730", "between 1715 and 1720".
-- **Default country** for places that name none (Spain while the UI is in Spanish, none in
-  English, until you set one in Settings). Lists leave it out and the GEDCOM import fills it in.
-- **Sources and citations**: which parish book, civil registry entry or census supports each fact,
-  where in it (folio, page) and its transcription. Archives (repositories) with contact details.
-- **Documents and photos** in a private Vercel Blob store, linked to people, events and sources. Files are stored under their SHA-256 (so the same file is never stored twice) and download with a name built from their date and title.
+- **Place search** while typing: Spanish villages, municipalities, churches and cemeteries from
+  CartoCiudad (IGN), and places abroad from Photon (OpenStreetMap). One click saves the place
+  with its municipality, province and coordinates, or reuses it if it already exists. A
+  **default country** (Spain while the interface is in Spanish, none in English, until you set
+  one) fills in places that name no country.
+- **Sources and citations**: which parish book, civil registry entry or census supports each
+  fact, where in it (folio, page) and its transcription. Archives (repositories) with contact
+  details.
+- **Documents and photos** in private storage, linked to people, events and sources. Files are
+  stored under their SHA-256, so the same file is never stored twice, and download with a name
+  built from their date and title.
 - **Research tasks**: certificates to request, archives to visit, books to check.
 - **Completeness** on the home page: what each person still lacks (birth, parents, death,
-  occupation, a source…), the home person and their ancestors first, with a percentage for the
+  occupation, a source…), the root person and their ancestors first, with a percentage for the
   whole tree. Gaps that are unknown or not worth researching can be skipped and brought back.
-- **Living people** are flagged with the «Vive» ("Living") switch. In the app the flag shows «Vive» in
-  place of the death date and stops completeness asking for their death, or for the occupation
-  of a living child under 16. People are presumed dead unless flagged. The switch promises to
-  treat the living «with more care»; so far that means the GEDCOM export hides them by default.
-  Inside the app, and in the JSON backup, their data is served like anyone else's, which is
-  fine while the app has a single user. Anything else that shares data beyond that user (a
-  public or shared view) must hide or redact flagged people too.
-- **GEDCOM** import and export (5.5.1, UTF-8), to move the tree to or from Gramps, MyHeritage,
-  FamilySearch, Ancestry, Geneanet… The export writes living people as «Privado» / "Private" (only their
-  sex and their place in the tree) unless asked to include them; either way they carry
-  `RESN privacy`, which reads back as the «Vive» flag (the import also flags anyone born in
-  the last hundred years with no death or burial on record). The import shows what it would add
-  before saving anything, adds everything as new records (it does not merge people), reuses
-  places already saved, and reads ANSEL, ANSI and UTF-8 files. Dates, ages, causes and
-  associations it cannot place go into notes, and what it cannot keep is listed as a warning.
-  GEDCOM files carry only file names, so photos and documents are linked only when the same
-  file is already stored in Raíces. GEDCOM cannot hold everything Raíces keeps (source kinds,
-  family kinds other than marriage, step-children, parishes, closed tasks), so it is not a
-  backup.
 - **Charts**: interactive hourglass tree, pedigree, fan chart, and a timeline with a map.
+- **GEDCOM** import and export (5.5.1, UTF-8), to move a tree to or from Gramps, MyHeritage,
+  FamilySearch, Ancestry, Geneanet… The import shows what it would add before saving anything,
+  adds everything as new records (it does not merge people), reuses places already saved, and
+  reads ANSEL, ANSI and UTF-8 files. Dates, ages, causes and associations it cannot place go
+  into notes, and what it cannot keep is listed as a warning. GEDCOM files carry only file
+  names, so photos and documents are linked only when the same file is already stored in
+  Raíces. GEDCOM cannot hold everything Raíces keeps (source kinds, family kinds other than
+  marriage, step-children, parishes, closed tasks), so it is not a backup.
 - **Backup**: one-click JSON export of all data.
-- **Two languages**: Spanish and English. Text the server writes (error messages, GEDCOM notes,
-  file names) follows the language of the request.
+- **Spanish and English**: each browser follows its own language until you pick one in
+  Settings. Text the server writes (error messages, GEDCOM notes, file names) follows the
+  language of the request.
 
-## Stack
+## Privacy
 
-| Layer | Technology |
-|-------|------------|
-| App | Nuxt 4 (client-side SPA + Nitro API), Vue 3, Nuxt UI 4, Tailwind 4 |
-| Auth | Clerk (email code), plus an email allowlist checked on every API call |
-| Data | Postgres on Neon via Drizzle ORM; embedded PGlite for local development and tests |
-| Files | Vercel Blob, private store, direct browser uploads |
-| Charts | Custom SVG layouts, d3-zoom, Leaflet with OpenStreetMap tiles |
-| Places | CartoCiudad geocoder (Spain) and Photon (rest of the world), no API keys |
-| Hosting | Vercel |
+A family tree holds other people's data, much of it about people still alive. Raíces is built
+to keep it private:
+
+- **Access**: every API call needs a Clerk session whose email is on the server's allowlist
+  (`NUXT_ALLOWED_EMAILS`). An empty list lets nobody in, so a Clerk instance shared with other
+  apps is safe to use.
+- **Files**: photos and documents live in a private Blob store and are served only through the
+  app, after the same session check, never from public URLs.
+- **Living people** are flagged with the «Vive» ("Living") switch, which shows in place of the
+  death date and stops completeness asking for their death, or for the occupation of a living
+  child under 16. People are presumed dead unless flagged. The GEDCOM export writes living
+  people as «Privado» / "Private" (only their sex and their place in the tree) unless asked to
+  include them, and either way marks them `RESN privacy`, which reads back as the flag. The
+  import also flags anyone born in the last hundred years with no death or burial on record.
+  Inside the app and in the JSON backup, the living are served like anyone else, which is fine
+  while the app has a single user.
+- **Third parties**: only the text typed in the place search is sent to CartoCiudad and
+  Photon. Map tiles come from OpenStreetMap. Fonts are bundled with the app.
+
+## Self-hosting
+
+You need accounts on [Vercel](https://vercel.com), [Neon](https://neon.tech) (Postgres) and
+[Clerk](https://clerk.com) (sign-in).
+
+1. Fork this repository and import it as a Vercel project.
+2. Add a Neon database and a **private** Vercel Blob store to the project.
+3. Create a Clerk application with email code sign-in, and add its keys.
+4. Set `NUXT_ALLOWED_EMAILS` to your email.
+5. Deploy. Migrations run before every build.
+
+[docs/deployment.md](docs/deployment.md) walks through each step and lists every environment
+variable.
 
 ## Local development
 
@@ -77,10 +107,10 @@ npm run dev
 ```
 
 Without `DATABASE_URL` the app uses an embedded PGlite database in `.data/pglite`, migrated on
-first use. Without `BLOB_STORE_ID` or `BLOB_READ_WRITE_TOKEN`, uploads go to `.data/uploads`. Without Clerk keys, Clerk
-runs in keyless mode with a temporary development instance.
+first use. Without `BLOB_STORE_ID` or `BLOB_READ_WRITE_TOKEN`, uploads go to `.data/uploads`.
+Without Clerk keys, Clerk runs in keyless mode with a temporary development instance.
 
-## Commands
+Do not point a local `.env` at your production database unless you mean to change it.
 
 ```bash
 npm run dev          # development server
@@ -92,6 +122,33 @@ npm run db:generate  # write a migration after changing server/db/schema.ts
 npm run db:migrate   # apply migrations (to DATABASE_URL, or to local PGlite)
 ```
 
-## Deployment
+## Stack
 
-See [docs/deployment.md](docs/deployment.md).
+| Layer | Technology |
+|-------|------------|
+| App | Nuxt 4 (client-side SPA + Nitro API), Vue 3, Nuxt UI 4, Tailwind 4, @nuxtjs/i18n |
+| Auth | Clerk (email code), plus an email allowlist checked on every API call |
+| Data | Postgres on Neon via Drizzle ORM; embedded PGlite for local development and tests |
+| Files | Vercel Blob, private store, direct browser uploads |
+| Charts | Custom SVG layouts, d3-zoom, Leaflet with OpenStreetMap tiles |
+| Places | CartoCiudad geocoder (Spain) and Photon (rest of the world), no API keys |
+| Hosting | Vercel |
+
+## Contributing
+
+Issues and pull requests are welcome. [AGENTS.md](AGENTS.md) describes the layout and the
+rules the code follows (written for coding agents, it serves people just as well). Code,
+comments, commits and docs are in English; every interface string goes in both the Spanish and
+the English catalogs. Before sending a change, run:
+
+```bash
+npm run lint && npm run typecheck && npm test && npm run build
+```
+
+## License
+
+Copyright © 2026 Rubén Rodríguez.
+
+Raíces is free software under the [GNU Affero General Public License v3.0](LICENSE). You can
+use, study, change and share it. If you run a modified version for other people over a
+network, you must offer them its source code under the same license.

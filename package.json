@@ -1,5 +1,8 @@
 {
   "name": "raices",
+  "description": "Self-hosted genealogy web app: family tree, sources and citations, documents and research tasks",
+  "license": "AGPL-3.0-only",
+  "repository": "github:rubenRP/raices",
   "private": true,
   "type": "module",
   "engines": {

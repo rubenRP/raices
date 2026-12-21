@@ -1,7 +1,7 @@
 # Raíces — agent guide
 
-Private, single-user genealogy app. **UI copy is Spanish and English** (see i18n below); code,
-comments, commits and docs are English. Read [README.md](README.md) first.
+Self-hosted, single-user genealogy app (AGPL-3.0). **UI copy is Spanish and English** (see i18n
+below); code, comments, commits and docs are English. Read [README.md](README.md) first.
 
 ## Layout
 

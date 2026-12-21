@@ -1,13 +1,13 @@
 # Deployment
 
-Raíces runs on Vercel at `raices.rubenr.dev`, with Postgres on Neon, files in a private Vercel
-Blob store and sign-in through the Clerk production instance shared with Monstera
-(`clerk.rubenr.dev`).
+Raíces runs on Vercel, with Postgres on Neon, files in a private Vercel Blob store and sign-in
+through Clerk. Everything specific to your copy (database, storage, keys, who may sign in, the
+domain) lives in environment variables, so you deploy the repository as it is.
 
 ## 1. Vercel project
 
-1. In Vercel, **Add New → Project** and import the `raices` GitHub repository. The Nuxt preset is
-   detected automatically. `vercel.json` sets the build command to
+1. Fork the repository on GitHub. In Vercel, **Add New → Project** and import your fork. The
+   Nuxt preset is detected automatically. `vercel.json` sets the build command to
    `npm run db:migrate && npm run build`, so migrations run before every deploy, and installs
    with `npm ci` from the lockfile.
 2. Node version comes from `engines` in `package.json` (24.15+).
@@ -16,45 +16,55 @@ Blob store and sign-in through the Clerk production instance shared with Monster
 
 Either:
 
-- **Vercel Marketplace**: project → **Storage → Create Database → Neon**, region in the EU
-  (Frankfurt). The integration sets `DATABASE_URL` for you; or
-- **Neon console**: create a project in an EU region, copy the *pooled* connection string and add
-  it as `DATABASE_URL` in the Vercel project (Production and Preview).
+- **Vercel Marketplace**: project → **Storage → Create Database → Neon**, in a region near you.
+  The integration sets `DATABASE_URL` for you; or
+- **Neon console**: create a project, copy the *pooled* connection string and add it as
+  `DATABASE_URL` in the Vercel project.
 
 The first deploy creates the tables.
+
+Every build runs the migrations against `DATABASE_URL`, preview builds included. Give the
+**Production** environment your real database and either leave Preview without one or point it
+at a separate Neon branch. Otherwise a preview build of a pull request changes your production
+data. If your repository is public, keep **Settings → Security → Git Fork Protection** on, so
+pull requests from forks need your approval before Vercel builds them.
 
 ## 3. File storage (Vercel Blob)
 
 Project → **Storage → Create → Blob**, choose **Private** access, and connect it to the project.
 Newer stores set only `BLOB_STORE_ID` and authenticate with the function's OIDC token (keep
 **Settings → Security → Secure backend access with OIDC federation** on); older ones set
-`BLOB_READ_WRITE_TOKEN`. Either works. Files are uploaded straight from the browser (so scans larger
-than the 4.5 MB function limit work) and are only served through `/api/media/:id/file` after the
-session check.
+`BLOB_READ_WRITE_TOKEN`. Either works. Files are uploaded straight from the browser (so scans
+larger than the 4.5 MB function limit work) and are only served through `/api/media/:id/file`
+after the session check.
 
 ## 4. Sign-in (Clerk)
 
-1. In the Clerk dashboard, open the production instance used by Monstera and copy its keys
-   (**API Keys**). Add to Vercel:
+1. In the [Clerk dashboard](https://dashboard.clerk.com), create an application. Under **User &
+   authentication → Email**, choose **Email verification code** both to verify at sign-up and
+   to sign in, and turn passwords off. Then create its production instance for your domain.
+   You can also reuse the production instance of another app of yours. Copy the keys from
+   **API Keys** and add them to Vercel:
    - `NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY` = `pk_live_…`
    - `NUXT_CLERK_SECRET_KEY` = `sk_live_…`
-2. Add `NUXT_ALLOWED_EMAILS` with your email (comma-separated if you ever add more). **If it is
-   empty nobody can use the app**: the Clerk instance is shared with Monstera, whose users could
-   otherwise sign in.
-3. The production instance belongs to `rubenr.dev`, so a subdomain such as `raices.rubenr.dev`
-   can use it and shares the session with other `*.rubenr.dev` apps. If Clerk rejects the origin,
-   check **Domains** in the Clerk dashboard and add the subdomain where it asks for allowed
-   origins.
+2. Add `NUXT_ALLOWED_EMAILS` with your email (comma-separated if you add more). **If it is empty
+   nobody can use the app.** Anyone with an account on the Clerk instance can sign in, so the
+   allowlist is what keeps everyone else out of your tree, above all on an instance shared with
+   other apps.
+3. A Clerk production instance belongs to one domain and its subdomains, so Raíces must be
+   served from there (for example `raices.example.com` for an instance of `example.com`). If
+   Clerk rejects the origin, check **Domains** in the Clerk dashboard.
 
 ## 5. Domain
 
-Project → **Settings → Domains → Add** `raices.rubenr.dev`, and create the CNAME record Vercel
-shows at your DNS provider.
+Project → **Settings → Domains → Add** your domain, and create the DNS record Vercel shows at
+your DNS provider.
 
 ## 6. Check
 
-Open `https://raices.rubenr.dev`, sign in with the email code, and add yourself as the first
-person. Then, in your page, use «Definir como persona raíz».
+Open your domain, sign in with the email code, and add yourself as the first person. Then, on
+your page, use «Definir como persona raíz» ("Set as root person"), and pick the default country
+for your places in Settings.
 
 ## Environment variables
 
@@ -68,5 +78,5 @@ person. Then, in your page, use «Definir como persona raíz».
 
 ## Backups
 
-**Ajustes → Descargar copia (JSON)** exports every table. Neon also keeps point-in-time history
-(the window depends on the plan). Files stay in the Blob store.
+**Settings → Download backup (JSON)** exports every table. Neon also keeps point-in-time
+history (the window depends on the plan). Files stay in the Blob store.
