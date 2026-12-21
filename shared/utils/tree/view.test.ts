@@ -64,20 +64,20 @@ describe('fitMeasured', () => {
 
 describe('fitName', () => {
   const measure = (text: string, size: number) => text.length * size
-  const person = { givenNames: 'Manuel María', surname1: 'Rodríguez', surname2: 'Payero' }
+  const person = { givenNames: 'Manuel María', surname1: 'Fernández', surname2: 'Varela' }
   const options = { fontSize: 10, minSize: 8, fontWeight: 600 }
 
   it('uses one line when the whole name fits', () => {
-    expect(fitName(person, 290, measure, options)).toEqual({ lines: ['Manuel María Rodríguez Payero'], fontSize: 10 })
+    expect(fitName(person, 290, measure, options)).toEqual({ lines: ['Manuel María Fernández Varela'], fontSize: 10 })
   })
 
   it('puts the surnames on a second line rather than cutting them', () => {
-    expect(fitName(person, 160, measure, options)).toEqual({ lines: ['Manuel María', 'Rodríguez Payero'], fontSize: 10 })
+    expect(fitName(person, 160, measure, options)).toEqual({ lines: ['Manuel María', 'Fernández Varela'], fontSize: 10 })
   })
 
   it('shrinks the type before cutting, and cuts only below the minimum size', () => {
-    expect(fitName(person, 144, measure, options)).toEqual({ lines: ['Manuel María', 'Rodríguez Payero'], fontSize: 9 })
-    expect(fitName(person, 80, measure, options)).toEqual({ lines: ['Manuel Ma…', 'Rodríguez…'], fontSize: 8 })
+    expect(fitName(person, 144, measure, options)).toEqual({ lines: ['Manuel María', 'Fernández Varela'], fontSize: 9 })
+    expect(fitName(person, 80, measure, options)).toEqual({ lines: ['Manuel Ma…', 'Fernández…'], fontSize: 8 })
   })
 
   it('handles a name without surnames or given names', () => {

@@ -19,22 +19,22 @@ export default {
   deleted: 'Tarea eliminada',
   saved: 'Tarea guardada',
   emptyTitle: 'No tienes tareas pendientes',
-  emptyDescription: 'Apunta aquí lo que tienes que pedir, consultar o comprobar. Para empezar con la rama de San Andrés de las Puentes:',
+  emptyDescription: 'Apunta aquí lo que tienes que pedir, consultar o comprobar. Algunas ideas para empezar:',
   addSuggested: 'Añadir estas tareas',
   createAnother: 'Crear otra',
   suggestedAdded: 'Tareas añadidas',
   suggested: {
     certificates: {
-      title: 'Pedir certificados literales de nacimiento de los bisabuelos al Registro Civil',
-      details: 'Sede electrónica del Ministerio de Justicia. Las actas de finales del XIX suelen indicar también los abuelos paternos y maternos.'
+      title: 'Pedir los certificados literales de nacimiento de los bisabuelos',
+      details: 'Al Registro Civil del lugar donde nacieron, por la sede electrónica del Ministerio de Justicia. Las actas de finales del XIX suelen indicar también los abuelos paternos y maternos.'
     },
     archive: {
-      title: 'Llamar al Archivo Diocesano de Astorga (987 61 58 20)',
-      details: 'Confirmar horario, cita previa, tarifas y si hacen búsquedas por encargo en los libros de San Andrés de las Puentes (bautismos desde 1730, matrimonios desde 1715).'
+      title: 'Llamar al archivo diocesano',
+      details: 'Confirmar horario, cita previa y tarifas, y si hacen búsquedas por encargo en los libros parroquiales (bautismos, matrimonios y defunciones).'
     },
     survey: {
-      title: 'Consultar el Catastro de Ensenada (1752) de San Andrés de las Puentes en PARES',
-      details: 'Respuestas generales en PARES; los memoriales por familia, en el Archivo Histórico Provincial de León.'
+      title: 'Buscar a la familia en el Catastro de Ensenada (1752)',
+      details: 'Las respuestas generales de cada pueblo están en PARES; los memoriales por familia, en el archivo histórico provincial.'
     }
   },
   card: {

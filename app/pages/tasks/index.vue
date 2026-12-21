@@ -77,8 +77,8 @@ async function onSaved() {
 /* ------------------------------ suggested tasks ---------------------------- */
 
 /**
- * First steps of a research plan, offered on an empty board (in Spanish, those of the San Andrés
- * de las Puentes branch).
+ * First steps of a research plan, offered on an empty board. The Spanish ones point to Spanish
+ * records (Registro Civil, Catastro de Ensenada).
  */
 const SUGGESTED = ([
   ['certificates', 'high'],

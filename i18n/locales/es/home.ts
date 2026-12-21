@@ -12,7 +12,7 @@ export default {
     addYourself: 'Añádete como primera persona del árbol.',
     setRoot: 'En tu ficha, pulsa «Definir como persona raíz»: los árboles empezarán desde ti.',
     addParents: 'Añade a tus padres y abuelos con lo que sepas. Las fechas pueden ser aproximadas («hacia 1920»).',
-    planTasks: 'Apunta en Tareas qué certificados quieres pedir al Registro Civil y qué libros consultar en el Archivo Diocesano de Astorga.',
+    planTasks: 'Apunta en Tareas qué certificados quieres pedir al Registro Civil y qué libros consultar en el archivo diocesano.',
     addFirstPerson: 'Añadir la primera persona'
   },
   rootPerson: 'Persona raíz',

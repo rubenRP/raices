@@ -21,21 +21,21 @@ const relative = (id: string, input: Parameters<typeof addRelativeSchema.parse>[
 
 describe('people and families', () => {
   it('adds parents into one family and a sibling through it', async () => {
-    const me = await person({ givenNames: 'Rubén', surname1: 'Rodríguez', sex: 'male' })
-    const father = await relative(me.id, { kind: 'father', newPerson: { givenNames: 'José', surname1: 'Rodríguez' } })
-    const mother = await relative(me.id, { kind: 'mother', newPerson: { givenNames: 'María', surname1: 'Pérez' } })
+    const me = await person({ givenNames: 'Luis', surname1: 'Varela', sex: 'male' })
+    const father = await relative(me.id, { kind: 'father', newPerson: { givenNames: 'Manuel', surname1: 'Varela' } })
+    const mother = await relative(me.id, { kind: 'mother', newPerson: { givenNames: 'Josefa', surname1: 'Iglesias' } })
     expect(mother.familyId).toBe(father.familyId)
 
-    const sister = await relative(father.relativeId, { kind: 'child', familyId: father.familyId, newPerson: { givenNames: 'Ana', surname1: 'Rodríguez', sex: 'female' } })
+    const sister = await relative(father.relativeId, { kind: 'child', familyId: father.familyId, newPerson: { givenNames: 'Elena', surname1: 'Varela', sex: 'female' } })
     expect(sister.familyId).toBe(father.familyId)
 
     const detail = await getPersonDetail(db, me.id, 'es')
     expect(detail.parentFamilies).toHaveLength(1)
     const parents = detail.parentFamilies[0]!
-    expect(parents.partner1?.givenNames).toBe('José')
+    expect(parents.partner1?.givenNames).toBe('Manuel')
     expect(parents.partner1?.sex).toBe('male')
-    expect(parents.partner2?.givenNames).toBe('María')
-    expect(parents.children.map(c => c.person.givenNames).sort()).toEqual(['Ana', 'Rubén'])
+    expect(parents.partner2?.givenNames).toBe('Josefa')
+    expect(parents.children.map(c => c.person.givenNames).sort()).toEqual(['Elena', 'Luis'])
   })
 
   it('keeps adoptive parents in a separate family', async () => {
