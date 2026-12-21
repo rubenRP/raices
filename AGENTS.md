@@ -23,6 +23,7 @@ shared/                 # Code used by both sides; no Vue/Nuxt imports
   types/api.ts          # API response shapes
 drizzle/                # Generated SQL migrations
 examples/               # varela-family.ged, a fictional tree for trying the app (a GEDCOM test imports it)
+site/                   # Static landing page, English and es/; published to GitHub Pages by .github/workflows/pages.yml
 i18n/locales/{es,en}/   # Message catalogs, one file per area; en files `satisfies typeof es`
 ```
 
@@ -56,6 +57,9 @@ i18n/locales/{es,en}/   # Message catalogs, one file per area; en files `satisfi
     `i18n/locales/en/errors.ts`; the client words it with `useErrorMessage()` / `useNotify()`.
     Zod messages are error codes too.
   - Places with a blank country stand for the default country (`resolveDefaultCountry`).
+- **Landing page** (`site/`): plain HTML and CSS, no build. Keep `index.html` and `es/index.html`
+  in step. Its screenshots are of the example family, light mode, 1440×900 at 2×, saved as WebP
+  2000 px wide.
 - ESLint: no trailing commas, 1tbs braces.
 
 ## Checks

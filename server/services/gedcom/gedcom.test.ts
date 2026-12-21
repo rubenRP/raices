@@ -427,7 +427,7 @@ describe('the example family (examples/varela-family.ged)', () => {
     expect(tomas.parentFamilies).toMatchObject([{ relation: 'foster' }])
 
     const places = await listPlaces(db)
-    expect(places.find(p => p.name === 'Bermés')).toMatchObject({ country: 'España', latitude: null })
+    expect(places.find(p => p.name === 'Bermés')).toMatchObject({ country: 'España', latitude: 42.719, longitude: -8.1381 })
     expect(places.find(p => p.name === 'Buenos Aires')).toMatchObject({ country: 'Argentina', latitude: -34.6037, longitude: -58.3816 })
   })
 

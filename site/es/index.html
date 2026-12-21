@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Raíces · Tu historia familiar, con sus fuentes</title>
+  <meta name="description" content="Una aplicación web de genealogía libre y autoalojada para construir tu árbol e investigarlo: personas, partidas y citas, documentos y las preguntas aún abiertas. En español e inglés.">
+  <link rel="canonical" href="https://rubenrp.github.io/raices/es/">
+  <link rel="alternate" hreflang="en" href="https://rubenrp.github.io/raices/">
+  <link rel="alternate" hreflang="es" href="https://rubenrp.github.io/raices/es/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Raíces · Tu historia familiar, con sus fuentes">
+  <meta property="og:description" content="Una aplicación web de genealogía libre y autoalojada, en español e inglés.">
+  <meta property="og:url" content="https://rubenrp.github.io/raices/es/">
+  <meta property="og:image" content="https://rubenrp.github.io/raices/assets/shots/es/home.webp">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="../assets/fonts/newsreader-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./"><img src="../assets/favicon.svg" alt="" width="32" height="32"><span>Raíces</span></a>
+      <nav aria-label="Principal">
+        <a class="optional" href="#funciones">Funciones</a>
+        <a class="optional" href="#instalar">Instalar</a>
+        <a href="https://github.com/rubenRP/raices">GitHub</a>
+        <a class="lang" href="../" hreflang="en" lang="en">EN</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="hero wrap">
+      <p class="label">Genealogía · Código abierto</p>
+      <h1>Tu historia familiar, <em>con sus fuentes.</em></h1>
+      <p class="lead">Raíces es una aplicación web gratuita para construir tu árbol genealógico e investigarlo: las personas y familias, las partidas que respaldan cada dato, los certificados y las fotos, y las preguntas aún abiertas. La instalas tú, así que tu árbol sigue siendo tuyo.</p>
+      <p class="sublead">En español e inglés, y pensada para los registros españoles: dos apellidos, libros parroquiales y todos los pueblos, iglesias y cementerios de España.</p>
+      <div class="actions">
+        <a class="button" href="#instalar">Instala la tuya</a>
+        <a class="button outline" href="https://github.com/rubenRP/raices">Código en GitHub</a>
+      </div>
+      <p class="facts">AGPL-3.0 · Español e inglés · Un solo usuario</p>
+      <figure class="hero-figure">
+        <img class="shot" src="../assets/shots/es/home.webp" width="2000" height="1250" alt="La página de inicio de Raíces: cuántas personas, hechos y fuentes hay, la persona raíz con cuatro generaciones de antepasados y los apellidos del árbol.">
+        <figcaption><span class="ref">fig. 1</span>Inicio de la familia de ejemplo, los Varela de Lalín.</figcaption>
+      </figure>
+    </div>
+
+    <section id="funciones">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="label">Qué hace</p>
+          <h2>Un archivo familiar, llevado como un libro parroquial</h2>
+          <p>Raíces es para una persona que investiga su propia historia familiar, desde los primeros nombres de un certificado hasta el bautismo más antiguo que encuentre.</p>
+        </div>
+        <ol class="register">
+          <li><span class="folio">f. 1</span><h3>Cada dato con su fuente</h3><p>Cita el libro parroquial, la inscripción del Registro Civil o el padrón que respalda cada dato, con el folio, la transcripción y cuánto te fías de ella. Los archivos guardan sus datos de contacto.</p></li>
+          <li><span class="folio">f. 2</span><h3>Fechas como las dan los registros</h3><p>«hacia 1750», «antes de 1730», «entre 1715 y 1720»: escríbelas tal como las lees, en español o en inglés, y se ordenan y dibujan bien.</p></li>
+          <li><span class="folio">f. 3</span><h3>Lugares que conocen España</h3><p>Escribe un pueblo y elígelo: CartoCiudad conoce cada localidad, iglesia parroquial y cementerio de España, y OpenStreetMap el resto del mundo. Las coordenadas vienen incluidas.</p></li>
+          <li><span class="folio">f. 4</span><h3>Gráficos para leer e imprimir</h3><p>Un árbol interactivo de antepasados y descendientes, un pedigrí, un abanico y una cronología con mapa, desde cualquier persona del árbol.</p></li>
+          <li><span class="folio">f. 5</span><h3>Investigación, no solo registros</h3><p>Tareas para los certificados que pedir y los archivos que visitar, y un repaso que te dice qué le falta aún a cada antepasado.</p></li>
+          <li><span class="folio">f. 6</span><h3>GEDCOM de ida y vuelta</h3><p>Trae tu árbol de Gramps, MyHeritage, FamilySearch, Ancestry o Geneanet, y llévatelo cuando quieras. Una copia en JSON guarda todo lo demás.</p></li>
+          <li><span class="folio">f. 7</span><h3>Privada desde el diseño</h3><p>Solo entran los emails que autorices, los documentos se guardan en privado y solo te los sirve a ti, y las personas vivas no salen en las exportaciones GEDCOM salvo que las incluyas.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section aria-labelledby="recorrido">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="label">Por dentro</p>
+          <h2 id="recorrido">De una partida a toda la familia</h2>
+        </div>
+
+        <div class="showcase">
+          <div>
+            <h3>Una ficha para cada persona</h3>
+            <p>Los hechos en orden, con su lugar y quién participó, padrinos y testigos incluidos. Cada dato lleva una nota que remite a su fuente.</p>
+          </div>
+          <figure>
+            <img class="shot" src="../assets/shots/es/person.webp" width="2000" height="1250" loading="lazy" alt="La ficha de Manuel Varela Fernández: su nacimiento, el bautismo con su padrino, su oficio, dos matrimonios con un testigo y su defunción, cada uno con su lugar, además de sus padres y oficios.">
+            <figcaption><span class="ref">fig. 2</span>Manuel Varela Fernández, cantero, casado dos veces.</figcaption>
+          </figure>
+        </div>
+
+        <div class="showcase">
+          <div>
+            <h3>La familia de un vistazo</h3>
+            <p>Sube y baja por las generaciones, abre a cualquiera e imprime un pedigrí o un abanico.</p>
+          </div>
+          <div class="pair">
+            <figure>
+              <img class="shot" src="../assets/shots/es/tree.webp" width="2000" height="1250" loading="lazy" alt="Árbol interactivo centrado en Manuel Varela Fernández, con sus padres arriba, sus dos esposas a su lado y sus hijos y nietos debajo.">
+              <figcaption><span class="ref">fig. 3</span>Árbol interactivo.</figcaption>
+            </figure>
+            <figure>
+              <img class="shot" src="../assets/shots/es/fan.webp" width="2000" height="1250" loading="lazy" alt="Abanico con los antepasados de Marta López Castro en cinco generaciones, coloreado por sexo, con los antepasados por encontrar en línea discontinua.">
+              <figcaption><span class="ref">fig. 4</span>Abanico de cinco generaciones.</figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <div class="showcase">
+          <div>
+            <h3>Dónde y cuándo vivieron</h3>
+            <p>Todos los hechos en una cronología y un mapa: de una persona, de sus antepasados o descendientes, o del árbol entero.</p>
+          </div>
+          <figure>
+            <img class="shot" src="../assets/shots/es/timeline.webp" width="2000" height="1250" loading="lazy" alt="Cronología de los antepasados de Marta López Castro por siglos, junto a un mapa de Pontevedra con círculos del tamaño del número de hechos de cada lugar.">
+            <figcaption><span class="ref">fig. 5</span>Cronología y mapa de los antepasados de Marta.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="probar">
+      <div class="wrap">
+        <div class="example">
+          <div>
+            <p class="label">Pruébala</p>
+            <h2 id="probar">Conoce a los Varela</h2>
+            <p>Una familia inventada de Lalín (Pontevedra): siete generaciones desde 1785 hasta hoy, con una rama que emigra a Buenos Aires. Impórtala desde <strong>Ajustes → Importar GEDCOM</strong> para ver todo lo de esta página con datos reales.</p>
+          </div>
+          <a class="button outline" href="../varela-family.ged" download>Descargar el ejemplo (.ged)</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="instalar" aria-labelledby="instalar-titulo">
+      <div class="wrap columns">
+        <div>
+          <p class="label">Instalar</p>
+          <h2 id="instalar-titulo">Monta tu propia copia</h2>
+          <p>Raíces funciona en Vercel, con Postgres en Neon, los archivos en un almacén privado de Vercel Blob y el acceso con Clerk. Necesitas una cuenta en cada uno; todo lo propio de tu copia va en variables de entorno.</p>
+          <p class="note">Es de un solo usuario: un árbol, y quien dejes entrar puede leerlo y editarlo entero. Por ahora no hay otras formas de alojarla.</p>
+        </div>
+        <div>
+          <ol class="lines">
+            <li><span>Haz un fork del repositorio e impórtalo como proyecto de Vercel.</span></li>
+            <li><span>Añade una base de datos de Neon y un almacén de Vercel Blob <strong>privado</strong>.</span></li>
+            <li><span>Crea una aplicación de Clerk con acceso por código al email y añade sus claves.</span></li>
+            <li><span>Pon tu email en <code class="mono">NUXT_ALLOWED_EMAILS</code>.</span></li>
+            <li><span>Despliega. Las migraciones se ejecutan antes de cada build.</span></li>
+          </ol>
+          <p class="note">La <a href="https://github.com/rubenRP/raices/blob/main/docs/deployment.md">guía de despliegue</a> (en inglés) explica cada paso y cada variable.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>Raíces es software libre con licencia <a href="https://github.com/rubenRP/raices/blob/main/LICENSE">GNU AGPL v3</a>. © 2026 Rubén Rodríguez.</p>
+      <nav aria-label="Proyecto">
+        <a href="https://github.com/rubenRP/raices">Código</a>
+        <a href="https://github.com/rubenRP/raices/blob/main/SECURITY.md">Seguridad</a>
+        <a href="https://github.com/rubenRP/raices/issues">Incidencias</a>
+        <a href="../" hreflang="en" lang="en">English</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

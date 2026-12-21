@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Raíces · Your family history, with its sources</title>
+  <meta name="description" content="A free, self-hosted genealogy web app to build your family tree and research it: people, records and citations, documents and the questions still open. In Spanish and English.">
+  <link rel="canonical" href="https://rubenrp.github.io/raices/">
+  <link rel="alternate" hreflang="en" href="https://rubenrp.github.io/raices/">
+  <link rel="alternate" hreflang="es" href="https://rubenrp.github.io/raices/es/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Raíces · Your family history, with its sources">
+  <meta property="og:description" content="A free, self-hosted genealogy web app, in Spanish and English.">
+  <meta property="og:url" content="https://rubenrp.github.io/raices/">
+  <meta property="og:image" content="https://rubenrp.github.io/raices/assets/shots/en/home.webp">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/newsreader-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./"><img src="assets/favicon.svg" alt="" width="32" height="32"><span>Raíces</span></a>
+      <nav aria-label="Main">
+        <a class="optional" href="#features">Features</a>
+        <a class="optional" href="#self-host">Self-host</a>
+        <a href="https://github.com/rubenRP/raices">GitHub</a>
+        <a class="lang" href="es/" hreflang="es" lang="es">ES</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="hero wrap">
+      <p class="label">Genealogy · Open source</p>
+      <h1>Your family history, <em>with its sources.</em></h1>
+      <p class="lead">Raíces is a free web app to build your family tree and research it: the people and families, the records behind every fact, certificates and photos, and the questions still open. You host it yourself, so your tree stays yours.</p>
+      <p class="sublead">In Spanish and English, and at home with Spanish records: double surnames, parish books, and every village, church and cemetery in Spain.</p>
+      <div class="actions">
+        <a class="button" href="#self-host">Host your own</a>
+        <a class="button outline" href="https://github.com/rubenRP/raices">Source on GitHub</a>
+      </div>
+      <p class="facts">AGPL-3.0 · English and Spanish · Single-user</p>
+      <figure class="hero-figure">
+        <img class="shot" src="assets/shots/en/home.webp" width="2000" height="1250" alt="The Raíces home page: counts of people, facts and sources, the root person with four generations of ancestors, and the surnames in the tree.">
+        <figcaption><span class="ref">fig. 1</span>Home page of the example family, the Varelas of Lalín.</figcaption>
+      </figure>
+    </div>
+
+    <section id="features">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="label">What it does</p>
+          <h2>A family archive, kept like a parish register</h2>
+          <p>Raíces is for one person working on their own family history, from the first names on a certificate to the oldest baptism they can find.</p>
+        </div>
+        <ol class="register">
+          <li><span class="folio">f. 1</span><h3>Every fact with its source</h3><p>Cite the parish book, civil registry entry or census behind each fact, with the folio, a transcription and how much you trust it. Archives keep their contact details.</p></li>
+          <li><span class="folio">f. 2</span><h3>Dates as old records give them</h3><p>“about 1750”, “before 1730”, “between 1715 and 1720”: type them as you read them, in English or Spanish, and they sort and draw correctly.</p></li>
+          <li><span class="folio">f. 3</span><h3>Places that know Spain</h3><p>Type a village and pick it: CartoCiudad knows every Spanish town, parish church and cemetery, and OpenStreetMap the rest of the world. The coordinates come with it.</p></li>
+          <li><span class="folio">f. 4</span><h3>Charts to read and print</h3><p>An interactive hourglass tree, a pedigree, a fan chart, and a timeline with a map, from anyone in the tree.</p></li>
+          <li><span class="folio">f. 5</span><h3>Research, not only records</h3><p>Tasks for the certificates to request and the archives to visit, and a completeness check that tells you what each ancestor still lacks.</p></li>
+          <li><span class="folio">f. 6</span><h3>GEDCOM in and out</h3><p>Bring your tree from Gramps, MyHeritage, FamilySearch, Ancestry or Geneanet, and take it back whenever you want. A JSON backup keeps everything else.</p></li>
+          <li><span class="folio">f. 7</span><h3>Private by design</h3><p>Only the emails you list can sign in, documents are stored privately and served only to you, and living people stay out of GEDCOM exports unless you include them.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section aria-labelledby="tour">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="label">A look inside</p>
+          <h2 id="tour">From one record to the whole family</h2>
+        </div>
+
+        <div class="showcase">
+          <div>
+            <h3>A page for every person</h3>
+            <p>Events in order, with their places and the people who took part, godparents and witnesses included. Each fact carries a footnote to its source.</p>
+          </div>
+          <figure>
+            <img class="shot" src="assets/shots/en/person.webp" width="2000" height="1250" loading="lazy" alt="The page of Manuel Varela Fernández: his birth, baptism with his godfather, occupation, two marriages with a witness, and death, each with its place, plus his parents and occupations.">
+            <figcaption><span class="ref">fig. 2</span>Manuel Varela Fernández, stonemason, married twice.</figcaption>
+          </figure>
+        </div>
+
+        <div class="showcase">
+          <div>
+            <h3>The family at a glance</h3>
+            <p>Walk up and down the generations, open anyone, and print a pedigree or a fan chart.</p>
+          </div>
+          <div class="pair">
+            <figure>
+              <img class="shot" src="assets/shots/en/tree.webp" width="2000" height="1250" loading="lazy" alt="Interactive tree centred on Manuel Varela Fernández, with his parents above, his two wives beside him, and his children and grandchildren below.">
+              <figcaption><span class="ref">fig. 3</span>Interactive tree.</figcaption>
+            </figure>
+            <figure>
+              <img class="shot" src="assets/shots/en/fan.webp" width="2000" height="1250" loading="lazy" alt="Fan chart of Marta López Castro's ancestors over five generations, coloured by sex, with the ancestors still to find drawn as dashed outlines.">
+              <figcaption><span class="ref">fig. 4</span>Fan chart, five generations.</figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <div class="showcase">
+          <div>
+            <h3>Where and when they lived</h3>
+            <p>Every event on a timeline and a map: for one person, their ancestors or descendants, or the whole tree.</p>
+          </div>
+          <figure>
+            <img class="shot" src="assets/shots/en/timeline.webp" width="2000" height="1250" loading="lazy" alt="Timeline of Marta López Castro's ancestors by century, beside a map of Pontevedra with circles sized by the number of events in each place.">
+            <figcaption><span class="ref">fig. 5</span>Timeline and map of Marta's ancestors.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="try">
+      <div class="wrap">
+        <div class="example">
+          <div>
+            <p class="label">Try it</p>
+            <h2 id="try">Meet the Varela family</h2>
+            <p>A fictional family from Lalín (Pontevedra): seven generations from 1785 to today, with a branch that emigrates to Buenos Aires. Import it from <strong>Settings → Import GEDCOM</strong> to see everything on this page with real data.</p>
+          </div>
+          <a class="button outline" href="varela-family.ged" download>Download the example (.ged)</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="self-host" aria-labelledby="self-host-title">
+      <div class="wrap columns">
+        <div>
+          <p class="label">Self-host</p>
+          <h2 id="self-host-title">Run your own copy</h2>
+          <p>Raíces runs on Vercel, with Postgres on Neon, files in a private Vercel Blob store and sign-in through Clerk. You need an account on each; everything specific to your copy lives in environment variables.</p>
+          <p class="note">It is single-user: one tree, and whoever you let in can read and edit all of it. Other hosting setups are not supported yet.</p>
+        </div>
+        <div>
+          <ol class="lines">
+            <li><span>Fork the repository and import it as a Vercel project.</span></li>
+            <li><span>Add a Neon database and a <strong>private</strong> Vercel Blob store.</span></li>
+            <li><span>Create a Clerk application with email code sign-in and add its keys.</span></li>
+            <li><span>Set <code class="mono">NUXT_ALLOWED_EMAILS</code> to your email.</span></li>
+            <li><span>Deploy. Migrations run before every build.</span></li>
+          </ol>
+          <p class="note"><a href="https://github.com/rubenRP/raices/blob/main/docs/deployment.md">Read the deployment guide</a> for each step and every variable.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>Raíces is free software under the <a href="https://github.com/rubenRP/raices/blob/main/LICENSE">GNU AGPL v3</a>. © 2026 Rubén Rodríguez.</p>
+      <nav aria-label="Project">
+        <a href="https://github.com/rubenRP/raices">Source</a>
+        <a href="https://github.com/rubenRP/raices/blob/main/SECURITY.md">Security</a>
+        <a href="https://github.com/rubenRP/raices/issues">Issues</a>
+        <a href="es/" hreflang="es" lang="es">Español</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

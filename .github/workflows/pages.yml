@@ -1,0 +1,50 @@
+name: pages
+
+# Publishes the landing page in site/ to GitHub Pages, with the example GEDCOM beside it.
+# Pages must use "GitHub Actions" as its source (Settings → Pages). The job is skipped while the
+# repository is private, where Pages may not be available.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - site/**
+      - examples/**
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Add the example family
+        run: cp examples/varela-family.ged site/
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v6
+
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v5

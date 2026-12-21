@@ -19,6 +19,9 @@
 1 BIRT
 2 DATE ABT 1785
 2 PLAC Bermés, Lalín, Pontevedra, España
+3 MAP
+4 LATI N42.719
+4 LONG W8.1381
 1 OCCU Farmer
 1 DEAT
 2 DATE 14 NOV 1851
@@ -39,6 +42,9 @@
 1 BIRT
 2 DATE BEF 1790
 2 PLAC Vilatuxe, Lalín, Pontevedra, España
+3 MAP
+4 LATI N42.606
+4 LONG W8.1887
 1 DEAT
 2 DATE 12 MAR 1840
 2 PLAC Bermés, Lalín, Pontevedra, España
@@ -97,6 +103,9 @@
 1 BIRT
 2 DATE ABT 1815
 2 PLAC Silleda, Pontevedra, España
+3 MAP
+4 LATI N42.6989
+4 LONG W8.2459
 1 DEAT
 2 DATE 20 AUG 1848
 2 PLAC Bermés, Lalín, Pontevedra, España
@@ -112,8 +121,8 @@
 2 DATE ABT 1825
 2 PLAC Lalín, Pontevedra, España
 3 MAP
-4 LATI N42.6614
-4 LONG W8.1122
+4 LATI N42.6625
+4 LONG W8.1134
 1 DEAT
 2 DATE 1890
 2 PLAC Bermés, Lalín, Pontevedra, España
@@ -343,6 +352,9 @@
 1 BIRT
 2 DATE 1925
 2 PLAC Pontevedra, Pontevedra, España
+3 MAP
+4 LATI N42.4293
+4 LONG W8.6436
 1 DEAT
 2 DATE 1999
 2 PLAC Vigo, Pontevedra, España
