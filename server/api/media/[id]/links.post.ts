@@ -6,5 +6,5 @@ export default defineEventHandler(async (event) => {
   const input = await readValidated(event, mediaLinkTargetSchema)
   const db = await useDb()
   await getMediaRow(db, id)
-  return addMediaLink(db, id, input)
+  return addMediaLink(db, id, input, requestLocale(event))
 })

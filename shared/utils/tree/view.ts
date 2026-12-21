@@ -1,4 +1,5 @@
 /** Small view helpers shared by the tree charts. */
+import { getDisplayLocale, type Locale } from '../locale'
 import { displayName, surnames, type NameParts } from '../names'
 import type { TreeIndex } from './graph'
 
@@ -89,13 +90,37 @@ const word = (sex: Sex, male: string, female: string, unknown = `${male}/a`) => 
 // Indexed by generation (1 = focus, 3 = grandparents).
 const ANCESTOR_STEMS = ['', '', '', '', 'bis', 'tatar', 'trastatar']
 
-/** Spanish kinship term for an Ahnentafel number: 2 padre, 5 abuela paterna, 12 bisabuelo materno… */
-export function ancestorLabel(n: number, sex: Sex): string {
+/** 1st, 2nd, 3rd, 4th, 11th, 21st… */
+function ordinal(n: number): string {
+  const tens = n % 100
+  const suffix = tens >= 11 && tens <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'
+  return `${n}${suffix}`
+}
+
+/** "grandfather", "great-grandmother", "2nd great-grandparent"… for generation 3 and up. */
+function englishAncestor(generation: number, sex: Sex): string {
+  const base = word(sex, 'grandfather', 'grandmother', 'grandparent')
+  if (generation === 3) return base
+  if (generation === 4) return `great-${base}`
+  return `${ordinal(generation - 3)} great-${base}`
+}
+
+/**
+ * Kinship term for an Ahnentafel number. Spanish: 2 padre, 5 abuela paterna, 12 bisabuelo materno…
+ * English: 2 father, 5 paternal grandmother, 12 maternal great-grandfather…
+ */
+export function ancestorLabel(n: number, sex: Sex, locale: Locale = getDisplayLocale()): string {
   if (n <= 1) return ''
+  const generation = Math.floor(Math.log2(n)) + 1
+  const paternal = n < 3 * 2 ** (generation - 2)
+  if (locale === 'en') {
+    if (n === 2) return 'father'
+    if (n === 3) return 'mother'
+    return `${paternal ? 'paternal' : 'maternal'} ${englishAncestor(generation, sex)}`
+  }
   if (n === 2) return 'padre'
   if (n === 3) return 'madre'
-  const generation = Math.floor(Math.log2(n)) + 1
-  const side = n < 3 * 2 ** (generation - 2) ? 'paterno' : 'materno'
+  const side = paternal ? 'paterno' : 'materno'
   const sideWord = sex === 'female' ? side.replace(/o$/, 'a') : side
   const stem = ANCESTOR_STEMS[generation]
   if (stem === undefined) return `antepasad${sex === 'female' ? 'a' : 'o'} ${sideWord} (${generation - 1}.ª generación)`
@@ -104,14 +129,33 @@ export function ancestorLabel(n: number, sex: Sex): string {
 
 const GENERATION_LABELS = ['', '', 'Padres', 'Abuelos', 'Bisabuelos', 'Tatarabuelos', 'Trastatarabuelos']
 
-/** Spanish name of a generation of ancestors (1 = focus, 2 = parents): «Abuelos», «Bisabuelos»… */
-export function generationLabel(generation: number): string {
+/**
+ * Name of a generation of ancestors (1 = focus, 2 = parents): «Abuelos», «Bisabuelos»… /
+ * "Grandparents", "Great-grandparents", "2nd great-grandparents"…
+ */
+export function generationLabel(generation: number, locale: Locale = getDisplayLocale()): string {
+  if (locale === 'en') {
+    if (generation <= 1) return ''
+    if (generation === 2) return 'Parents'
+    const label = englishAncestor(generation, 'unknown').replace(/parent$/, 'parents')
+    return label.charAt(0).toUpperCase() + label.slice(1)
+  }
   return GENERATION_LABELS[generation] || `${generation - 1}.ª generación`
 }
 
-/** Spanish kinship term for a descendant `depth` generations below: hijo, nieta, bisnieto… */
-export function descendantLabel(depth: number, sex: Sex): string {
+/**
+ * Kinship term for a descendant `depth` generations below. Spanish: hijo, nieta, bisnieto…
+ * English: son, granddaughter, great-grandson, 2nd great-grandchild…
+ */
+export function descendantLabel(depth: number, sex: Sex, locale: Locale = getDisplayLocale()): string {
   if (depth <= 0) return ''
+  if (locale === 'en') {
+    if (depth === 1) return word(sex, 'son', 'daughter', 'child')
+    const base = word(sex, 'grandson', 'granddaughter', 'grandchild')
+    if (depth === 2) return base
+    if (depth === 3) return `great-${base}`
+    return `${ordinal(depth - 2)} great-${base}`
+  }
   const terms: Array<[string, string]> = [['hijo', 'hija'], ['nieto', 'nieta'], ['bisnieto', 'bisnieta'], ['tataranieto', 'tataranieta']]
   const term = terms[depth - 1]
   if (!term) return `descendiente (${depth}.ª generación)`

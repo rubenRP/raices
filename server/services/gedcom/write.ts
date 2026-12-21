@@ -6,11 +6,16 @@
  * and closed research tasks are left out, and some fields are folded into notes.
  *
  * Living people (the «Vive» flag) are redacted unless `includeLiving` is set: they keep their
- * place in the tree as «Privado» with their sex, and nothing else about them is written. Either way
- * they carry RESN privacy, which reads back as the flag.
+ * place in the tree as «Privado» / "Private" with their sex, and nothing else about them is written.
+ * Either way they carry RESN privacy, which reads back as the flag.
+ *
+ * Words the file needs (event types, roles, note prefixes) are written in `locale`, the language
+ * of whoever exports; the reader understands both languages.
  */
-import { EVENT_TYPE_LABELS, PARTICIPANT_ROLE_LABELS, type ChildRelation, type EventType, type NameKind, type ParticipantRole, type Sex } from '../../../shared/constants/domain'
+import type { ChildRelation, EventType, NameKind, ParticipantRole, Sex } from '../../../shared/constants/domain'
 import { formatGedcomDate, type FuzzyDate } from '../../../shared/utils/dates'
+import { enumLabel } from '../../../shared/utils/labels'
+import type { Locale } from '../../../shared/utils/locale'
 import { compareByName } from '../../../shared/utils/names'
 import type * as schema from '../../db/schema'
 import { GedcomWriter } from './lines'
@@ -34,7 +39,15 @@ export interface GedcomSnapshot {
 export interface GedcomExportOptions {
   /** Write living people in full instead of redacting them. */
   includeLiving: boolean
+  locale: Locale
+  /** Country written for places saved without one (see `resolveDefaultCountry`). */
+  defaultCountry?: string
   now?: Date
+}
+
+const FILE_WORDS: Record<Locale, { language: string, private: string, callNumber: string, years: string, web: string }> = {
+  es: { language: 'Spanish', private: 'Privado', callNumber: 'Signatura', years: 'Años', web: 'Web' },
+  en: { language: 'English', private: 'Private', callNumber: 'Call number', years: 'Years', web: 'Web' }
 }
 
 /** GEDCOM tag for each event type. Types without a tag of their own are written as EVEN + TYPE. */
@@ -72,16 +85,19 @@ const SEX_TAGS: Record<Sex, string> = { male: 'M', female: 'F', unknown: 'U' }
 /** QUAY: 3 direct evidence, 2 secondary, 1 questionable. */
 const QUALITY: Record<string, string | undefined> = { primary: '3', secondary: '2', questionable: '1' }
 
-/** Spanish role label as written in ASSO/RELA, by sex where Spanish distinguishes it. */
-export function roleLabel(role: ParticipantRole, sex: Sex): string {
-  if (role === 'godparent') return sex === 'male' ? 'Padrino' : sex === 'female' ? 'Madrina' : 'Padrino o madrina'
-  if (role === 'witness') return 'Testigo'
-  return PARTICIPANT_ROLE_LABELS[role]
+/** Role label as written in ASSO/RELA, by sex where the language distinguishes it. */
+export function roleLabel(role: ParticipantRole, sex: Sex, locale: Locale): string {
+  if (role === 'godparent') {
+    const [male, female] = locale === 'es' ? ['Padrino', 'Madrina'] : ['Godfather', 'Godmother']
+    if (sex === 'male') return male
+    if (sex === 'female') return female
+  }
+  return enumLabel('participantRole', role, locale)
 }
 
 /** "San Andrés de las Puentes, Torre del Bierzo, León, España": smallest to largest. */
-export function placeText(place: typeof schema.places.$inferSelect): string {
-  const parts = [place.name, place.municipality, place.province, place.country]
+export function placeText(place: typeof schema.places.$inferSelect, defaultCountry = ''): string {
+  const parts = [place.name, place.municipality, place.province, place.country || defaultCountry]
     .map(p => p?.trim() ?? '')
     .filter(Boolean)
   return parts.filter((p, i) => parts.indexOf(p) === i).join(', ')
@@ -121,6 +137,8 @@ function gedcomToday(now: Date): string {
 
 export function writeGedcom(data: GedcomSnapshot, options: GedcomExportOptions): string {
   const now = options.now ?? new Date()
+  const { locale } = options
+  const words = FILE_WORDS[locale]
   const out = new GedcomWriter()
 
   const persons = [...data.persons].sort((a, b) => compareByName(a, b) || byCreated(a, b))
@@ -212,7 +230,7 @@ export function writeGedcom(data: GedcomSnapshot, options: GedcomExportOptions):
     if (tag === 'EVEN') {
       if (descriptor?.trim()) out.text(1, 'EVEN', descriptor)
       else out.raw(1, 'EVEN')
-      out.text(2, 'TYPE', event.type === 'other' ? (event.value || EVENT_TYPE_LABELS.other) : EVENT_TYPE_LABELS[event.type])
+      out.text(2, 'TYPE', event.type === 'other' ? (event.value || enumLabel('eventType', 'other', locale)) : enumLabel('eventType', event.type, locale))
     } else if (event.type === 'occupation' || event.type === 'education') {
       out.text(1, tag, event.value, true)
     } else {
@@ -221,7 +239,7 @@ export function writeGedcom(data: GedcomSnapshot, options: GedcomExportOptions):
     }
     if (date) out.raw(2, 'DATE', date)
     if (place) {
-      out.text(2, 'PLAC', placeText(place))
+      out.text(2, 'PLAC', placeText(place, options.defaultCountry))
       if (place.latitude !== null && place.longitude !== null) {
         out.raw(3, 'MAP')
         out.raw(4, 'LATI', coordinate(place.latitude, 'N', 'S'))
@@ -241,7 +259,7 @@ export function writeGedcom(data: GedcomSnapshot, options: GedcomExportOptions):
       const ref = personRef.get(p.personId)
       if (!associate || !ref) continue
       out.raw(1, 'ASSO', ref)
-      out.text(2, 'RELA', `${roleLabel(p.role, associate.sex)} (${EVENT_TYPE_LABELS[event.type]})`)
+      out.text(2, 'RELA', `${roleLabel(p.role, associate.sex, locale)} (${enumLabel('eventType', event.type, locale)})`)
       out.text(2, 'NOTE', p.note)
     }
   }
@@ -265,7 +283,7 @@ export function writeGedcom(data: GedcomSnapshot, options: GedcomExportOptions):
   out.raw(2, 'VERS', '5.5.1')
   out.raw(2, 'FORM', 'LINEAGE-LINKED')
   out.raw(1, 'CHAR', 'UTF-8')
-  out.raw(1, 'LANG', 'Spanish')
+  out.raw(1, 'LANG', words.language)
   out.raw(0, 'SUBM', '', '@U1@')
   out.text(1, 'NAME', 'Raíces')
 
@@ -275,7 +293,7 @@ export function writeGedcom(data: GedcomSnapshot, options: GedcomExportOptions):
     const hidden = redacted.has(person.id)
 
     if (hidden) {
-      out.raw(1, 'NAME', 'Privado //')
+      out.raw(1, 'NAME', `${words.private} //`)
     } else {
       const surnames = [person.surname1, person.surname2].map(s => s.trim()).filter(Boolean)
       out.text(1, 'NAME', `${person.givenNames.trim()} /${surnames.join(' ')}/`.trim(), true)
@@ -366,9 +384,9 @@ export function writeGedcom(data: GedcomSnapshot, options: GedcomExportOptions):
     }
     out.text(1, 'NOTE', joinNotes(
       source.notes,
-      !repository && source.callNumber ? `Signatura: ${source.callNumber}` : null,
-      source.coverage ? `Años: ${source.coverage}` : null,
-      source.url ? `Web: ${source.url}` : null
+      !repository && source.callNumber ? `${words.callNumber}: ${source.callNumber}` : null,
+      source.coverage ? `${words.years}: ${source.coverage}` : null,
+      source.url ? `${words.web}: ${source.url}` : null
     ))
     writeObjects(1, mediaBySource.get(source.id))
   }

@@ -2,7 +2,7 @@
 import type { SelectMenuItem } from '@nuxt/ui'
 import type { Place, PlaceSuggestion } from '#shared/types/api'
 import { foldText } from '#shared/utils/names'
-import { isSamePlace } from '#shared/utils/places'
+import { isDefaultCountry, isSamePlace } from '#shared/utils/places'
 
 /**
  * Place selector. As you type it lists your saved places and suggestions from the map
@@ -11,13 +11,15 @@ import { isSamePlace } from '#shared/utils/places'
  * map does not know (a lost hamlet, a hermitage) can still be created by hand.
  */
 const model = defineModel<string | null | undefined>()
-const props = withDefaults(defineProps<{ placeholder?: string }>(), { placeholder: 'Elige un lugar…' })
+const props = defineProps<{ placeholder?: string }>()
 
 const SUGGESTION = 'suggestion:'
 
 const api = useApi()
+const { t } = useI18n()
 const notify = useNotify()
 const { places } = usePlaces()
+const { defaultCountry } = useAppSettings()
 const searchTerm = ref('')
 const suggestions = ref<PlaceSuggestion[]>([])
 /** Every suggestion shown so far, by ref: picking one must not depend on the current list. */
@@ -56,7 +58,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 
 function suggestionDetail(s: PlaceSuggestion): string {
   const where = s.detail ?? [s.municipality, s.province].filter(v => v && v !== s.name).join(', ')
-  return [s.kind, where, s.country !== 'España' ? s.country : ''].filter(Boolean).join(' · ')
+  return [s.kind, where, isDefaultCountry(s.country, defaultCountry.value) ? '' : s.country].filter(Boolean).join(' · ')
 }
 
 const items = computed<SelectMenuItem[][]>(() => {
@@ -67,18 +69,18 @@ const items = computed<SelectMenuItem[][]>(() => {
   const current = places.value.find(p => p.id === model.value)
   if (current && !saved.includes(current)) saved.unshift(current)
 
-  const fresh = suggestions.value.filter(s => !places.value.some(p => isSamePlace(p, s)))
+  const fresh = suggestions.value.filter(s => !places.value.some(p => isSamePlace(p, s, defaultCountry.value)))
 
   const groups: SelectMenuItem[][] = []
   if (saved.length) {
     groups.push([
-      { type: 'label' as const, label: 'Tus lugares' },
+      { type: 'label' as const, label: t('places.picker.yourPlaces') },
       ...saved.map(p => ({ value: p.id, label: placeLabel(p), icon: p.latitude !== null ? 'i-lucide-map-pin' : 'i-lucide-map-pin-off' }))
     ])
   }
   if (fresh.length) {
     groups.push([
-      { type: 'label' as const, label: 'Sugerencias del mapa' },
+      { type: 'label' as const, label: t('places.picker.mapSuggestions') },
       ...fresh.map(s => ({ value: `${SUGGESTION}${s.ref}`, label: s.name, description: suggestionDetail(s), icon: 'i-lucide-map-pin-plus' }))
     ])
   }
@@ -112,7 +114,7 @@ async function importSuggestion(s: PlaceSuggestion) {
     await refreshNuxtData('places')
     model.value = place.id
   } catch (error) {
-    notify.error(error, 'No se ha podido guardar el lugar')
+    notify.error(error, t('places.picker.saveFailed'))
   } finally {
     importing.value = false
   }
@@ -130,21 +132,21 @@ async function importSuggestion(s: PlaceSuggestion) {
       create-item="always"
       clear
       :loading="searching || importing"
-      :placeholder="props.placeholder"
-      :search-input="{ placeholder: 'Escribe un pueblo, una parroquia, una ciudad…', icon: 'i-lucide-search' }"
+      :placeholder="props.placeholder ?? t('places.picker.placeholder')"
+      :search-input="{ placeholder: t('places.picker.searchPlaceholder'), icon: 'i-lucide-search' }"
       class="w-full"
       @create="(text: string) => (creating = text)"
     >
       <template #create-item-label="{ item }">
-        Crear «{{ item }}» a mano
+        {{ t('places.picker.createByHand', { name: item }) }}
       </template>
       <template #empty>
-        {{ searching ? 'Buscando en el mapa…' : 'No hay lugares' }}
+        {{ searching ? t('places.picker.searchingMap') : t('places.picker.noPlaces') }}
       </template>
     </USelectMenu>
     <UModal
       :open="creating !== null"
-      title="Nuevo lugar"
+      :title="t('places.newPlace')"
       @update:open="(open: boolean) => !open && (creating = null)"
     >
       <template #body>

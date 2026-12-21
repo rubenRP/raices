@@ -1,11 +1,11 @@
 import { asc, eq, sql } from 'drizzle-orm'
-import { createError } from 'h3'
 import type { z } from 'zod'
 import type { ResearchTask } from '../../shared/types/api'
 import { displayName } from '../../shared/utils/names'
 import type { taskInputSchema, taskPatchSchema } from '../../shared/utils/schemas'
 import { persons, repositories, researchTasks, sources } from '../db/schema'
 import type { Db } from '../utils/db'
+import { appError } from '../utils/errors'
 
 const select = {
   task: researchTasks,
@@ -46,7 +46,7 @@ export async function listTasks(db: Db, filter: { personId?: string } = {}): Pro
 
 async function getTask(db: Db, id: string): Promise<ResearchTask> {
   const [row] = await query(db).where(eq(researchTasks.id, id))
-  if (!row) throw createError({ statusCode: 404, statusMessage: 'La tarea no existe.' })
+  if (!row) throw appError(404, 'taskNotFound')
   return toTask(row)
 }
 
@@ -62,7 +62,7 @@ export async function createTask(db: Db, input: z.output<typeof taskInputSchema>
 
 export async function updateTask(db: Db, id: string, input: z.output<typeof taskPatchSchema>): Promise<ResearchTask> {
   const [current] = await db.select().from(researchTasks).where(eq(researchTasks.id, id))
-  if (!current) throw createError({ statusCode: 404, statusMessage: 'La tarea no existe.' })
+  if (!current) throw appError(404, 'taskNotFound')
   await db.update(researchTasks).set({ ...input, ...completion(input.status, current.completedAt) }).where(eq(researchTasks.id, id))
   return getTask(db, id)
 }

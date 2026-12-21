@@ -3,8 +3,8 @@
  */
 import { inArray } from 'drizzle-orm'
 import type { PgTable } from 'drizzle-orm/pg-core'
-import { createError } from 'h3'
 import type { GedcomImportSummary } from '../../../shared/types/api'
+import type { Locale } from '../../../shared/utils/locale'
 import { isSamePlace } from '../../../shared/utils/places'
 import {
   citations,
@@ -22,11 +22,14 @@ import {
   sources
 } from '../../db/schema'
 import type { Db } from '../../utils/db'
+import { appError } from '../../utils/errors'
+import { getDefaultCountry } from '../places'
 import { decodeGedcom } from './lines'
 import { readGedcom, type ImportPlan, type MediaTarget } from './read'
 import { writeGedcom, type GedcomExportOptions } from './write'
 
 export async function exportGedcom(db: Db, options: GedcomExportOptions): Promise<string> {
+  const defaultCountry = options.defaultCountry ?? await getDefaultCountry(db, options.locale)
   const [
     personRows, nameRows, placeRows, familyRows, childRows, eventRows, participantRows,
     repositoryRows, sourceRows, citationRows, mediaRows, linkRows, taskRows
@@ -59,7 +62,7 @@ export async function exportGedcom(db: Db, options: GedcomExportOptions): Promis
     media: mediaRows,
     mediaLinks: linkRows,
     researchTasks: taskRows
-  }, options)
+  }, { ...options, defaultCountry })
 }
 
 const CHUNK = 500
@@ -82,19 +85,19 @@ function fileKey(file: string): string {
 }
 
 /** Matches the file's places with the saved ones and its media references with stored files. */
-async function resolve(db: Db, plan: ImportPlan) {
+async function resolve(db: Db, plan: ImportPlan, defaultCountry: string) {
   const existingPlaces = await db.select().from(places)
   const placeIds = new Map<string, string>()
   const newPlaces: Array<typeof places.$inferInsert & { id: string }> = []
   let reusedPlaces = 0
   for (const draft of plan.places) {
-    const existing = existingPlaces.find(p => isSamePlace(p, draft))
+    const existing = existingPlaces.find(p => isSamePlace(p, draft, defaultCountry))
     if (existing) {
       placeIds.set(draft.key, existing.id)
       reusedPlaces++
       continue
     }
-    const created = newPlaces.find(p => isSamePlace(p, draft))
+    const created = newPlaces.find(p => isSamePlace(p, draft, defaultCountry))
     if (created) {
       placeIds.set(draft.key, created.id)
       continue
@@ -131,16 +134,18 @@ async function resolve(db: Db, plan: ImportPlan) {
  *
  * The Neon HTTP driver has no transactions, so a failed import deletes what it had written.
  */
-export async function importGedcom(db: Db, bytes: Uint8Array, options: { dryRun: boolean }): Promise<GedcomImportSummary> {
-  const plan = readGedcom(decodeGedcom(bytes))
+/** Notes and titles the import writes itself are in `locale`. */
+export async function importGedcom(db: Db, bytes: Uint8Array, options: { dryRun: boolean, locale: Locale }): Promise<GedcomImportSummary> {
+  const defaultCountry = await getDefaultCountry(db, options.locale)
+  const plan = readGedcom(decodeGedcom(bytes), { locale: options.locale, defaultCountry })
   if (!plan.persons.length) {
-    throw createError({ statusCode: 400, statusMessage: 'El archivo no tiene personas que importar.' })
+    throw appError(400, 'gedcomNoPersons')
   }
-  const { newPlaces, reusedPlaces, links, skippedFiles, eventRows } = await resolve(db, plan)
+  const { newPlaces, reusedPlaces, links, skippedFiles, eventRows } = await resolve(db, plan, defaultCountry)
 
   const warnings = [...plan.warnings]
   if (skippedFiles) {
-    warnings.push(`${skippedFiles === 1 ? 'Un archivo' : `${skippedFiles} archivos`} de fotos o documentos no se ${skippedFiles === 1 ? 'ha' : 'han'} importado: GEDCOM solo trae su nombre. Súbelos desde la ficha de cada persona.`)
+    warnings.push({ code: 'mediaNotImported', params: {}, count: skippedFiles })
   }
   const summary: GedcomImportSummary = {
     persons: plan.persons.length,
@@ -185,9 +190,9 @@ export async function importGedcom(db: Db, bytes: Uint8Array, options: { dryRun:
       await deleteAll(db, places, newPlaces.map(p => p.id))
     } catch (cleanupError) {
       console.error('GEDCOM import cleanup failed', cleanupError)
-      throw createError({ statusCode: 500, statusMessage: 'La importación ha fallado a medias y puede haber dejado datos sueltos. Revisa las últimas personas añadidas.' })
+      throw appError(500, 'gedcomImportPartial')
     }
-    throw createError({ statusCode: 500, statusMessage: 'No se ha podido importar el archivo. No se ha guardado nada.' })
+    throw appError(500, 'gedcomImportFailed')
   }
   return summary
 }

@@ -3,7 +3,6 @@
  * imports (no Nitro auto-imports) so they can be tested against an in-memory PGlite database.
  */
 import { and, asc, desc, eq, inArray, isNull, or } from 'drizzle-orm'
-import { createError } from 'h3'
 import type { ChildRelation, EventType, FamilyKind } from '../../shared/constants/domain'
 import type {
   ChildLink,
@@ -16,6 +15,7 @@ import type {
   VitalSummary
 } from '../../shared/types/api'
 import type { FuzzyDate } from '../../shared/utils/dates'
+import type { Locale } from '../../shared/utils/locale'
 import type { z } from 'zod'
 import type {
   addRelativeSchema,
@@ -34,6 +34,7 @@ import {
   places
 } from '../db/schema'
 import type { Db } from '../utils/db'
+import { appError } from '../utils/errors'
 import { listCitationsForPerson } from './sources'
 import { listEvents } from './events'
 import { listMedia } from './media'
@@ -118,7 +119,7 @@ export async function listPersons(db: Db): Promise<PersonSummary[]> {
 
 export async function getPersonRow(db: Db, id: string): Promise<PersonRow> {
   const [row] = await db.select().from(persons).where(eq(persons.id, id))
-  if (!row) throw createError({ statusCode: 404, statusMessage: 'La persona no existe.' })
+  if (!row) throw appError(404, 'personNotFound')
   return row
 }
 
@@ -173,7 +174,7 @@ export async function addName(db: Db, personId: string, input: z.output<typeof p
 
 export async function updateName(db: Db, id: string, input: z.output<typeof personNamePatchSchema>): Promise<PersonName> {
   const [row] = await db.update(personNames).set(input).where(eq(personNames.id, id)).returning()
-  if (!row) throw createError({ statusCode: 404, statusMessage: 'El nombre no existe.' })
+  if (!row) throw appError(404, 'nameNotFound')
   const { createdAt: _createdAt, ...name } = row
   return name
 }
@@ -215,7 +216,7 @@ async function familyViews(db: Db, rows: FamilyRow[]): Promise<FamilyView[]> {
 
 export async function getFamilyRow(db: Db, id: string): Promise<FamilyRow> {
   const [row] = await db.select().from(families).where(eq(families.id, id))
-  if (!row) throw createError({ statusCode: 404, statusMessage: 'La familia no existe.' })
+  if (!row) throw appError(404, 'familyNotFound')
   return row
 }
 
@@ -226,7 +227,7 @@ export async function getFamily(db: Db, id: string): Promise<FamilyView> {
 
 export async function createFamily(db: Db, input: { partner1Id?: string | null, partner2Id?: string | null, kind?: FamilyKind, notes?: string | null }): Promise<FamilyView> {
   if (input.partner1Id && input.partner1Id === input.partner2Id) {
-    throw createError({ statusCode: 400, statusMessage: 'Una persona no puede ser pareja de sí misma.' })
+    throw appError(400, 'selfPartner')
   }
   const [row] = await db.insert(families).values({
     partner1Id: input.partner1Id ?? null,
@@ -241,7 +242,7 @@ export async function updateFamily(db: Db, id: string, input: { partner1Id?: str
   const current = await getFamilyRow(db, id)
   const p1 = input.partner1Id !== undefined ? input.partner1Id : current.partner1Id
   const p2 = input.partner2Id !== undefined ? input.partner2Id : current.partner2Id
-  if (p1 && p1 === p2) throw createError({ statusCode: 400, statusMessage: 'Una persona no puede ser pareja de sí misma.' })
+  if (p1 && p1 === p2) throw appError(400, 'selfPartner')
   await db.update(families).set(input).where(eq(families.id, id))
   return getFamily(db, id)
 }
@@ -254,10 +255,10 @@ export async function setChild(db: Db, familyId: string, childId: string, relati
   const family = await getFamilyRow(db, familyId)
   await getPersonRow(db, childId)
   if (family.partner1Id === childId || family.partner2Id === childId) {
-    throw createError({ statusCode: 400, statusMessage: 'Una persona no puede ser hija de su propia familia.' })
+    throw appError(400, 'selfChild')
   }
   if (await isAncestorOf(db, childId, [family.partner1Id, family.partner2Id].filter((v): v is string => !!v))) {
-    throw createError({ statusCode: 400, statusMessage: 'Ese vínculo crearía un ciclo: la persona ya es antepasada de uno de los padres.' })
+    throw appError(400, 'ancestorCycle')
   }
   const order = sortOrder ?? (await db.select({ id: familyChildren.childId }).from(familyChildren).where(eq(familyChildren.familyId, familyId))).length
   await db.insert(familyChildren)
@@ -303,7 +304,7 @@ export async function addRelative(db: Db, personId: string, input: z.output<type
   let relativeId: string
   if (input.existingPersonId) {
     if (input.existingPersonId === personId) {
-      throw createError({ statusCode: 400, statusMessage: 'No puedes relacionar a una persona consigo misma.' })
+      throw appError(400, 'selfRelation')
     }
     relativeId = (await getPersonRow(db, input.existingPersonId)).id
   } else {
@@ -324,7 +325,7 @@ export async function addRelative(db: Db, personId: string, input: z.output<type
     if (familyId) {
       const family = await getFamilyRow(db, familyId)
       if (family.partner1Id !== personId && family.partner2Id !== personId) {
-        throw createError({ statusCode: 400, statusMessage: 'La familia elegida no es de esta persona.' })
+        throw appError(400, 'familyNotOfPerson')
       }
     } else {
       const own = await db.select().from(families)
@@ -360,7 +361,7 @@ export async function addRelative(db: Db, personId: string, input: z.output<type
     const slot = slotFor(link.family)
     if (slot) {
       if (await isAncestorOf(db, personId, [relativeId])) {
-        throw createError({ statusCode: 400, statusMessage: 'Ese vínculo crearía un ciclo en el árbol.' })
+        throw appError(400, 'treeCycle')
       }
       await db.update(families).set({ [slot]: relativeId }).where(eq(families.id, link.family.id))
       return { relativeId, familyId: link.family.id }
@@ -385,7 +386,8 @@ function orderPartners(person: PersonRow, otherId: string | null, kind: FamilyKi
 
 /* --------------------------------- detail --------------------------------- */
 
-export async function getPersonDetail(db: Db, id: string): Promise<PersonDetail> {
+/** Citation and document labels are written in `locale`. */
+export async function getPersonDetail(db: Db, id: string, locale: Locale): Promise<PersonDetail> {
   const row = await getPersonRow(db, id)
   const person = await toPerson(db, row)
 
@@ -405,8 +407,8 @@ export async function getPersonDetail(db: Db, id: string): Promise<PersonDetail>
   const [names, eventList, citations, mediaList, tasks] = await Promise.all([
     listNames(db, id),
     listEvents(db, { personId: id, familyIds: ownRows.map(f => f.id) }),
-    listCitationsForPerson(db, id),
-    listMedia(db, { personId: id }),
+    listCitationsForPerson(db, id, locale),
+    listMedia(db, { personId: id }, locale),
     listTasks(db, { personId: id })
   ])
 

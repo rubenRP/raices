@@ -19,7 +19,7 @@ export default defineEventHandler(async (event) => {
 
   const { userId } = event.context.auth()
   if (!userId) {
-    throw createError({ statusCode: 401, statusMessage: 'Inicia sesión para continuar.' })
+    throw appError(401, 'signInRequired')
   }
 
   const cached = decisions.get(userId)
@@ -35,7 +35,7 @@ export default defineEventHandler(async (event) => {
   }
 
   if (!allowed) {
-    throw createError({ statusCode: 403, statusMessage: 'Esta cuenta no tiene acceso a Raíces.' })
+    throw appError(403, 'noAccess')
   }
   event.context.userId = userId
 })

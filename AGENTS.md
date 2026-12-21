@@ -1,13 +1,13 @@
 # Raíces — agent guide
 
-Private, single-user genealogy app. **UI copy is Spanish**; code, comments, commits and docs are
-English. Read [README.md](README.md) first.
+Private, single-user genealogy app. **UI copy is Spanish and English** (see i18n below); code,
+comments, commits and docs are English. Read [README.md](README.md) first.
 
 ## Layout
 
 ```
 app/                    # Nuxt client (SPA, ssr: false)
-  pages/                # Screens (Spanish routes: /personas, /arbol, /fuentes…)
+  pages/                # Screens (English routes: /people, /tree, /sources…; old Spanish ones redirect)
   components/           # By domain: person/, event/, family/, source/, media/, task/, place/, tree/, timeline/
   composables/          # useApi/useApiData, usePersons/useGraph, useUpload, useConfirm…
   middleware/           # Client route guard (redirect to /login)
@@ -18,10 +18,11 @@ server/
   middleware/           # 01.clerk (session), 02.access (email allowlist on /api)
   utils/                # db (Neon/PGlite), storage (Blob/local), http helpers, env
 shared/                 # Code used by both sides; no Vue/Nuxt imports
-  constants/domain.ts   # Enums + Spanish labels
+  constants/domain.ts   # Enums (their labels live in i18n/locales/<lang>/enums.ts)
   utils/                # dates (fuzzy dates), names, format, schemas (Zod), access, tree/ (chart layouts)
   types/api.ts          # API response shapes
 drizzle/                # Generated SQL migrations
+i18n/locales/{es,en}/   # Message catalogs, one file per area; en files `satisfies typeof es`
 ```
 
 ## Rules
@@ -41,6 +42,19 @@ drizzle/                # Generated SQL migrations
   sandboxed CSP). Never expose Blob URLs.
 - **UI**: Nuxt UI components; page frame `AppPage`; mutations show errors with `useNotify()` and
   call `invalidateTree()` when people, families or events change.
+- **i18n** (@nuxtjs/i18n, no URL prefix; the language is a cookie, switching reloads the app):
+  - Every UI string goes in both catalogs, `es` first. `i18n/locales/catalogs.test.ts` checks
+    the two match, that every message compiles and that every literal key used in `app/` exists.
+  - vue-i18n syntax: `{name}` placeholders, `a | b` plurals, and `{'@'}` for a literal `@`.
+  - Enum labels: `enumLabel()` / `enumItems()` from `shared/utils/labels.ts`, never a map of
+    labels in a component.
+  - Shared helpers that produce text (`formatFuzzyDate`, `displayName`, `lifeSpan`…) take a
+    `locale`; on the client it defaults to the display language. Server code always passes
+    `requestLocale(event)` explicitly.
+  - Server errors: `throw appError(status, code, params)` with a code from
+    `i18n/locales/en/errors.ts`; the client words it with `useErrorMessage()` / `useNotify()`.
+    Zod messages are error codes too.
+  - Places with a blank country stand for the default country (`resolveDefaultCountry`).
 - ESLint: no trailing commas, 1tbs braces.
 
 ## Checks

@@ -35,7 +35,7 @@ function sample() {
   )
 }
 
-const base = { citedPersonIds: new Set(['me']), skipped: [], homePersonId: 'me', currentYear: 2026 }
+const base = { citedPersonIds: new Set(['me']), skipped: [], homePersonId: 'me', currentYear: 2026, locale: 'es' as const }
 
 describe('personChecks', () => {
   it('skips death for the living and occupation for children', () => {

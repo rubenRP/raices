@@ -1,4 +1,4 @@
-const PUBLIC_PATHS = ['/login', '/sin-acceso']
+const PUBLIC_PATHS = ['/login', '/no-access']
 
 /** Sends signed-out users to /login. The real gate is on /api (server/middleware/02.access.ts). */
 export default defineNuxtRouteMiddleware(async (to) => {

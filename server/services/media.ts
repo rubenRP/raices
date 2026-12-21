@@ -1,13 +1,14 @@
 import { and, desc, eq, inArray, or, type SQL } from 'drizzle-orm'
-import { createError } from 'h3'
 import type { z } from 'zod'
-import { EVENT_TYPE_LABELS } from '../../shared/constants/domain'
 import type { MediaItem, MediaLink } from '../../shared/types/api'
 import { fuzzyDateSortKey, type FuzzyDate } from '../../shared/utils/dates'
+import type { Locale } from '../../shared/utils/locale'
 import { displayName } from '../../shared/utils/names'
 import type { mediaInputSchema, MediaLinkTarget, mediaPatchSchema } from '../../shared/utils/schemas'
 import { citations, eventParticipants, events, families, media, mediaLinks, persons, places, sources } from '../db/schema'
 import type { Db } from '../utils/db'
+import { appError } from '../utils/errors'
+import { coupleTargetLabel, eventTargetLabel, fallbackTargetLabel } from './labels'
 
 export interface MediaFilter {
   personId?: string
@@ -16,7 +17,8 @@ export interface MediaFilter {
   kind?: MediaItem['kind']
 }
 
-export async function listMedia(db: Db, filter: MediaFilter = {}): Promise<MediaItem[]> {
+/** Link labels («Bautismo de…») are written in `locale`. */
+export async function listMedia(db: Db, filter: MediaFilter, locale: Locale): Promise<MediaItem[]> {
   const conditions: Array<SQL | undefined> = []
   if (filter.kind) conditions.push(eq(media.kind, filter.kind))
   if (filter.personId) {
@@ -40,26 +42,26 @@ export async function listMedia(db: Db, filter: MediaFilter = {}): Promise<Media
     .leftJoin(places, eq(places.id, media.placeId))
     .where(conditions.length ? and(...conditions) : undefined)
     .orderBy(desc(media.createdAt))
-  return hydrate(db, rows)
+  return hydrate(db, rows, locale)
 }
 
-export async function getMedia(db: Db, id: string): Promise<MediaItem> {
+export async function getMedia(db: Db, id: string, locale: Locale): Promise<MediaItem> {
   const rows = await db.select({ media, placeName: places.name }).from(media).leftJoin(places, eq(places.id, media.placeId)).where(eq(media.id, id))
-  if (!rows.length) throw createError({ statusCode: 404, statusMessage: 'El archivo no existe.' })
-  const [item] = await hydrate(db, rows)
+  if (!rows.length) throw appError(404, 'mediaNotFound')
+  const [item] = await hydrate(db, rows, locale)
   return item!
 }
 
 export async function getMediaRow(db: Db, id: string) {
   const [row] = await db.select().from(media).where(eq(media.id, id))
-  if (!row) throw createError({ statusCode: 404, statusMessage: 'El archivo no existe.' })
+  if (!row) throw appError(404, 'mediaNotFound')
   return row
 }
 
-async function hydrate(db: Db, rows: Array<{ media: typeof media.$inferSelect, placeName: string | null }>): Promise<MediaItem[]> {
+async function hydrate(db: Db, rows: Array<{ media: typeof media.$inferSelect, placeName: string | null }>, locale: Locale): Promise<MediaItem[]> {
   if (rows.length === 0) return []
   const links = await db.select().from(mediaLinks).where(inArray(mediaLinks.mediaId, rows.map(r => r.media.id)))
-  const labels = await linkLabels(db, links)
+  const labels = await linkLabels(db, links, locale)
   return rows.map(({ media: m, placeName }) => ({
     id: m.id,
     kind: m.kind,
@@ -85,7 +87,7 @@ async function hydrate(db: Db, rows: Array<{ media: typeof media.$inferSelect, p
   }))
 }
 
-async function linkLabels(db: Db, links: Array<typeof mediaLinks.$inferSelect>): Promise<Map<string, string>> {
+async function linkLabels(db: Db, links: Array<typeof mediaLinks.$inferSelect>, locale: Locale): Promise<Map<string, string>> {
   const ids = (key: keyof typeof links[number]) => links.map(l => l[key]).filter((v): v is string => typeof v === 'string')
   const [personRows, eventRows, familyRows, sourceRows, citationRows] = await Promise.all([
     ids('personId').length ? db.select().from(persons).where(inArray(persons.id, ids('personId'))) : [],
@@ -106,23 +108,25 @@ async function linkLabels(db: Db, links: Array<typeof mediaLinks.$inferSelect>):
   ])
   const partnerIds = familyRows.flatMap(f => [f.partner1Id, f.partner2Id]).filter((v): v is string => !!v)
   const partners = partnerIds.length ? await db.select().from(persons).where(inArray(persons.id, partnerIds)) : []
-  const nameOf = new Map([...personRows, ...partners].map(p => [p.id, displayName(p)]))
+  const nameOf = new Map([...personRows, ...partners].map(p => [p.id, displayName(p, locale)]))
 
   const labels = new Map<string, string>()
   for (const l of links) {
     let label = ''
-    if (l.personId) label = nameOf.get(l.personId) ?? 'Persona'
+    if (l.personId) label = nameOf.get(l.personId) ?? fallbackTargetLabel('person', locale)
     else if (l.eventId) {
       const rows = eventRows.filter(e => e.id === l.eventId)
-      const who = rows.map(r => (r.person ? displayName(r.person) : null)).filter(Boolean)
-      label = rows[0] ? `${EVENT_TYPE_LABELS[rows[0].type]}${who.length ? ` de ${who.join(' y ')}` : ''}` : 'Evento'
+      const who = rows.flatMap(r => (r.person ? [displayName(r.person, locale)] : []))
+      label = rows[0] ? eventTargetLabel(rows[0].type, who, locale) : fallbackTargetLabel('event', locale)
     } else if (l.familyId) {
       const f = familyRows.find(r => r.id === l.familyId)
-      label = f ? [f.partner1Id, f.partner2Id].filter(Boolean).map(id => nameOf.get(id!)).join(' y ') : 'Familia'
-    } else if (l.sourceId) label = sourceRows.find(s => s.id === l.sourceId)?.title ?? 'Fuente'
+      label = f
+        ? coupleTargetLabel([f.partner1Id, f.partner2Id].flatMap(id => (id && nameOf.has(id) ? [nameOf.get(id)!] : [])), locale)
+        : fallbackTargetLabel('family', locale)
+    } else if (l.sourceId) label = sourceRows.find(s => s.id === l.sourceId)?.title ?? fallbackTargetLabel('source', locale)
     else if (l.citationId) {
       const c = citationRows.find(r => r.id === l.citationId)
-      label = c ? [c.title, c.detail].filter(Boolean).join(', ') : 'Cita'
+      label = c ? [c.title, c.detail].filter(Boolean).join(', ') : fallbackTargetLabel('citation', locale)
     }
     labels.set(l.id, label)
   }
@@ -133,12 +137,12 @@ async function linkLabels(db: Db, links: Array<typeof mediaLinks.$inferSelect>):
  * Registers an uploaded file. Pathnames are content hashes, so a file that is already registered
  * is not duplicated: the existing item gets the new links and is returned with `duplicate: true`.
  */
-export async function createMedia(db: Db, input: z.output<typeof mediaInputSchema>): Promise<MediaItem & { duplicate: boolean }> {
+export async function createMedia(db: Db, input: z.output<typeof mediaInputSchema>, locale: Locale): Promise<MediaItem & { duplicate: boolean }> {
   const { links, ...fields } = input
   const [existing] = await db.select({ id: media.id }).from(media).where(eq(media.pathname, fields.pathname))
   if (existing) {
-    for (const link of links) await addMediaLink(db, existing.id, link)
-    return { ...await getMedia(db, existing.id), duplicate: true }
+    for (const link of links) await addMediaLink(db, existing.id, link, locale)
+    return { ...await getMedia(db, existing.id, locale), duplicate: true }
   }
   const [row] = await db.insert(media).values({
     ...fields,
@@ -147,16 +151,16 @@ export async function createMedia(db: Db, input: z.output<typeof mediaInputSchem
     dateSort: fuzzyDateSortKey(fields.date ?? null),
     placeId: fields.placeId ?? null
   }).returning({ id: media.id })
-  for (const link of links) await addMediaLink(db, row!.id, link)
-  return { ...await getMedia(db, row!.id), duplicate: false }
+  for (const link of links) await addMediaLink(db, row!.id, link, locale)
+  return { ...await getMedia(db, row!.id, locale), duplicate: false }
 }
 
-export async function updateMedia(db: Db, id: string, input: z.output<typeof mediaPatchSchema>): Promise<MediaItem> {
+export async function updateMedia(db: Db, id: string, input: z.output<typeof mediaPatchSchema>, locale: Locale): Promise<MediaItem> {
   const set: Partial<typeof media.$inferInsert> = { ...input }
   if (input.date !== undefined) set.dateSort = fuzzyDateSortKey(input.date)
   const [row] = await db.update(media).set(set).where(eq(media.id, id)).returning({ id: media.id })
-  if (!row) throw createError({ statusCode: 404, statusMessage: 'El archivo no existe.' })
-  return getMedia(db, id)
+  if (!row) throw appError(404, 'mediaNotFound')
+  return getMedia(db, id, locale)
 }
 
 /** Deletes the database row and returns the stored pathname so the caller can delete the file. */
@@ -166,7 +170,7 @@ export async function deleteMedia(db: Db, id: string): Promise<string> {
   return row.pathname
 }
 
-export async function addMediaLink(db: Db, mediaId: string, target: MediaLinkTarget): Promise<MediaLink> {
+export async function addMediaLink(db: Db, mediaId: string, target: MediaLinkTarget, locale: Locale): Promise<MediaLink> {
   const values = {
     mediaId,
     personId: target.personId ?? null,
@@ -182,7 +186,7 @@ export async function addMediaLink(db: Db, mediaId: string, target: MediaLinkTar
       .map(k => eq(mediaLinks[k], values[k]!))
   ))
   const [row] = existing.length ? existing : await db.insert(mediaLinks).values(values).returning()
-  const labels = await linkLabels(db, [row!])
+  const labels = await linkLabels(db, [row!], locale)
   return {
     id: row!.id,
     personId: row!.personId,

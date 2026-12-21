@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { MEDIA_KINDS, MEDIA_KIND_LABELS, type MediaKind } from '#shared/constants/domain'
+import { MEDIA_KINDS, type MediaKind } from '#shared/constants/domain'
 import type { MediaItem, MediaLink } from '#shared/types/api'
 import type { FuzzyDate } from '#shared/utils/dates'
 import { formatBytes, isBrowserImage } from '#shared/utils/format'
+import { enumItems, enumLabel } from '#shared/utils/labels'
 import { mediaFileName, mediaTitle } from '#shared/utils/media'
 
 /**
@@ -13,6 +14,7 @@ const open = defineModel<boolean>('open', { default: false })
 const props = defineProps<{ item: MediaItem | null }>()
 const emit = defineEmits<{ changed: [MediaItem], deleted: [string] }>()
 
+const { t } = useI18n()
 const api = useApi()
 const notify = useNotify()
 const confirm = useConfirm()
@@ -44,18 +46,18 @@ watch(open, (value) => {
   if (value) load(props.item)
 })
 
-const kindItems = MEDIA_KINDS.map(k => ({ value: k, label: MEDIA_KIND_LABELS[k] }))
+const kindItems = enumItems('mediaKind', MEDIA_KINDS)
 const isImage = computed(() => (current.value ? isBrowserImage(current.value.contentType) : false))
 const isPdf = computed(() => current.value?.contentType === 'application/pdf')
 const fileName = computed(() => (current.value ? mediaFileName(current.value) : ''))
-const displayTitle = computed(() => (current.value ? mediaTitle(current.value) : 'Archivo'))
+const displayTitle = computed(() => (current.value ? mediaTitle(current.value) : t('media.detail.file')))
 /** What the title becomes if the field is left empty. */
 const autoTitle = computed(() => (current.value ? mediaTitle({ ...current.value, kind: form.kind, title: '' }) : ''))
 const typeLabel = computed(() => {
   const type = current.value?.contentType ?? ''
-  if (type === 'application/pdf') return 'PDF'
-  if (type.startsWith('image/')) return `Imagen ${type.slice(6).toUpperCase()}`
-  return type || 'Archivo'
+  if (type === 'application/pdf') return t('media.detail.pdf')
+  if (type.startsWith('image/')) return t('media.detail.image', { format: type.slice(6).toUpperCase() })
+  return type || t('media.detail.file')
 })
 const dirty = computed(() => {
   const c = current.value
@@ -84,7 +86,7 @@ async function save() {
     })
     load(fresh)
     emit('changed', fresh)
-    notify.success('Cambios guardados')
+    notify.success(t('media.detail.saved'))
   } catch (error) {
     notify.error(error)
   } finally {
@@ -99,13 +101,13 @@ const linkPersonId = ref<string | null>(null)
 const linkSourceId = ref<string | null>(null)
 const linking = ref(false)
 const linkKindItems = [
-  { value: 'person', label: 'Persona' },
-  { value: 'source', label: 'Fuente' }
+  { value: 'person', label: t('common.person') },
+  { value: 'source', label: t('common.source') }
 ]
 
 function linkTarget(link: MediaLink): { to?: string, icon: string } {
-  if (link.personId) return { to: `/personas/${link.personId}`, icon: 'i-lucide-user' }
-  if (link.sourceId) return { to: `/fuentes/${link.sourceId}`, icon: 'i-lucide-book-open' }
+  if (link.personId) return { to: `/people/${link.personId}`, icon: 'i-lucide-user' }
+  if (link.sourceId) return { to: `/sources/${link.sourceId}`, icon: 'i-lucide-book-open' }
   if (link.eventId) return { icon: 'i-lucide-calendar' }
   if (link.familyId) return { icon: 'i-lucide-heart-handshake' }
   return { icon: 'i-lucide-quote' }
@@ -122,7 +124,7 @@ async function addLink() {
     linkSourceId.value = null
     await reload()
   } catch (error) {
-    notify.error(error, 'No se ha podido enlazar')
+    notify.error(error, t('media.detail.linkFailed'))
   } finally {
     linking.value = false
   }
@@ -133,7 +135,7 @@ async function removeLink(link: MediaLink) {
     await api(`/api/media-links/${link.id}`, { method: 'DELETE' })
     await reload()
   } catch (error) {
-    notify.error(error, 'No se ha podido quitar el enlace')
+    notify.error(error, t('media.detail.removeLinkFailed'))
   }
 }
 
@@ -143,7 +145,7 @@ async function setAsPortrait(link: MediaLink) {
   try {
     await api(`/api/persons/${link.personId}`, { method: 'PATCH', body: { photoMediaId: current.value.id } })
     await invalidateTree()
-    notify.success(`Ahora es la foto de ${link.label}`)
+    notify.success(t('media.detail.portraitSet', { name: link.label }))
   } catch (error) {
     notify.error(error)
   }
@@ -152,19 +154,19 @@ async function setAsPortrait(link: MediaLink) {
 async function remove() {
   if (!current.value) return
   const ok = await confirm({
-    title: `¿Eliminar «${displayTitle.value}»?`,
-    description: 'Se borrará el archivo y sus enlaces. Esta acción no se puede deshacer.'
+    title: t('media.detail.deleteTitle', { title: displayTitle.value }),
+    description: t('media.detail.deleteDescription')
   })
   if (!ok) return
   try {
     const id = current.value.id
     await api(`/api/media/${id}`, { method: 'DELETE' })
     await Promise.all([refreshNuxtData('media'), invalidateTree()])
-    notify.success('Archivo eliminado')
+    notify.success(t('media.detail.deleted'))
     open.value = false
     emit('deleted', id)
   } catch (error) {
-    notify.error(error, 'No se ha podido eliminar')
+    notify.error(error, t('common.deleteFailed'))
   }
 }
 </script>
@@ -173,7 +175,7 @@ async function remove() {
   <USlideover
     v-model:open="open"
     :title="displayTitle"
-    :description="current ? `${MEDIA_KIND_LABELS[current.kind]} · ${typeLabel} · ${formatBytes(current.size)}` : undefined"
+    :description="current ? `${enumLabel('mediaKind', current.kind)} · ${typeLabel} · ${formatBytes(current.size)}` : undefined"
     :ui="{ content: 'sm:max-w-2xl', body: 'space-y-6' }"
   >
     <template #body>
@@ -185,7 +187,7 @@ async function remove() {
             :href="current.url"
             target="_blank"
             rel="noopener"
-            title="Abrir a tamaño completo"
+            :title="t('media.detail.openFullSize')"
           >
             <img
               :src="current.url"
@@ -207,7 +209,7 @@ async function remove() {
               name="i-lucide-file"
               class="size-12"
             />
-            <span class="text-sm">No hay vista previa para este tipo de archivo.</span>
+            <span class="text-sm">{{ t('media.detail.noPreview') }}</span>
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2 -mt-3">
@@ -215,7 +217,7 @@ async function remove() {
             :to="`${current.url}?download=1`"
             external
             icon="i-lucide-download"
-            label="Descargar"
+            :label="t('common.download')"
             color="neutral"
             variant="outline"
             size="sm"
@@ -225,7 +227,7 @@ async function remove() {
             external
             target="_blank"
             icon="i-lucide-external-link"
-            label="Abrir"
+            :label="t('common.open')"
             color="neutral"
             variant="ghost"
             size="sm"
@@ -239,14 +241,14 @@ async function remove() {
           @submit.prevent="save"
         >
           <div class="grid sm:grid-cols-2 gap-4">
-            <UFormField label="Tipo">
+            <UFormField :label="t('common.type')">
               <USelect
                 v-model="form.kind"
                 :items="kindItems"
                 class="w-full"
               />
             </UFormField>
-            <UFormField label="Título">
+            <UFormField :label="t('common.title')">
               <UInput
                 v-model="form.title"
                 :placeholder="autoTitle"
@@ -254,16 +256,16 @@ async function remove() {
               />
             </UFormField>
           </div>
-          <UFormField label="Fecha">
+          <UFormField :label="t('common.date')">
             <FuzzyDateInput
               v-model="form.date"
               @update:valid="(valid: boolean) => (dateValid = valid)"
             />
           </UFormField>
-          <UFormField label="Lugar">
+          <UFormField :label="t('common.place')">
             <PlacePicker v-model="form.placeId" />
           </UFormField>
-          <UFormField label="Descripción">
+          <UFormField :label="t('common.description')">
             <UTextarea
               v-model="form.description"
               :rows="3"
@@ -274,7 +276,7 @@ async function remove() {
           <div class="flex justify-end">
             <UButton
               type="submit"
-              label="Guardar cambios"
+              :label="t('common.saveChanges')"
               :loading="saving"
               :disabled="!dirty || !dateValid"
             />
@@ -286,13 +288,13 @@ async function remove() {
         <!-- Links -->
         <section class="space-y-3">
           <h3 class="font-semibold text-highlighted">
-            Enlazado con
+            {{ t('media.detail.linkedWith') }}
           </h3>
           <p
             v-if="!current.links.length"
             class="text-sm text-dimmed italic"
           >
-            Este archivo no está enlazado con ninguna persona ni fuente.
+            {{ t('media.detail.noLinks') }}
           </p>
           <ul
             v-else
@@ -325,8 +327,8 @@ async function remove() {
                 variant="ghost"
                 size="xs"
                 class="ml-auto"
-                :aria-label="`Usar como foto de ${link.label}`"
-                title="Usar como foto de la ficha"
+                :aria-label="t('media.detail.useAsPortraitOf', { name: link.label })"
+                :title="t('media.detail.useAsPortrait')"
                 @click="setAsPortrait(link)"
               />
               <UButton
@@ -335,7 +337,7 @@ async function remove() {
                 variant="ghost"
                 size="xs"
                 :class="link.personId && isImage ? '' : 'ml-auto'"
-                aria-label="Quitar enlace"
+                :aria-label="t('media.detail.removeLink')"
                 @click="removeLink(link)"
               />
             </li>
@@ -359,7 +361,7 @@ async function remove() {
             </div>
             <UButton
               icon="i-lucide-link"
-              label="Enlazar"
+              :label="t('media.detail.link')"
               color="neutral"
               variant="outline"
               :loading="linking"
@@ -375,14 +377,14 @@ async function remove() {
       <div class="flex w-full items-center justify-between gap-2">
         <UButton
           icon="i-lucide-trash-2"
-          label="Eliminar archivo"
+          :label="t('media.detail.deleteFile')"
           color="error"
           variant="ghost"
           :disabled="!current"
           @click="remove"
         />
         <UButton
-          label="Cerrar"
+          :label="t('common.close')"
           color="neutral"
           variant="outline"
           @click="open = false"

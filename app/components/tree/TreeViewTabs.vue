@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import type { NavigationMenuItem } from '@nuxt/ui'
 
-/** Switches between the tree views, keeping the focus person (?persona=). */
+/** Switches between the tree views, keeping the focus person (?person=). */
 const route = useRoute()
+const { t } = useI18n()
 
 const items = computed<NavigationMenuItem[]>(() => {
-  const query = typeof route.query.persona === 'string' ? { persona: route.query.persona } : {}
+  const query = typeof route.query.person === 'string' ? { person: route.query.person } : {}
   return [
-    { label: 'Interactivo', icon: 'i-lucide-network', to: { path: '/arbol', query }, active: route.path === '/arbol' },
-    { label: 'Pedigrí', icon: 'i-lucide-git-fork', to: { path: '/arbol/pedigri', query }, active: route.path === '/arbol/pedigri' },
-    { label: 'Abanico', icon: 'i-lucide-chart-pie', to: { path: '/arbol/abanico', query }, active: route.path === '/arbol/abanico' }
+    { label: t('tree.interactive'), icon: 'i-lucide-network', to: { path: '/tree', query }, active: route.path === '/tree' },
+    { label: t('tree.pedigree'), icon: 'i-lucide-git-fork', to: { path: '/tree/pedigree', query }, active: route.path === '/tree/pedigree' },
+    { label: t('tree.fan'), icon: 'i-lucide-chart-pie', to: { path: '/tree/fan', query }, active: route.path === '/tree/fan' }
   ]
 })
 </script>
@@ -21,6 +22,6 @@ const items = computed<NavigationMenuItem[]>(() => {
     variant="pill"
     highlight
     class="-mx-1"
-    aria-label="Vistas del árbol"
+    :aria-label="t('tree.views')"
   />
 </template>

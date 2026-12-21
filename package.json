@@ -27,6 +27,7 @@
     "@iconify-json/lucide": "^1.2.166",
     "@neondatabase/serverless": "^1.2.2",
     "@nuxt/ui": "^4.13.2",
+    "@nuxtjs/i18n": "^10.8.0",
     "@vercel/blob": "^2.9.0",
     "d3-selection": "^3.0.1",
     "d3-zoom": "^3.0.1",

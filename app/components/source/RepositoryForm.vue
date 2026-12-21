@@ -7,6 +7,7 @@ const emit = defineEmits<{ saved: [Repository], cancel: [] }>()
 
 const api = useApi()
 const notify = useNotify()
+const { t } = useI18n()
 
 const state = reactive({
   name: props.repository?.name ?? '',
@@ -41,33 +42,33 @@ async function save() {
     @submit.prevent="save"
   >
     <UFormField
-      label="Nombre"
+      :label="t('common.name')"
       required
     >
       <UInput
         v-model="state.name"
-        placeholder="Archivo Histórico Diocesano de Astorga"
+        :placeholder="t('sources.repositoryForm.namePlaceholder')"
         class="w-full"
         autofocus
       />
     </UFormField>
-    <UFormField label="Dirección">
+    <UFormField :label="t('sources.repositoryForm.address')">
       <UInput
         v-model="state.address"
-        placeholder="C/ Doctor Mérida Pérez, 1, Astorga"
+        :placeholder="t('sources.repositoryForm.addressPlaceholder')"
         class="w-full"
       />
     </UFormField>
     <div class="grid sm:grid-cols-2 gap-4">
-      <UFormField label="Teléfono">
+      <UFormField :label="t('sources.repositoryForm.phone')">
         <UInput
           v-model="state.phone"
           type="tel"
-          placeholder="987 61 58 20"
+          :placeholder="t('sources.repositoryForm.phonePlaceholder')"
           class="w-full"
         />
       </UFormField>
-      <UFormField label="Correo electrónico">
+      <UFormField :label="t('sources.repositoryForm.email')">
         <UInput
           v-model="state.email"
           type="email"
@@ -75,17 +76,17 @@ async function save() {
         />
       </UFormField>
     </div>
-    <UFormField label="Web">
+    <UFormField :label="t('sources.repositoryForm.web')">
       <UInput
         v-model="state.url"
         type="url"
-        placeholder="https://…"
+        :placeholder="t('sources.repositoryForm.urlPlaceholder')"
         class="w-full"
       />
     </UFormField>
     <UFormField
-      label="Notas"
-      help="Horario, cita previa, tarifas, si hacen búsquedas por encargo…"
+      :label="t('common.notes')"
+      :help="t('sources.repositoryForm.notesHelp')"
     >
       <UTextarea
         v-model="state.notes"
@@ -98,14 +99,14 @@ async function save() {
       <UButton
         color="neutral"
         variant="ghost"
-        label="Cancelar"
+        :label="t('common.cancel')"
         @click="emit('cancel')"
       />
       <UButton
         type="submit"
         :loading="saving"
         :disabled="!state.name.trim()"
-        label="Guardar archivo"
+        :label="t('sources.repositoryForm.save')"
       />
     </div>
   </form>

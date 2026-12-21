@@ -1,6 +1,23 @@
+import { FALLBACK_LOCALE, LOCALE_COOKIE } from './shared/utils/locale'
+
+/** Spanish paths of the first version, still redirected so old bookmarks keep working. */
+const OLD_PATHS: Record<string, string> = {
+  '/personas': '/people',
+  '/arbol/pedigri': '/tree/pedigree',
+  '/arbol/abanico': '/tree/fan',
+  '/arbol': '/tree',
+  '/cronologia': '/timeline',
+  '/lugares': '/places',
+  '/fuentes': '/sources',
+  '/archivos': '/media',
+  '/tareas': '/tasks',
+  '/ajustes': '/settings',
+  '/sin-acceso': '/no-access'
+}
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
-  modules: ['@nuxt/eslint', '@nuxt/ui', '@clerk/nuxt'],
+  modules: ['@nuxt/eslint', '@nuxt/ui', '@clerk/nuxt', '@nuxtjs/i18n'],
 
   // Private single-user app: render on the client only. The Nitro API still runs on the server.
   ssr: false,
@@ -9,7 +26,6 @@ export default defineNuxtConfig({
 
   app: {
     head: {
-      htmlAttrs: { lang: 'es' },
       title: 'Raíces',
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
@@ -48,7 +64,11 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
-    '/api/**': { cache: false, headers: { 'cache-control': 'private, no-store' } }
+    '/api/**': { cache: false, headers: { 'cache-control': 'private, no-store' } },
+    ...Object.fromEntries(Object.entries(OLD_PATHS).flatMap(([from, to]) => [
+      [from, { redirect: { to, statusCode: 301 } }],
+      [`${from}/**`, { redirect: { to: `${to}/**`, statusCode: 301 } }]
+    ]))
   },
 
   compatibilityDate: '2026-12-01',
@@ -76,6 +96,23 @@ export default defineNuxtConfig({
         commaDangle: 'never',
         braceStyle: '1tbs'
       }
+    }
+  },
+
+  i18n: {
+    // One set of paths for every language: the language is a per-browser choice, kept in a cookie
+    // the server also reads (server/utils/locale.ts).
+    strategy: 'no_prefix',
+    defaultLocale: FALLBACK_LOCALE,
+    locales: [
+      { code: 'es', language: 'es', name: 'Español', file: 'es/index.ts' },
+      { code: 'en', language: 'en', name: 'English', file: 'en/index.ts' }
+    ],
+    detectBrowserLanguage: {
+      useCookie: true,
+      cookieKey: LOCALE_COOKIE,
+      redirectOn: 'root',
+      fallbackLocale: FALLBACK_LOCALE
     }
   },
 

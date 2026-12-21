@@ -2,12 +2,13 @@
 import { formatFuzzyDate, parseFuzzyDate, type FuzzyDate } from '#shared/utils/dates'
 
 /**
- * Free-text date field that understands "hacia 1750", "antes de 1730", "entre 1715 y 1720",
- * "12/03/1890"… and shows how it will be saved.
+ * Free-text date field that understands "hacia 1750", "about 1750", "antes de 1730", "between 1715
+ * and 1720", "12/03/1890"… in either language, and shows how it will be saved.
  */
 const model = defineModel<FuzzyDate | null>({ default: null })
 const props = defineProps<{ placeholder?: string }>()
 const emit = defineEmits<{ 'update:valid': [boolean] }>()
+const { t } = useI18n()
 
 const text = ref(formatFuzzyDate(model.value, 'long'))
 watch(model, (value) => {
@@ -27,7 +28,7 @@ watch(text, () => {
   <div class="space-y-1">
     <UInput
       v-model="text"
-      :placeholder="props.placeholder ?? 'Ej.: 12/03/1890, hacia 1750, antes de 1730'"
+      :placeholder="props.placeholder ?? t('dates.placeholder')"
       :color="invalid ? 'error' : undefined"
       :highlight="invalid"
       icon="i-lucide-calendar"
@@ -38,13 +39,13 @@ watch(text, () => {
       :class="invalid ? 'text-error' : 'text-dimmed'"
     >
       <template v-if="invalid">
-        No entiendo esa fecha. Prueba «1890», «marzo de 1890», «h. 1750» o «entre 1715 y 1720».
+        {{ t('dates.notUnderstood') }}
       </template>
       <template v-else-if="parsed">
-        Se guardará como: {{ formatFuzzyDate(parsed, 'long') }}
+        {{ t('dates.willSaveAs', { date: formatFuzzyDate(parsed, 'long') }) }}
       </template>
       <template v-else>
-        Admite fechas aproximadas: hacia, antes de, después de, entre… y…
+        {{ t('dates.hint') }}
       </template>
     </p>
   </div>

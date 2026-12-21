@@ -4,15 +4,16 @@ import { displayName, matchesQuery } from '#shared/utils/names'
 
 /**
  * Searchable person selector (accent-insensitive). With `allowCreate`, typing a name that does not
- * exist offers "Crear …" and emits `create` with the typed text.
+ * exist offers "Crear …" / "Create …" and emits `create` with the typed text.
  */
 const model = defineModel<string | null | undefined>()
 const props = withDefaults(defineProps<{
   placeholder?: string
   exclude?: string[]
   allowCreate?: boolean
-}>(), { placeholder: 'Busca una persona…', exclude: () => [], allowCreate: false })
+}>(), { placeholder: undefined, exclude: () => [], allowCreate: false })
 const emit = defineEmits<{ create: [text: string] }>()
+const { t } = useI18n()
 
 const { persons } = usePersons()
 const searchTerm = ref('')
@@ -39,8 +40,8 @@ const items = computed(() => {
     value-key="value"
     ignore-filter
     :create-item="props.allowCreate ? 'always' : false"
-    :placeholder="props.placeholder"
-    :search-input="{ placeholder: 'Nombre o apellidos…', icon: 'i-lucide-search' }"
+    :placeholder="props.placeholder ?? t('people.picker.placeholder')"
+    :search-input="{ placeholder: t('people.picker.searchPlaceholder'), icon: 'i-lucide-search' }"
     class="w-full"
     @create="(text: string) => emit('create', text)"
   >
@@ -51,10 +52,10 @@ const items = computed(() => {
       />
     </template>
     <template #create-item-label="{ item }">
-      Crear «{{ item }}»
+      {{ t('people.picker.create', { name: item }) }}
     </template>
     <template #empty>
-      No hay coincidencias
+      {{ t('people.picker.empty') }}
     </template>
   </USelectMenu>
 </template>

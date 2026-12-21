@@ -1,6 +1,8 @@
-import { createError } from 'h3'
-import type { PlaceSuggestion } from '../../shared/types/api'
+import type { PlaceSuggestion, PlaceSuggestionKind } from '../../shared/types/api'
+import { enumLabel } from '../../shared/utils/labels'
+import type { Locale } from '../../shared/utils/locale'
 import { isSamePlace } from '../../shared/utils/places'
+import { appError } from '../utils/errors'
 
 /**
  * Place search for the place selector:
@@ -62,13 +64,13 @@ const LANDMARK_KINDS = [
   'Caserío', 'Cortijo', 'Masía', 'Venta', 'Barrio'
 ]
 
-const PHOTON_KINDS: Record<string, string> = {
-  city: 'Localidad',
-  locality: 'Localidad',
-  district: 'Barrio o pedanía',
-  county: 'Comarca o partido',
-  state: 'Región',
-  country: 'País'
+const PHOTON_KINDS: Record<string, PlaceSuggestionKind> = {
+  city: 'locality',
+  locality: 'locality',
+  district: 'district',
+  county: 'county',
+  state: 'region',
+  country: 'country'
 }
 
 function coordinate(value: number | null | undefined): number | null {
@@ -80,7 +82,8 @@ function landmarkName(address: string): string {
   return address.replace(/\s*\([^)]*\)\s*$/, '').split(', ')[0]!.trim()
 }
 
-export function fromCartoCiudad(c: CartoCiudadCandidate): PlaceSuggestion | null {
+export function fromCartoCiudad(c: CartoCiudadCandidate, locale: Locale): PlaceSuggestion | null {
+  const kind = (k: PlaceSuggestionKind) => enumLabel('placeKind', k, locale)
   const base = {
     ref: `cartociudad:${c.type}:${c.id}`,
     source: 'cartociudad' as const,
@@ -94,26 +97,26 @@ export function fromCartoCiudad(c: CartoCiudadCandidate): PlaceSuggestion | null
   switch (c.type) {
     case 'poblacion': {
       const name = c.poblacion || c.address?.split(', ')[0]
-      return name ? { ...base, kind: 'Población', name } : null
+      return name ? { ...base, kind: kind('village'), name } : null
     }
     case 'Municipio':
-      return c.muni ? { ...base, kind: 'Municipio', name: c.muni } : null
+      return c.muni ? { ...base, kind: kind('municipality'), name: c.muni } : null
     case 'provincia':
-      return c.province ? { ...base, kind: 'Provincia', name: c.province, municipality: null } : null
+      return c.province ? { ...base, kind: kind('province'), name: c.province, municipality: null } : null
     case 'toponimo': {
       // Only the national topographic base (BTN): churches, cemeteries, hamlets, bridges…
       // The rest (SEIG_…) are services such as schools or associations.
       if (!c.id.startsWith('BTN_') || !c.address) return null
       const name = landmarkName(c.address)
-      const kind = LANDMARK_KINDS.find(k => name.startsWith(`${k} `))
-      return kind ? { ...base, kind, name, detail: c.address !== name ? c.address : null } : null
+      const landmark = LANDMARK_KINDS.find(k => name.startsWith(`${k} `))
+      return landmark ? { ...base, kind: landmark, name, detail: c.address !== name ? c.address : null } : null
     }
     default:
       return null
   }
 }
 
-export function fromPhoton(f: PhotonFeature): PlaceSuggestion | null {
+export function fromPhoton(f: PhotonFeature, locale: Locale): PlaceSuggestion | null {
   const p = f.properties
   const [longitude, latitude] = f.geometry.coordinates
   if (!p.name || !p.osm_type || !p.osm_id) return null
@@ -122,7 +125,7 @@ export function fromPhoton(f: PhotonFeature): PlaceSuggestion | null {
   return {
     ref: `photon:${p.osm_type}${p.osm_id}`,
     source: 'photon',
-    kind: PHOTON_KINDS[p.type ?? ''] ?? 'Lugar',
+    kind: enumLabel('placeKind', PHOTON_KINDS[p.type ?? ''] ?? 'place', locale),
     name: p.name,
     municipality,
     province: province !== p.name ? province : null,
@@ -145,20 +148,20 @@ function dedupe(list: PlaceSuggestion[]): PlaceSuggestion[] {
  * Suggestions for a typed place name: Spanish places from CartoCiudad first, then places abroad
  * from Photon (Spanish ones from Photon only when CartoCiudad found nothing or is down).
  */
-export async function searchPlaces(q: string, fetcher: Fetcher): Promise<PlaceSuggestion[]> {
+export async function searchPlaces(q: string, fetcher: Fetcher, locale: Locale): Promise<PlaceSuggestion[]> {
   const [carto, photon] = await Promise.allSettled([
     fetcher<CartoCiudadCandidate[]>(`${CARTOCIUDAD}/candidates`, { q, limit: 15, no_process: CARTOCIUDAD_SKIP }),
     fetcher<PhotonResponse>(PHOTON, { q, limit: 8, layer: PHOTON_LAYERS })
   ])
   if (carto.status === 'rejected' && photon.status === 'rejected') {
-    throw createError({ statusCode: 502, statusMessage: 'No se pudo consultar el buscador de lugares.' })
+    throw appError(502, 'geocoderUnavailable')
   }
   const spanish = carto.status === 'fulfilled' && Array.isArray(carto.value)
-    ? dedupe(carto.value.map(fromCartoCiudad).filter(s => s !== null)).slice(0, 7)
+    ? dedupe(carto.value.map(c => fromCartoCiudad(c, locale)).filter(s => s !== null)).slice(0, 7)
     : []
   const abroad = photon.status === 'fulfilled'
     ? (photon.value.features ?? [])
-        .map(fromPhoton)
+        .map(f => fromPhoton(f, locale))
         .filter(s => s !== null)
         .filter(s => !spanish.length || !/^(España|Spain|ES)$/i.test(s.country))
     : []

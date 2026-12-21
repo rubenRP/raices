@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { SOURCE_KINDS, SOURCE_KIND_LABELS, type SourceKind } from '#shared/constants/domain'
+import { SOURCE_KINDS, type SourceKind } from '#shared/constants/domain'
 import type { Repository, Source } from '#shared/types/api'
+import { enumItems } from '#shared/utils/labels'
 
 /** Create or edit a source (a parish book, a civil registry entry, a census…). */
 const props = defineProps<{ source?: Source | null, initialTitle?: string }>()
@@ -8,6 +9,7 @@ const emit = defineEmits<{ saved: [Source], cancel: [] }>()
 
 const api = useApi()
 const notify = useNotify()
+const { t } = useI18n()
 const { repositories, refresh: refreshRepositories } = useRepositories()
 
 const state = reactive({
@@ -22,7 +24,7 @@ const state = reactive({
 })
 const saving = ref(false)
 
-const kindItems = SOURCE_KINDS.map(k => ({ value: k, label: SOURCE_KIND_LABELS[k] }))
+const kindItems = enumItems('sourceKind', SOURCE_KINDS)
 const repositoryItems = computed(() => repositories.value.map(r => ({ value: r.id, label: r.name })))
 
 async function createRepository(name: string) {
@@ -59,18 +61,18 @@ async function save() {
     @submit.prevent="save"
   >
     <UFormField
-      label="Título"
+      :label="t('common.title')"
       required
     >
       <UInput
         v-model="state.title"
-        placeholder="Libro 2 de bautismos de San Andrés de las Puentes"
+        :placeholder="t('sources.sourceForm.titlePlaceholder')"
         class="w-full"
         autofocus
       />
     </UFormField>
     <div class="grid sm:grid-cols-2 gap-4">
-      <UFormField label="Tipo">
+      <UFormField :label="t('common.type')">
         <USelect
           v-model="state.kind"
           :items="kindItems"
@@ -78,8 +80,8 @@ async function save() {
         />
       </UFormField>
       <UFormField
-        label="Archivo"
-        help="Dónde se guarda el original."
+        :label="t('sources.fields.repository')"
+        :help="t('sources.sourceForm.repositoryHelp')"
       >
         <USelectMenu
           v-model="state.repositoryId"
@@ -87,47 +89,47 @@ async function save() {
           value-key="value"
           create-item
           clear
-          placeholder="Archivo Diocesano de Astorga…"
+          :placeholder="t('sources.sourceForm.repositoryPlaceholder')"
           class="w-full"
           @create="createRepository"
         >
           <template #create-item-label="{ item }">
-            Crear archivo «{{ item }}»
+            {{ t('sources.sourceForm.createRepository', { name: item }) }}
           </template>
         </USelectMenu>
       </UFormField>
       <UFormField
-        label="Signatura"
-        help="Referencia en el archivo."
+        :label="t('sources.fields.callNumber')"
+        :help="t('sources.sourceForm.callNumberHelp')"
       >
         <UInput
           v-model="state.callNumber"
           class="w-full"
         />
       </UFormField>
-      <UFormField label="Años que cubre">
+      <UFormField :label="t('sources.fields.coverage')">
         <UInput
           v-model="state.coverage"
-          placeholder="1730–1851"
+          :placeholder="t('sources.sourceForm.coveragePlaceholder')"
           class="w-full"
         />
       </UFormField>
-      <UFormField label="Autor o institución">
+      <UFormField :label="t('sources.fields.author')">
         <UInput
           v-model="state.author"
           class="w-full"
         />
       </UFormField>
-      <UFormField label="Enlace">
+      <UFormField :label="t('sources.fields.link')">
         <UInput
           v-model="state.url"
           type="url"
-          placeholder="https://pares.mcu.es/…"
+          :placeholder="t('sources.sourceForm.urlPlaceholder')"
           class="w-full"
         />
       </UFormField>
     </div>
-    <UFormField label="Notas">
+    <UFormField :label="t('common.notes')">
       <UTextarea
         v-model="state.notes"
         :rows="2"
@@ -139,14 +141,14 @@ async function save() {
       <UButton
         color="neutral"
         variant="ghost"
-        label="Cancelar"
+        :label="t('common.cancel')"
         @click="emit('cancel')"
       />
       <UButton
         type="submit"
         :loading="saving"
         :disabled="!state.title.trim()"
-        label="Guardar fuente"
+        :label="t('sources.sourceForm.save')"
       />
     </div>
   </form>

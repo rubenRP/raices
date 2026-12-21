@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { COMPLETENESS_CHECK_LABELS, type CompletenessCheck } from '#shared/constants/domain'
+import type { CompletenessCheck } from '#shared/constants/domain'
 import type { Completeness, PersonSummary } from '#shared/types/api'
 import { completenessPercent } from '#shared/utils/completeness'
+import { enumLabel } from '#shared/utils/labels'
 import { displayName } from '#shared/utils/names'
 
 /**
@@ -11,6 +12,7 @@ import { displayName } from '#shared/utils/names'
  */
 const PAGE = 4
 
+const { t } = useI18n()
 const api = useApi()
 const toast = useToast()
 const notify = useNotify()
@@ -27,11 +29,13 @@ const shown = computed(() => data.value?.persons.slice(0, visible.value) ?? [])
 const hidden = computed(() => Math.max(0, (data.value?.persons.length ?? 0) - visible.value))
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
-const label = (check: CompletenessCheck) => COMPLETENESS_CHECK_LABELS[check]
+const label = (check: CompletenessCheck) => enumLabel('completenessCheck', check)
+/** Params of the "{item} de {name}" messages: the gap in lower case and the person's name. */
+const gap = (person: PersonSummary, check: CompletenessCheck) => ({ item: label(check).toLowerCase(), name: displayName(person) })
 const keyOf = (person: PersonSummary, check: CompletenessCheck) => `${person.id}:${check}`
 
 function detail(entry: Completeness['persons'][number]): string {
-  const share = `${completenessPercent(entry.done, entry.total)} %`
+  const share = t('completeness.percent', { n: completenessPercent(entry.done, entry.total) })
   return entry.relation ? `${capitalize(entry.relation)} · ${share}` : share
 }
 
@@ -51,7 +55,7 @@ async function restore(person: PersonSummary, check: CompletenessCheck) {
   try {
     await withBusy(keyOf(person, check), () => api(`/api/completeness/skips/${person.id}/${check}`, { method: 'DELETE' }))
   } catch (error) {
-    notify.error(error, 'No se ha podido recuperar')
+    notify.error(error, t('completeness.restoreFailed'))
   }
 }
 
@@ -59,19 +63,19 @@ async function skip(person: PersonSummary, check: CompletenessCheck) {
   try {
     await withBusy(keyOf(person, check), () => api('/api/completeness/skips', { method: 'POST', body: { personId: person.id, check } }))
     toast.add({
-      title: `Omitido: ${label(check).toLowerCase()} de ${displayName(person)}`,
+      title: t('completeness.skipped', gap(person, check)),
       icon: 'i-lucide-eye-off',
-      actions: [{ label: 'Deshacer', color: 'neutral', variant: 'outline', onClick: () => restore(person, check) }]
+      actions: [{ label: t('completeness.undo'), color: 'neutral', variant: 'outline', onClick: () => restore(person, check) }]
     })
   } catch (error) {
-    notify.error(error, 'No se ha podido omitir')
+    notify.error(error, t('completeness.skipFailed'))
   }
 }
 </script>
 
 <template>
   <PersonSection
-    title="Por completar"
+    :title="t('completeness.title')"
     :count="left"
   >
     <template
@@ -83,7 +87,7 @@ async function skip(person: PersonSummary, check: CompletenessCheck) {
         color="primary"
         variant="link"
         :icon="showSkipped ? 'i-lucide-eye' : 'i-lucide-eye-off'"
-        :label="showSkipped ? 'Ocultar omitidos' : `Omitidos · ${data.skipped.length}`"
+        :label="showSkipped ? t('completeness.hideSkipped') : t('completeness.showSkipped', { n: data.skipped.length })"
         @click="showSkipped = !showSkipped"
       />
     </template>
@@ -97,7 +101,7 @@ async function skip(person: PersonSummary, check: CompletenessCheck) {
       v-else-if="!data?.total"
       class="text-muted"
     >
-      Cuando añadas personas, aquí verás qué datos les faltan.
+      {{ t('completeness.empty') }}
     </p>
 
     <div
@@ -107,13 +111,13 @@ async function skip(person: PersonSummary, check: CompletenessCheck) {
       <!-- Overall -->
       <div class="flex flex-wrap items-end gap-x-6 gap-y-2">
         <p class="font-display text-5xl font-medium leading-none tabular-nums text-highlighted">
-          {{ percent }}<span class="text-2xl text-muted"> %</span>
+          {{ percent }}<span class="text-2xl text-muted">{{ t('completeness.percentSign') }}</span>
         </p>
         <div class="min-w-48 flex-1 pb-1">
           <div class="flex flex-wrap items-baseline justify-between gap-x-3">
-            <span class="label-caps">Completitud del árbol</span>
+            <span class="label-caps">{{ t('completeness.overall') }}</span>
             <span class="font-mono text-xs text-muted">
-              {{ data.done }} de {{ data.total }} datos<template v-if="data.skipped.length"> · {{ data.skipped.length }} {{ data.skipped.length === 1 ? 'omitido' : 'omitidos' }}</template>
+              {{ t('completeness.progress', { done: data.done, total: data.total }) }}<template v-if="data.skipped.length"> · {{ t('completeness.skippedCount', data.skipped.length) }}</template>
             </span>
           </div>
           <div class="mt-1.5 h-1 bg-accented">
@@ -148,9 +152,9 @@ async function skip(person: PersonSummary, check: CompletenessCheck) {
               :class="{ 'opacity-50': busy.has(keyOf(entry.person, check)) }"
             >
               <NuxtLink
-                :to="`/personas/${entry.person.id}?completar=${check}`"
+                :to="`/people/${entry.person.id}?complete=${check}`"
                 class="inline-flex items-center gap-1 py-1 pl-2 pr-2.5 text-sm text-default hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
-                :aria-label="`Añadir ${label(check).toLowerCase()} de ${displayName(entry.person)}`"
+                :aria-label="t('completeness.addItem', gap(entry.person, check))"
               >
                 <UIcon
                   name="i-lucide-plus"
@@ -158,11 +162,11 @@ async function skip(person: PersonSummary, check: CompletenessCheck) {
                 />
                 {{ label(check) }}
               </NuxtLink>
-              <UTooltip text="Omitir: no lo sé o no lo voy a investigar">
+              <UTooltip :text="t('completeness.skipHint')">
                 <button
                   type="button"
                   class="inline-flex items-center border-l border-default px-1.5 text-dimmed hover:text-primary focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-wait"
-                  :aria-label="`Omitir ${label(check).toLowerCase()} de ${displayName(entry.person)}`"
+                  :aria-label="t('completeness.skipItem', gap(entry.person, check))"
                   :disabled="busy.has(keyOf(entry.person, check))"
                   @click="skip(entry.person, check)"
                 >
@@ -180,7 +184,7 @@ async function skip(person: PersonSummary, check: CompletenessCheck) {
         v-else
         class="border-t border-default pt-4 text-muted"
       >
-        No queda nada por completar.
+        {{ t('completeness.allDone') }}
       </p>
 
       <UButton
@@ -189,7 +193,7 @@ async function skip(person: PersonSummary, check: CompletenessCheck) {
         variant="link"
         size="sm"
         icon="i-lucide-chevron-down"
-        :label="`Mostrar más · ${hidden} ${hidden === 1 ? 'persona' : 'personas'}`"
+        :label="t('completeness.showMore', hidden)"
         class="-mt-2 px-0"
         @click="visible += PAGE * 2"
       />
@@ -200,7 +204,7 @@ async function skip(person: PersonSummary, check: CompletenessCheck) {
         class="border-t border-default pt-4"
       >
         <p class="label-caps">
-          Omitidos
+          {{ t('completeness.skippedHeading') }}
         </p>
         <ul class="mt-2 flex flex-wrap gap-2">
           <li
@@ -212,11 +216,11 @@ async function skip(person: PersonSummary, check: CompletenessCheck) {
             <span class="py-1 pl-2 pr-2.5 text-sm">
               {{ label(s.check) }} · <span class="font-display text-default">{{ displayName(s.person) }}</span>
             </span>
-            <UTooltip text="Volver a sugerirlo">
+            <UTooltip :text="t('completeness.restoreHint')">
               <button
                 type="button"
                 class="inline-flex items-center border-l border-dashed border-accented px-1.5 hover:text-primary focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-wait"
-                :aria-label="`Recuperar ${label(s.check).toLowerCase()} de ${displayName(s.person)}`"
+                :aria-label="t('completeness.restoreItem', gap(s.person, s.check))"
                 :disabled="busy.has(keyOf(s.person, s.check))"
                 @click="restore(s.person, s.check)"
               >

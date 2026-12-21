@@ -1,9 +1,12 @@
+import { getDisplayLocale, type Locale } from './locale'
+
 /**
  * Fuzzy (genealogical) dates.
  *
  * Old records rarely give exact dates: "hacia 1750", "antes de 1730", "entre 1715 y 1720".
- * A FuzzyDate keeps the precision the record actually gives (year, month or day) plus a qualifier,
- * and can be parsed from and formatted to Spanish text.
+ * A FuzzyDate keeps the precision the record actually gives (year, month or day) plus a qualifier.
+ * Text in Spanish or English is understood whatever the interface language; formatting follows the
+ * interface language (or an explicit locale, on the server).
  */
 
 export const DATE_QUALIFIERS = ['exact', 'about', 'estimated', 'calculated', 'before', 'after', 'between'] as const
@@ -22,12 +25,40 @@ export interface FuzzyDate {
   end?: DatePart
 }
 
-export const MONTHS_LONG = [
-  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
-  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'
-] as const
+type Qualifier = Exclude<DateQualifier, 'exact' | 'between'>
 
-export const MONTHS_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'] as const
+/** How dates read in each interface language. */
+const DATE_TEXT: Record<Locale, {
+  monthsLong: readonly string[]
+  monthsShort: readonly string[]
+  shortPrefix: Record<Qualifier, string>
+  longPrefix: Record<Qualifier, string>
+  between: (start: string, end: string) => string
+  longPart: (month: string, year: number, day?: number) => string
+}> = {
+  es: {
+    monthsLong: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
+    monthsShort: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
+    shortPrefix: { about: 'h.', estimated: 'est.', calculated: 'calc.', before: 'ant.', after: 'desp.' },
+    longPrefix: { about: 'hacia', estimated: 'estimado', calculated: 'calculado', before: 'antes de', after: 'después de' },
+    between: (start, end) => `entre ${start} y ${end}`,
+    longPart: (month, year, day) => (day === undefined ? `${month} de ${year}` : `${day} de ${month} de ${year}`)
+  },
+  en: {
+    monthsLong: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+    monthsShort: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    shortPrefix: { about: 'abt.', estimated: 'est.', calculated: 'calc.', before: 'bef.', after: 'aft.' },
+    longPrefix: { about: 'about', estimated: 'estimated', calculated: 'calculated', before: 'before', after: 'after' },
+    between: (start, end) => `between ${start} and ${end}`,
+    longPart: (month, year, day) => (day === undefined ? `${month} ${year}` : `${day} ${month} ${year}`)
+  }
+}
+
+/** Month names of every language, lowercase without accents, for parsing. */
+const MONTH_WORDS = Object.values(DATE_TEXT).map(({ monthsLong, monthsShort }) => ({
+  long: monthsLong.map(m => m.toLowerCase()),
+  short: monthsShort.map(m => m.toLowerCase())
+}))
 
 const MONTH_ALIASES: Record<string, number> = {
   setiembre: 9,
@@ -35,12 +66,15 @@ const MONTH_ALIASES: Record<string, number> = {
   set: 9
 }
 
-const QUALIFIER_PREFIXES: Array<{ qualifier: Exclude<DateQualifier, 'exact' | 'between'>, words: string[] }> = [
-  { qualifier: 'about', words: ['alrededor de', 'aproximadamente', 'aprox', 'hacia', 'sobre', 'circa', 'ca', 'c', 'h', '~', 'abt', 'about'] },
-  { qualifier: 'estimated', words: ['estimado', 'estimada', 'estimadamente', 'est'] },
-  { qualifier: 'calculated', words: ['calculado', 'calculada', 'calc', 'cal'] },
-  { qualifier: 'before', words: ['antes de', 'antes del', 'antes', 'ant', 'a de', 'bef', 'before', '<'] },
-  { qualifier: 'after', words: ['despues de', 'despues del', 'despues', 'desp', 'tras', 'd de', 'aft', 'after', '>'] }
+const QUALIFIER_PREFIXES: Array<{ qualifier: Qualifier, words: string[] }> = [
+  {
+    qualifier: 'about',
+    words: ['alrededor de', 'aproximadamente', 'approximately', 'aprox', 'approx', 'hacia', 'sobre', 'around', 'about', 'circa', 'abt', 'ca', 'c', 'h', '~']
+  },
+  { qualifier: 'estimated', words: ['estimadamente', 'estimado', 'estimada', 'estimated', 'est'] },
+  { qualifier: 'calculated', words: ['calculado', 'calculada', 'calculated', 'calc', 'cal'] },
+  { qualifier: 'before', words: ['antes de', 'antes del', 'antes', 'ant', 'a de', 'before', 'bef', '<'] },
+  { qualifier: 'after', words: ['despues de', 'despues del', 'despues', 'desp', 'tras', 'd de', 'after', 'aft', '>'] }
 ]
 
 export function isLeapYear(year: number): boolean {
@@ -72,16 +106,26 @@ function normalize(input: string): string {
 function monthFromWord(word: string): number | undefined {
   const clean = word.replace(/\.$/, '')
   if (MONTH_ALIASES[clean]) return MONTH_ALIASES[clean]
-  const long = MONTHS_LONG.findIndex(m => m === clean)
-  if (long >= 0) return long + 1
-  if (clean.length >= 3) {
-    const short = MONTHS_SHORT.findIndex(m => clean.startsWith(m) && MONTHS_LONG[MONTHS_SHORT.indexOf(m)]!.startsWith(clean))
-    if (short >= 0) return short + 1
+  for (const { long, short } of MONTH_WORDS) {
+    const exact = long.indexOf(clean)
+    if (exact >= 0) return exact + 1
+    if (clean.length >= 3) {
+      const abbreviated = short.findIndex((m, i) => clean.startsWith(m) && long[i]!.startsWith(clean))
+      if (abbreviated >= 0) return abbreviated + 1
+    }
   }
   return undefined
 }
 
-/** Parses a single point in time: "1890", "3/1890", "12/03/1890", "1890-03-12", "12 de marzo de 1890", "mar 1890". */
+/** "12" or "12th" → "12". */
+function dayWord(word: string): string | undefined {
+  return word.match(/^(\d{1,2})(?:st|nd|rd|th|º|o)?$/)?.[1]
+}
+
+/**
+ * Parses a single point in time: "1890", "3/1890", "12/03/1890" (day first), "1890-03-12",
+ * "12 de marzo de 1890", "mar 1890", "12 March 1890", "March 12, 1890".
+ */
 export function parseDatePart(input: string): DatePart | null {
   const text = normalize(input).replace(/,/g, ' ').replace(/\s+/g, ' ').trim()
   if (!text) return null
@@ -100,16 +144,21 @@ export function parseDatePart(input: string): DatePart | null {
   match = text.match(/^(\d{1,2})[/.-](\d{3,4})$/)
   if (match) return checked({ year: Number(match[2]), month: Number(match[1]) })
 
-  // Words: "[12 [de]] marzo [de|del] 1890"
-  const words = text.split(' ').filter(w => w !== 'de' && w !== 'del')
-  if (words.length === 2 || words.length === 3) {
-    const yearWord = words[words.length - 1]!
-    const monthWord = words[words.length - 2]!
-    const dayWord = words.length === 3 ? words[0]! : undefined
-    const month = monthFromWord(monthWord)
-    if (month && /^\d{1,4}$/.test(yearWord) && (dayWord === undefined || /^\d{1,2}$/.test(dayWord))) {
-      return checked({ year: Number(yearWord), month, ...(dayWord ? { day: Number(dayWord) } : {}) })
-    }
+  // Words: "[12 [de]] marzo [de|del] 1890", "[12[th] [of]] March 1890", "March 12 1890" (comma removed)
+  const words = text.split(' ').filter(w => w !== 'de' && w !== 'del' && w !== 'of')
+  const yearWord = words[words.length - 1]
+  if (!yearWord || !/^\d{1,4}$/.test(yearWord)) return null
+  if (words.length === 2) {
+    const month = monthFromWord(words[0]!)
+    return month ? checked({ year: Number(yearWord), month }) : null
+  }
+  if (words.length === 3) {
+    const dayFirst = dayWord(words[0]!)
+    const dayFirstMonth = monthFromWord(words[1]!)
+    if (dayFirst && dayFirstMonth) return checked({ year: Number(yearWord), month: dayFirstMonth, day: Number(dayFirst) })
+    const monthFirst = monthFromWord(words[0]!)
+    const daySecond = dayWord(words[1]!)
+    if (monthFirst && daySecond) return checked({ year: Number(yearWord), month: monthFirst, day: Number(daySecond) })
   }
   return null
 }
@@ -123,17 +172,20 @@ function compareParts(a: DatePart, b: DatePart): number {
 }
 
 /**
- * Parses Spanish genealogical date text. Returns null when the text is empty or not understood.
+ * Parses genealogical date text in Spanish or English. Returns null when the text is empty or not
+ * understood.
  *
  * Examples: "1890", "12/03/1890", "12 de marzo de 1890", "hacia 1750", "h. 1750", "antes de 1730",
- * "después de 1800", "est. 1700", "entre 1715 y 1720", "1715-1720".
+ * "después de 1800", "est. 1700", "entre 1715 y 1720", "1715-1720", "about 1750", "bef. 1730",
+ * "between 1715 and 1720", "March 12, 1890".
  */
 export function parseFuzzyDate(input: string | null | undefined): FuzzyDate | null {
   if (!input) return null
   let text = normalize(input)
   if (!text) return null
 
-  const between = text.match(/^(?:entre|de|desde)\s+(.+?)\s+(?:y|a|hasta|-)\s+(.+)$/) ?? text.match(/^(\d{3,4})\s*-\s*(\d{3,4})$/)
+  const between = text.match(/^(?:entre|de|desde|between|bet\.?|from)\s+(.+?)\s+(?:y|a|hasta|and|to|-)\s+(.+)$/)
+    ?? text.match(/^(\d{3,4})\s*-\s*(\d{3,4})$/)
   if (between) {
     const start = parseDatePart(between[1]!)
     const end = parseDatePart(between[2]!)
@@ -154,47 +206,33 @@ export function parseFuzzyDate(input: string | null | undefined): FuzzyDate | nu
     }
   }
 
-  text = text.replace(/^el\s+/, '')
+  text = text.replace(/^(?:el|on|the)\s+/, '')
   const start = parseDatePart(text)
   return start ? { qualifier: 'exact', start } : null
 }
 
-export function formatDatePart(part: DatePart, style: 'short' | 'long' = 'short'): string {
-  const months = style === 'long' ? MONTHS_LONG : MONTHS_SHORT
+/** "12 mar 1890" / "12 de marzo de 1890" in Spanish, "12 Mar 1890" / "12 March 1890" in English. */
+export function formatDatePart(part: DatePart, style: 'short' | 'long' = 'short', locale: Locale = getDisplayLocale()): string {
+  const text = DATE_TEXT[locale]
   if (part.month === undefined) return String(part.year)
-  const month = months[part.month - 1]
-  if (style === 'long') {
-    return part.day === undefined ? `${month} de ${part.year}` : `${part.day} de ${month} de ${part.year}`
-  }
+  if (style === 'long') return text.longPart(text.monthsLong[part.month - 1]!, part.year, part.day)
+  const month = text.monthsShort[part.month - 1]
   return part.day === undefined ? `${month} ${part.year}` : `${part.day} ${month} ${part.year}`
 }
 
-const SHORT_PREFIX: Record<Exclude<DateQualifier, 'exact' | 'between'>, string> = {
-  about: 'h.',
-  estimated: 'est.',
-  calculated: 'calc.',
-  before: 'ant.',
-  after: 'desp.'
-}
-
-const LONG_PREFIX: Record<Exclude<DateQualifier, 'exact' | 'between'>, string> = {
-  about: 'hacia',
-  estimated: 'estimado',
-  calculated: 'calculado',
-  before: 'antes de',
-  after: 'después de'
-}
-
-export function formatFuzzyDate(date: FuzzyDate | null | undefined, style: 'short' | 'long' = 'short'): string {
+export function formatFuzzyDate(date: FuzzyDate | null | undefined, style: 'short' | 'long' = 'short', locale: Locale = getDisplayLocale()): string {
   if (!date) return ''
-  const start = formatDatePart(date.start, style)
+  const text = DATE_TEXT[locale]
+  const start = formatDatePart(date.start, style, locale)
   if (date.qualifier === 'exact') return start
-  if (date.qualifier === 'between') {
-    const end = date.end ? formatDatePart(date.end, style) : '?'
-    return `entre ${start} y ${end}`
-  }
-  const prefix = style === 'long' ? LONG_PREFIX[date.qualifier] : SHORT_PREFIX[date.qualifier]
+  if (date.qualifier === 'between') return text.between(start, date.end ? formatDatePart(date.end, style, locale) : '?')
+  const prefix = style === 'long' ? text.longPrefix[date.qualifier] : text.shortPrefix[date.qualifier]
   return `${prefix} ${start}`
+}
+
+/** Short qualifier written before a bare year ("h. 1750", "abt. 1750"), as in life spans. */
+export function qualifierAbbreviation(qualifier: Qualifier, locale: Locale = getDisplayLocale()): string {
+  return DATE_TEXT[locale].shortPrefix[qualifier]
 }
 
 /** YYYYMMDD with unknown month/day as 00, so partial dates sort before exact dates in the same year. */
@@ -249,7 +287,7 @@ export function approximateAge(from: FuzzyDate | null | undefined, to: FuzzyDate
 /** GEDCOM month abbreviations (English, as the standard requires). */
 const GEDCOM_MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'] as const
 
-const GEDCOM_PREFIX: Record<Exclude<DateQualifier, 'exact' | 'between'>, string> = {
+const GEDCOM_PREFIX: Record<Qualifier, string> = {
   about: 'ABT',
   estimated: 'EST',
   calculated: 'CAL',
@@ -298,7 +336,7 @@ function parseGedcomPart(text: string): DatePart | null {
 
 /**
  * Parses a GEDCOM date value (ABT, EST, CAL, BEF, AFT, BET…AND, FROM…TO, INT). Falls back to the
- * Spanish parser for files that write dates as free text. Returns null when the value is empty or
+ * free-text parser for files that write dates as text. Returns null when the value is empty or
  * not understood (a date phrase in parentheses, a non-Gregorian calendar we cannot convert…).
  */
 export function parseGedcomDate(input: string | null | undefined): FuzzyDate | null {

@@ -6,6 +6,7 @@ import { and, eq, isNotNull } from 'drizzle-orm'
 import { COMPLETENESS_CHECKS, type CompletenessCheck } from '../../shared/constants/domain'
 import type { Completeness } from '../../shared/types/api'
 import { assessCompleteness } from '../../shared/utils/completeness'
+import type { Locale } from '../../shared/utils/locale'
 import { citations, eventParticipants, events, families, skippedChecks } from '../db/schema'
 import type { Db } from '../utils/db'
 import { getGraph, getPersonRow } from './people'
@@ -33,7 +34,8 @@ async function citedPersonIds(db: Db): Promise<Set<string>> {
   return new Set(ids.filter((id): id is string => !!id))
 }
 
-export async function getCompleteness(db: Db, now = new Date()): Promise<Completeness> {
+/** Relation labels («abuela paterna») are written in `locale`. */
+export async function getCompleteness(db: Db, locale: Locale, now = new Date()): Promise<Completeness> {
   const [graph, settings, skipped, cited] = await Promise.all([
     getGraph(db),
     getSettings(db),
@@ -46,7 +48,8 @@ export async function getCompleteness(db: Db, now = new Date()): Promise<Complet
     // Rows for checks that no longer exist are ignored rather than failing.
     skipped: skipped.flatMap(s => (isCheck(s.check) ? [{ personId: s.personId, check: s.check }] : [])),
     homePersonId: settings.homePersonId,
-    currentYear: now.getFullYear()
+    currentYear: now.getFullYear(),
+    locale
   })
 }
 

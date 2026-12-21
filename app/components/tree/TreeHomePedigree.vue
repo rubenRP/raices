@@ -17,6 +17,7 @@ const GENERATIONS = 4
 const COVERAGE_GENERATIONS = 5
 const ROWS = 2 ** (GENERATIONS - 1)
 
+const { t } = useI18n()
 const { graph, pending } = useGraph()
 const index = computed(() => buildIndex(graph.value))
 
@@ -25,7 +26,7 @@ interface Cell extends PedigreeSlot {
   /** Grid row (1-based) and rows spanned: each slot is centred on the slots of its parents. */
   row: number
   span: number
-  /** «Abuela materna», for empty slots and the mobile list. */
+  /** «Abuela materna» / "Maternal grandmother", for empty slots and the mobile list. */
   relation: string
   /** At least one parent is known, so the line towards the parents is solid. */
   hasParents: boolean
@@ -109,7 +110,7 @@ function childName(cell: Cell): string {
       >
         <NuxtLink
           v-if="cell.person"
-          :to="`/personas/${cell.person.id}`"
+          :to="`/people/${cell.person.id}`"
           :title="displayName(cell.person)"
           class="group relative flex min-h-11 w-full min-w-0 flex-col justify-center rounded-xs bg-elevated ring-1 ring-default border-l-[3px] px-2 hover:ring-primary focus-visible:outline-2 focus-visible:outline-primary"
           :class="[stubClasses(cell), cell.generation === 1 ? 'py-2' : 'py-1']"
@@ -137,12 +138,12 @@ function childName(cell: Cell): string {
 
         <NuxtLink
           v-else-if="cell.childPersonId"
-          :to="`/personas/${cell.childPersonId}`"
-          :aria-label="`${cell.relation}: por investigar. Añadir en la ficha de ${childName(cell)}`"
+          :to="`/people/${cell.childPersonId}`"
+          :aria-label="t('tree.homePedigree.toResearchLabel', { relation: cell.relation, name: childName(cell) })"
           class="flex min-h-11 w-full min-w-0 flex-col justify-center rounded-xs border border-dashed border-accented px-2 py-1 text-muted hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
         >
           <span class="block truncate font-display text-sm italic leading-tight">{{ cell.relation }}</span>
-          <span class="mt-0.5 block truncate font-mono text-[0.7rem]">por investigar</span>
+          <span class="mt-0.5 block truncate font-mono text-[0.7rem]">{{ t('tree.homePedigree.toResearch') }}</span>
         </NuxtLink>
       </div>
     </div>
@@ -180,7 +181,7 @@ function childName(cell: Cell): string {
       <li
         v-for="c in coverage"
         :key="c.generation"
-        :aria-label="`${c.label}: ${c.found} de ${c.total}`"
+        :aria-label="t('tree.homePedigree.coverage', { label: c.label, found: c.found, total: c.total })"
       >
         <div class="flex flex-wrap items-baseline justify-between gap-x-2">
           <span class="label-caps">{{ c.label }}</span>

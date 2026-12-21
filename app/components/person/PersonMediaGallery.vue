@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { MEDIA_KIND_LABELS } from '#shared/constants/domain'
 import type { MediaItem } from '#shared/types/api'
 import { formatFuzzyDate } from '#shared/utils/dates'
 import { formatBytes, isBrowserImage } from '#shared/utils/format'
+import { enumLabel } from '#shared/utils/labels'
 import { mediaTitle } from '#shared/utils/media'
 
 /** Photos and documents of the person (or of their events), with a viewer and uploads. */
@@ -16,6 +16,7 @@ const emit = defineEmits<{ changed: [] }>()
 const api = useApi()
 const notify = useNotify()
 const confirm = useConfirm()
+const { t } = useI18n()
 
 const uploading = ref(false)
 const viewing = ref<MediaItem | null>(null)
@@ -31,7 +32,7 @@ const directLink = (m: MediaItem) => m.links.find(l => l.personId === props.pers
 async function setProfile(m: MediaItem) {
   try {
     await api(`/api/persons/${props.personId}`, { method: 'PATCH', body: { photoMediaId: m.id } })
-    notify.success('Foto de perfil actualizada')
+    notify.success(t('people.media.profileUpdated'))
     emit('changed')
   } catch (error) {
     notify.error(error)
@@ -41,7 +42,7 @@ async function setProfile(m: MediaItem) {
 async function unlink(m: MediaItem) {
   const link = directLink(m)
   if (!link) return
-  if (!await confirm({ title: '¿Quitar este archivo de la persona?', description: 'El archivo no se borra; sigue en Documentos y fotos.', confirmLabel: 'Quitar' })) return
+  if (!await confirm({ title: t('people.media.unlinkTitle'), description: t('people.media.unlinkDescription'), confirmLabel: t('common.remove') })) return
   try {
     await api(`/api/media-links/${link.id}`, { method: 'DELETE' })
     if (props.photoMediaId === m.id) {
@@ -50,7 +51,7 @@ async function unlink(m: MediaItem) {
     viewing.value = null
     emit('changed')
   } catch (error) {
-    notify.error(error, 'No se ha podido quitar')
+    notify.error(error, t('people.removeFailed'))
   }
 }
 
@@ -75,7 +76,7 @@ defineExpose({ upload: () => (uploading.value = true) })
         :key="m.id"
         type="button"
         class="group relative text-left"
-        :aria-label="`Ver ${mediaTitle(m)}`"
+        :aria-label="t('people.media.view', { title: mediaTitle(m) })"
         @click="viewing = m"
       >
         <MediaThumb
@@ -87,7 +88,7 @@ defineExpose({ upload: () => (uploading.value = true) })
           v-if="m.id === props.photoMediaId"
           name="i-lucide-circle-user-round"
           class="absolute top-1 right-1 size-4 text-inverted drop-shadow"
-          aria-label="Foto de perfil"
+          :aria-label="t('people.profilePhoto')"
         />
         <span class="mt-1 block truncate text-xs text-muted">{{ mediaTitle(m) }}</span>
       </button>
@@ -96,20 +97,20 @@ defineExpose({ upload: () => (uploading.value = true) })
       v-else
       class="text-sm text-dimmed"
     >
-      Sube fotos, partidas o certificados de esta persona.
+      {{ t('people.media.empty') }}
     </p>
 
     <MediaUploadModal
       v-model:open="uploading"
       :links="[{ personId: props.personId }]"
-      heading="Subir a esta persona"
+      :heading="t('people.media.uploadHeading')"
       @uploaded="uploaded"
     />
 
     <UModal
       v-model:open="viewerOpen"
       :title="viewing ? mediaTitle(viewing) : ''"
-      :description="viewing ? [MEDIA_KIND_LABELS[viewing.kind], formatFuzzyDate(viewing.date, 'long'), viewing.placeName, formatBytes(viewing.size)].filter(Boolean).join(' · ') : undefined"
+      :description="viewing ? [enumLabel('mediaKind', viewing.kind), formatFuzzyDate(viewing.date, 'long'), viewing.placeName, formatBytes(viewing.size)].filter(Boolean).join(' · ') : undefined"
       :ui="{ content: 'sm:max-w-4xl' }"
     >
       <template #body>
@@ -139,7 +140,7 @@ defineExpose({ upload: () => (uploading.value = true) })
                 class="size-10"
               />
               <p class="mt-2 text-sm">
-                Este tipo de archivo no se puede previsualizar.
+                {{ t('people.media.noPreview') }}
               </p>
             </div>
           </div>
@@ -174,7 +175,7 @@ defineExpose({ upload: () => (uploading.value = true) })
             icon="i-lucide-circle-user-round"
             color="neutral"
             variant="outline"
-            label="Usar como foto de perfil"
+            :label="t('people.media.useAsProfile')"
             @click="setProfile(viewing)"
           />
           <UButton
@@ -182,7 +183,7 @@ defineExpose({ upload: () => (uploading.value = true) })
             icon="i-lucide-unlink"
             color="neutral"
             variant="ghost"
-            label="Quitar de esta persona"
+            :label="t('people.media.removeFromPerson')"
             @click="unlink(viewing)"
           />
           <div class="ml-auto flex gap-2">
@@ -192,13 +193,13 @@ defineExpose({ upload: () => (uploading.value = true) })
               icon="i-lucide-external-link"
               color="neutral"
               variant="ghost"
-              label="Abrir"
+              :label="t('common.open')"
             />
             <UButton
               :to="`${viewing.url}?download=1`"
               external
               icon="i-lucide-download"
-              label="Descargar"
+              :label="t('common.download')"
             />
           </div>
         </div>

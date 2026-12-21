@@ -1,3 +1,4 @@
+import { getDisplayLocale } from '#shared/utils/locale'
 import type { ResearchTask } from '#shared/types/api'
 import type { TaskStatus } from '#shared/constants/domain'
 
@@ -26,5 +27,5 @@ export function isTaskOverdue(task: Pick<ResearchTask, 'status' | 'dueDate'>): b
 export function formatDueDate(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number)
   if (!y || !m || !d) return iso
-  return new Date(y, m - 1, d).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', '')
+  return new Date(y, m - 1, d).toLocaleDateString(getDisplayLocale(), { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', '')
 }

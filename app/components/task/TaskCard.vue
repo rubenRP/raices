@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import {
-  TASK_PRIORITY_LABELS,
   TASK_STATUSES,
-  TASK_STATUS_LABELS,
   type TaskPriority,
   type TaskStatus
 } from '#shared/constants/domain'
 import type { ResearchTask } from '#shared/types/api'
+import { enumLabel } from '#shared/utils/labels'
 
 /** Compact task card with a status menu. */
 const props = defineProps<{ task: ResearchTask }>()
 const emit = defineEmits<{ edit: [ResearchTask], delete: [ResearchTask], status: [ResearchTask, TaskStatus] }>()
 
+const { t } = useI18n()
 const { byId } = usePersons()
 const person = computed(() => (props.task.personId ? byId.value.get(props.task.personId) : undefined))
 const overdue = computed(() => isTaskOverdue(props.task))
@@ -28,7 +28,7 @@ const STATUS_ICONS: Record<TaskStatus, string> = {
 
 const statusMenu = computed(() => [
   TASK_STATUSES.map(s => ({
-    label: TASK_STATUS_LABELS[s],
+    label: enumLabel('taskStatus', s),
     icon: STATUS_ICONS[s],
     type: 'checkbox' as const,
     checked: props.task.status === s,
@@ -37,8 +37,8 @@ const statusMenu = computed(() => [
     }
   })),
   [
-    { label: 'Editar', icon: 'i-lucide-pencil', onSelect: () => emit('edit', props.task) },
-    { label: 'Eliminar', icon: 'i-lucide-trash-2', color: 'error' as const, onSelect: () => emit('delete', props.task) }
+    { label: t('common.edit'), icon: 'i-lucide-pencil', onSelect: () => emit('edit', props.task) },
+    { label: t('common.delete'), icon: 'i-lucide-trash-2', color: 'error' as const, onSelect: () => emit('delete', props.task) }
   ]
 ])
 </script>
@@ -57,7 +57,7 @@ const statusMenu = computed(() => [
           size="sm"
           class="-ml-1.5 -mt-0.5 shrink-0"
           :class="props.task.status === 'done' ? 'text-success' : props.task.status === 'in_progress' ? 'text-primary' : ''"
-          :aria-label="`Estado: ${TASK_STATUS_LABELS[props.task.status]}`"
+          :aria-label="t('tasks.card.status', { status: enumLabel('taskStatus', props.task.status) })"
         />
       </UDropdownMenu>
       <button
@@ -76,7 +76,7 @@ const statusMenu = computed(() => [
       </button>
       <UBadge
         v-if="props.task.priority !== 'normal'"
-        :label="TASK_PRIORITY_LABELS[props.task.priority]"
+        :label="enumLabel('taskPriority', props.task.priority)"
         :color="PRIORITY_COLORS[props.task.priority]"
         :variant="props.task.priority === 'high' ? 'subtle' : 'outline'"
         size="sm"
@@ -113,7 +113,7 @@ const statusMenu = computed(() => [
       </span>
       <NuxtLink
         v-if="props.task.sourceId && props.task.sourceTitle"
-        :to="`/fuentes/${props.task.sourceId}`"
+        :to="`/sources/${props.task.sourceId}`"
         class="inline-flex items-center gap-1 hover:text-primary"
       >
         <UIcon
@@ -129,7 +129,7 @@ const statusMenu = computed(() => [
         <UIcon
           :name="overdue ? 'i-lucide-alarm-clock' : 'i-lucide-calendar'"
           class="size-3.5"
-        />{{ overdue ? 'Vencida: ' : '' }}{{ formatDueDate(props.task.dueDate) }}
+        />{{ overdue ? t('tasks.card.overdueOn', { date: formatDueDate(props.task.dueDate) }) : formatDueDate(props.task.dueDate) }}
       </span>
     </div>
 

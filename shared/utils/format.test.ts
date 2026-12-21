@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatBytes, lifeSpan, vitalLine } from './format'
+import { formatBytes, joinList, lifeSpan, vitalLine } from './format'
 
 const v = (year: number, qualifier: 'exact' | 'about' | 'before' = 'exact') => ({ type: 'birth' as const, date: { qualifier, start: { year } }, placeName: null })
 
@@ -39,5 +39,22 @@ describe('isBrowserImage', () => {
     expect(isBrowserImage('image/tiff')).toBe(false)
     expect(isBrowserImage('image/svg+xml')).toBe(false)
     expect(isBrowserImage('application/pdf')).toBe(false)
+  })
+})
+
+describe('English text', () => {
+  it('writes life spans, sizes and lists in English', () => {
+    expect(lifeSpan({ birth: v(1750, 'about'), death: v(1802, 'before'), living: false }, 'en')).toBe('abt. 1750 – bef. 1802')
+    expect(lifeSpan({ birth: null, death: null, living: true }, 'en')).toBe('Living')
+    expect(formatBytes(1.5 * 1024 * 1024, 'en')).toBe('1.5 MB')
+    expect(formatBytes(1.5 * 1024 * 1024, 'es')).toBe('1,5 MB')
+  })
+
+  it('joins lists in each language', () => {
+    expect(joinList(['Ana'], 'es')).toBe('Ana')
+    expect(joinList(['Ana', 'Juan', 'Rosa'], 'es')).toBe('Ana, Juan y Rosa')
+    expect(joinList(['Ana', 'Juan', 'Rosa'], 'en')).toBe('Ana, Juan and Rosa')
+    expect(joinList(['Ana', 'Juan', 'Rosa', 'Pedro'], 'es', 3)).toBe('Ana, Juan y 2 más')
+    expect(joinList(['Ana', 'Juan', 'Rosa', 'Pedro'], 'en', 3)).toBe('Ana, Juan and 2 more')
   })
 })

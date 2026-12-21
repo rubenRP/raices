@@ -33,7 +33,7 @@ function fakeFetcher(responses: { carto?: unknown, photon?: unknown, find?: unkn
 
 describe('fromCartoCiudad', () => {
   it('maps a village with its municipality and province, without coordinates yet', () => {
-    expect(fromCartoCiudad(village)).toEqual({
+    expect(fromCartoCiudad(village, 'es')).toEqual({
       ref: 'cartociudad:poblacion:700000472',
       source: 'cartociudad',
       kind: 'Población',
@@ -48,7 +48,7 @@ describe('fromCartoCiudad', () => {
   })
 
   it('names landmarks by what they are and keeps their coordinates', () => {
-    const s = fromCartoCiudad(cemetery)!
+    const s = fromCartoCiudad(cemetery, 'es')!
     expect(s.kind).toBe('Cementerio')
     expect(s.name).toBe('Cementerio de San Andrés de las Puentes')
     expect(s.detail).toBe('Cementerio de San Andrés de las Puentes (Torre del Bierzo)')
@@ -56,16 +56,16 @@ describe('fromCartoCiudad', () => {
   })
 
   it('drops services, landmarks of no genealogical interest and unknown types', () => {
-    expect(fromCartoCiudad(school)).toBeNull()
-    expect(fromCartoCiudad(carto({ id: 'BTN_518438', type: 'toponimo', address: 'EDAR Torre del Bierzo, Torre del Bierzo', muni: 'Torre del Bierzo', lat: 42.6, lng: -6.3 }))).toBeNull()
-    expect(fromCartoCiudad(carto({ id: 'BTN_543611', type: 'toponimo', address: 'Ayuntamiento de Torre del Bierzo, Torre del Bierzo', muni: 'Torre del Bierzo', lat: 42.6, lng: -6.3 }))).toBeNull()
-    expect(fromCartoCiudad(carto({ type: 'callejero', address: 'CALLE MAYOR' }))).toBeNull()
+    expect(fromCartoCiudad(school, 'es')).toBeNull()
+    expect(fromCartoCiudad(carto({ id: 'BTN_518438', type: 'toponimo', address: 'EDAR Torre del Bierzo, Torre del Bierzo', muni: 'Torre del Bierzo', lat: 42.6, lng: -6.3 }), 'es')).toBeNull()
+    expect(fromCartoCiudad(carto({ id: 'BTN_543611', type: 'toponimo', address: 'Ayuntamiento de Torre del Bierzo, Torre del Bierzo', muni: 'Torre del Bierzo', lat: 42.6, lng: -6.3 }), 'es')).toBeNull()
+    expect(fromCartoCiudad(carto({ type: 'callejero', address: 'CALLE MAYOR' }), 'es')).toBeNull()
   })
 })
 
 describe('fromPhoton', () => {
   it('maps a city abroad with its region and country', () => {
-    expect(fromPhoton(rosario.features![0]!)).toMatchObject({
+    expect(fromPhoton(rosario.features![0]!, 'es')).toMatchObject({
       ref: 'photon:R3594027',
       kind: 'Localidad',
       name: 'Rosario',
@@ -76,12 +76,17 @@ describe('fromPhoton', () => {
       longitude: -60.66
     })
   })
+
+  it('words the kind in the request language', () => {
+    expect(fromPhoton(rosario.features![0]!, 'en')?.kind).toBe('Town or city')
+    expect(fromCartoCiudad(village, 'en')?.kind).toBe('Village or town')
+  })
 })
 
 describe('searchPlaces', () => {
   it('lists Spanish places from CartoCiudad first, merges village and municipality, then places abroad', async () => {
     const fetcher = fakeFetcher({ carto: [town, municipality, village, cemetery, school], photon: rosario })
-    const results = await searchPlaces('Torre del Bierzo', fetcher)
+    const results = await searchPlaces('Torre del Bierzo', fetcher, 'es')
     expect(results.map(r => `${r.kind}: ${r.name}`)).toEqual([
       'Población: Torre del Bierzo',
       'Población: San Andrés de las Puentes',
@@ -92,13 +97,13 @@ describe('searchPlaces', () => {
 
   it('falls back to Photon for Spain when CartoCiudad is down', async () => {
     const fetcher = fakeFetcher({ carto: new Error('down'), photon: rosario })
-    const results = await searchPlaces('Torre', fetcher)
+    const results = await searchPlaces('Torre', fetcher, 'es')
     expect(results.map(r => r.name)).toEqual(['Rosario', 'Torre del Bierzo'])
   })
 
   it('fails with a Spanish message when both providers are down', async () => {
     const fetcher = fakeFetcher({ carto: new Error('down'), photon: new Error('down') })
-    await expect(searchPlaces('Torre', fetcher)).rejects.toMatchObject({ statusCode: 502 })
+    await expect(searchPlaces('Torre', fetcher, 'es')).rejects.toMatchObject({ statusCode: 502 })
   })
 })
 

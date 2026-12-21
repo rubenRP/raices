@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { CITATION_QUALITY_LABELS } from '#shared/constants/domain'
 import type { CitationView } from '#shared/types/api'
+import { enumLabel } from '#shared/utils/labels'
 
 /**
  * One citation, set as a footnote: its number (when the page numbers them), the source or what
@@ -15,6 +15,7 @@ const props = withDefaults(defineProps<{
 }>(), { showSource: false, number: undefined })
 const emit = defineEmits<{ edit: [CitationView], delete: [CitationView] }>()
 
+const { t } = useI18n()
 const open = ref(false)
 </script>
 
@@ -29,12 +30,12 @@ const open = ref(false)
         <div class="min-w-0 flex-1 text-sm leading-relaxed">
           <NuxtLink
             v-if="props.showSource"
-            :to="`/fuentes/${props.citation.sourceId}`"
+            :to="`/sources/${props.citation.sourceId}`"
             class="font-semibold text-highlighted hover:text-primary"
           >{{ props.citation.sourceTitle }}</NuxtLink>
           <NuxtLink
             v-else-if="props.citation.personId"
-            :to="`/personas/${props.citation.personId}`"
+            :to="`/people/${props.citation.personId}`"
             class="font-semibold text-highlighted hover:text-primary"
           >{{ props.citation.targetLabel }}</NuxtLink>
           <span
@@ -46,11 +47,11 @@ const open = ref(false)
           <span
             class="text-muted"
             :class="props.citation.quality === 'questionable' && 'text-warning'"
-          >{{ CITATION_QUALITY_LABELS[props.citation.quality] }}.</span>
+          >{{ enumLabel('citationQuality', props.citation.quality) }}.</span>
           <span
             v-if="props.showSource && props.citation.targetLabel"
             class="block text-xs text-dimmed"
-          >Sobre: {{ props.citation.targetLabel }}</span>
+          >{{ t('sources.citation.about', { target: props.citation.targetLabel }) }}</span>
         </div>
         <div class="flex shrink-0 -mr-1.5 -mt-0.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity">
           <UButton
@@ -58,7 +59,7 @@ const open = ref(false)
             color="neutral"
             variant="ghost"
             size="xs"
-            aria-label="Editar cita"
+            :aria-label="t('sources.citation.edit')"
             @click="emit('edit', props.citation)"
           />
           <UButton
@@ -66,7 +67,7 @@ const open = ref(false)
             color="neutral"
             variant="ghost"
             size="xs"
-            aria-label="Eliminar cita"
+            :aria-label="t('sources.citation.delete')"
             @click="emit('delete', props.citation)"
           />
         </div>
@@ -78,7 +79,7 @@ const open = ref(false)
       >
         <UButton
           :icon="open ? 'i-lucide-chevron-down' : 'i-lucide-chevron-right'"
-          :label="open ? 'Ocultar transcripción' : 'Ver transcripción'"
+          :label="open ? t('sources.citation.hideTranscription') : t('sources.citation.showTranscription')"
           color="secondary"
           variant="link"
           size="xs"

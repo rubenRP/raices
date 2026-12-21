@@ -1,5 +1,7 @@
 import type { AppSettings, Graph, PersonSummary } from '#shared/types/api'
+import { getDisplayLocale } from '#shared/utils/locale'
 import { compareByName } from '#shared/utils/names'
+import { resolveDefaultCountry } from '#shared/utils/places'
 
 /** Every person (summaries), shared by pickers and lists. Refetch with `invalidateTree()`. */
 export function usePersons() {
@@ -16,12 +18,19 @@ export function useGraph() {
 }
 
 export function useAppSettings() {
-  const { data, refresh } = useApiData<AppSettings>('settings', '/api/settings', () => ({ homePersonId: null }))
-  async function setHomePerson(homePersonId: string | null) {
-    await useApi()('/api/settings', { method: 'PUT', body: { homePersonId } })
-    await Promise.all([refresh(), refreshNuxtData('completeness')])
+  const api = useApi()
+  const { data, refresh } = useApiData<AppSettings>('settings', '/api/settings', () => ({ homePersonId: null, defaultCountry: null }))
+  /** Country of places entered without one (see `resolveDefaultCountry`). */
+  const defaultCountry = computed(() => resolveDefaultCountry(data.value.defaultCountry, getDisplayLocale()))
+  async function saveSettings(patch: Partial<AppSettings>) {
+    await api('/api/settings', { method: 'PUT', body: patch })
+    await refresh()
   }
-  return { settings: data, setHomePerson, refresh }
+  async function setHomePerson(homePersonId: string | null) {
+    await saveSettings({ homePersonId })
+    await refreshNuxtData('completeness')
+  }
+  return { settings: data, defaultCountry, saveSettings, setHomePerson, refresh }
 }
 
 /** Refetch the shared lists after a change to people, families, events or citations. */

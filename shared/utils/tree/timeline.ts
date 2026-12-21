@@ -5,16 +5,11 @@
 import type { EventType } from '../../constants/domain'
 import type { EventView } from '../../types/api'
 import { fuzzyDateYear } from '../dates'
+import { getDisplayLocale, type Locale } from '../locale'
 import { allAncestors, allDescendants, type TreeIndex } from './graph'
 
 export const TIMELINE_SCOPES = ['person', 'ancestors', 'descendants', 'all'] as const
 export type TimelineScope = (typeof TIMELINE_SCOPES)[number]
-export const TIMELINE_SCOPE_LABELS: Record<TimelineScope, string> = {
-  person: 'Solo esta persona',
-  ancestors: 'Sus antepasados',
-  descendants: 'Sus descendientes',
-  all: 'Todo el árbol'
-}
 
 /** People whose events are shown; null means everybody. */
 export function scopePeople(index: TreeIndex, personId: string | null, scope: TimelineScope): Set<string> | null {
@@ -71,8 +66,16 @@ export interface CenturyGroup {
   undated: EventView[]
 }
 
+/** «Siglo XIX» / "19th century". */
+function centuryLabel(century: number, locale: Locale): string {
+  if (locale === 'es') return `Siglo ${toRoman(century)}`
+  const tens = century % 100
+  const suffix = tens >= 11 && tens <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[century % 10] ?? 'th'
+  return `${century}${suffix} century`
+}
+
 /** Groups events (already sorted by date) by century and year; undated events go last. */
-export function groupByCentury(events: EventView[]): CenturyGroup[] {
+export function groupByCentury(events: EventView[], locale: Locale = getDisplayLocale()): CenturyGroup[] {
   const groups: CenturyGroup[] = []
   const undated: EventView[] = []
   const sorted = [...events].sort((a, b) => (a.dateSort ?? Number.POSITIVE_INFINITY) - (b.dateSort ?? Number.POSITIVE_INFINITY))
@@ -85,14 +88,14 @@ export function groupByCentury(events: EventView[]): CenturyGroup[] {
     const century = centuryOf(year)
     let group = groups[groups.length - 1]
     if (!group || group.century !== century) {
-      group = { century, label: `Siglo ${toRoman(century)}`, years: [], undated: [] }
+      group = { century, label: centuryLabel(century, locale), years: [], undated: [] }
       groups.push(group)
     }
     const last = group.years[group.years.length - 1]
     if (last && last.year === year) last.events.push(event)
     else group.years.push({ year, events: [event] })
   }
-  if (undated.length) groups.push({ century: null, label: 'Sin fecha', years: [], undated })
+  if (undated.length) groups.push({ century: null, label: locale === 'es' ? 'Sin fecha' : 'Undated', years: [], undated })
   return groups
 }
 

@@ -9,6 +9,7 @@
 import { COMPLETENESS_CHECKS, type CompletenessCheck } from '../constants/domain'
 import type { Completeness, Graph, PersonCompleteness, PersonSummary } from '../types/api'
 import { fuzzyDateYear } from './dates'
+import type { Locale } from './locale'
 import { compareByName } from './names'
 import { ahnentafel, buildIndex, parentsOf, type TreeIndex } from './tree/graph'
 import { ancestorLabel } from './tree/view'
@@ -25,6 +26,8 @@ export interface CompletenessInput {
   skipped: ReadonlyArray<{ personId: string, check: CompletenessCheck }>
   homePersonId: string | null
   currentYear: number
+  /** Language of the relation labels («abuela paterna» / "paternal grandmother"). */
+  locale: Locale
 }
 
 type CheckState = 'done' | 'missing' | 'n/a'
@@ -52,6 +55,8 @@ export function personChecks(
   }
 }
 
+const ROOT_PERSON: Record<Locale, string> = { es: 'persona raíz', en: 'root person' }
+
 export function assessCompleteness(input: CompletenessInput): Completeness {
   const index = buildIndex(input.graph)
   const skipped = new Map<string, Set<CompletenessCheck>>()
@@ -69,7 +74,7 @@ export function assessCompleteness(input: CompletenessInput): Completeness {
     for (const [n, personId] of [...slots].sort((a, b) => a[0] - b[0])) {
       if (rank.has(personId)) continue
       rank.set(personId, n)
-      relation.set(personId, n === 1 ? 'persona raíz' : ancestorLabel(n, index.persons.get(personId)!.sex))
+      relation.set(personId, n === 1 ? ROOT_PERSON[input.locale] : ancestorLabel(n, index.persons.get(personId)!.sex, input.locale))
     }
   }
 

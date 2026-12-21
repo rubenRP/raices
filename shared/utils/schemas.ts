@@ -1,5 +1,7 @@
 /**
  * Zod schemas for API bodies. Forms in the app reuse them so client and server agree.
+ * Custom messages are codes of the `errors` catalog (i18n/locales/<lang>/errors.ts), so the client
+ * shows them in the interface language.
  */
 import { z } from 'zod'
 import {
@@ -30,7 +32,7 @@ const optionalText = (max = 10_000) => z
   .transform(v => (v === undefined ? undefined : v === null || v.trim() === '' ? null : v.trim()))
 const nameText = z.string().max(200).trim()
 
-export const fuzzyDateSchema = z.custom<FuzzyDate>(isFuzzyDate, { message: 'Fecha no válida' })
+export const fuzzyDateSchema = z.custom<FuzzyDate>(isFuzzyDate, { message: 'invalidDate' })
 const optionalDate = fuzzyDateSchema.nullable().optional()
 
 export const personInputSchema = z.object({
@@ -43,7 +45,7 @@ export const personInputSchema = z.object({
   notes: optionalText(),
   photoMediaId: optionalId
 }).refine(p => (p.givenNames + p.surname1 + p.surname2).trim().length > 0, {
-  message: 'Escribe al menos un nombre o un apellido',
+  message: 'nameOrSurnameRequired',
   path: ['givenNames']
 })
 export type PersonInput = z.input<typeof personInputSchema>
@@ -81,7 +83,7 @@ export const addRelativeSchema = z.object({
   childRelation: z.enum(CHILD_RELATIONS).default('biological'),
   familyKind: z.enum(FAMILY_KINDS).default('marriage')
 }).refine(v => !!v.existingPersonId !== !!v.newPerson, {
-  message: 'Elige una persona existente o crea una nueva',
+  message: 'personChoiceRequired',
   path: ['existingPersonId']
 })
 export type AddRelativeInput = z.input<typeof addRelativeSchema>
@@ -115,24 +117,24 @@ export const eventInputSchema = z.object({
   notes: optionalText(),
   participants: z.array(participantInputSchema).max(100).default([])
 }).refine(e => e.familyId || e.participants.some(p => p.role === 'principal'), {
-  message: 'El evento necesita una persona protagonista o una pareja',
+  message: 'eventNeedsPrincipal',
   path: ['participants']
 })
 export type EventInput = z.input<typeof eventInputSchema>
 
 export const placeInputSchema = z.object({
-  name: z.string().trim().min(1, 'El nombre es obligatorio').max(300),
+  name: z.string().trim().min(1, 'nameRequired').max(300),
   parish: optionalText(300),
   municipality: optionalText(300),
   province: optionalText(300),
-  country: z.string().trim().max(200).default('España'),
+  country: z.string().trim().max(200).default(''),
   latitude: z.number().min(-90).max(90).nullable().optional(),
   longitude: z.number().min(-180).max(180).nullable().optional(),
   notes: optionalText()
 })
 
 export const repositoryInputSchema = z.object({
-  name: z.string().trim().min(1, 'El nombre es obligatorio').max(300),
+  name: z.string().trim().min(1, 'nameRequired').max(300),
   address: optionalText(500),
   phone: optionalText(100),
   email: optionalText(200),
@@ -141,7 +143,7 @@ export const repositoryInputSchema = z.object({
 })
 
 export const sourceInputSchema = z.object({
-  title: z.string().trim().min(1, 'El título es obligatorio').max(500),
+  title: z.string().trim().min(1, 'titleRequired').max(500),
   kind: z.enum(SOURCE_KINDS).default('other'),
   repositoryId: optionalId,
   author: optionalText(300),
@@ -161,7 +163,7 @@ export const citationInputSchema = z.object({
   familyId: optionalId,
   notes: optionalText()
 }).refine(c => [c.personId, c.eventId, c.familyId].filter(Boolean).length === 1, {
-  message: 'La cita debe apuntar a una persona, un evento o una familia',
+  message: 'citationTargetRequired',
   path: ['personId']
 })
 
@@ -172,12 +174,12 @@ export const mediaLinkTargetSchema = z.object({
   sourceId: optionalId,
   citationId: optionalId
 }).refine(l => [l.personId, l.eventId, l.familyId, l.sourceId, l.citationId].filter(Boolean).length === 1, {
-  message: 'El enlace debe apuntar a un único elemento'
+  message: 'linkSingleTarget'
 })
 export type MediaLinkTarget = z.input<typeof mediaLinkTargetSchema>
 
 export const mediaInputSchema = z.object({
-  pathname: z.string().regex(MEDIA_PATHNAME, 'Ruta no válida'),
+  pathname: z.string().regex(MEDIA_PATHNAME, 'invalidPath'),
   contentType: z.string().min(1).max(200),
   size: z.number().int().min(0),
   kind: z.enum(MEDIA_KINDS).default('photo'),
@@ -197,7 +199,7 @@ export const mediaPatchSchema = z.object({
 })
 
 export const taskInputSchema = z.object({
-  title: z.string().trim().min(1, 'El título es obligatorio').max(500),
+  title: z.string().trim().min(1, 'titleRequired').max(500),
   details: optionalText(),
   status: z.enum(TASK_STATUSES).default('todo'),
   priority: z.enum(TASK_PRIORITIES).default('normal'),
@@ -209,7 +211,8 @@ export const taskInputSchema = z.object({
 })
 
 export const settingsSchema = z.object({
-  homePersonId: id.nullable().optional()
+  homePersonId: id.nullable().optional(),
+  defaultCountry: z.string().trim().max(200).nullable().optional()
 })
 
 /**
@@ -230,7 +233,7 @@ export const placePatchSchema = patchOf(placeInputSchema)
 
 /** A geocoder suggestion picked in the place selector, saved (or matched) in one click. */
 export const placeImportSchema = z.object({
-  ref: z.string().trim().max(200).regex(/^(cartociudad:[A-Za-z_]+:[\w.-]+|photon:[NWR]\d+)$/, 'Referencia de lugar no válida'),
+  ref: z.string().trim().max(200).regex(/^(cartociudad:[A-Za-z_]+:[\w.-]+|photon:[NWR]\d+)$/, 'invalidPlaceRef'),
   name: z.string().trim().min(1).max(300),
   municipality: optionalText(300),
   province: optionalText(300),

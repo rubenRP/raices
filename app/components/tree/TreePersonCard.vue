@@ -17,11 +17,12 @@ const props = withDefaults(defineProps<{
   variant?: 'compact' | 'wide'
   focus?: boolean
   repeated?: boolean
-  /** Extra text for screen readers, e.g. "abuelo paterno". */
+  /** Extra text for screen readers, e.g. "abuelo paterno" / "paternal grandfather". */
   relation?: string
 }>(), { variant: 'compact', focus: false, repeated: false, relation: undefined })
 
 const emit = defineEmits<{ select: [], open: [] }>()
+const { t } = useI18n()
 
 const measure = useTextWidth()
 const clipId = useId()
@@ -62,8 +63,8 @@ const lines = computed<Line[]>(() => {
   if (props.variant === 'wide') {
     // The name is never cut while it fits on two lines at a readable size.
     const name = fitName(p, w, measure, { fontSize: 12.5, minSize: 10.5, fontWeight: 600 })
-    const birth = p.birth ? `${p.birth.type === 'baptism' ? 'bau.' : 'n.'} ${[formatFuzzyDate(p.birth.date), p.birth.placeName].filter(Boolean).join(', ')}` : ''
-    const death = p.death ? `${p.death.type === 'burial' ? 'ent.' : '†'} ${[formatFuzzyDate(p.death.date), p.death.placeName].filter(Boolean).join(', ')}` : (p.living ? 'Vive' : '')
+    const birth = p.birth ? `${t(p.birth.type === 'baptism' ? 'tree.card.baptismShort' : 'tree.card.birthShort')} ${[formatFuzzyDate(p.birth.date), p.birth.placeName].filter(Boolean).join(', ')}` : ''
+    const death = p.death ? `${p.death.type === 'burial' ? t('tree.card.burialShort') : '†'} ${[formatFuzzyDate(p.death.date), p.death.placeName].filter(Boolean).join(', ')}` : (p.living ? t('tree.card.living') : '')
     return [
       ...name.lines.map(text => ({ text, size: name.fontSize, weight: 600, muted: false })),
       line(birth, 11, 400, true),
@@ -93,8 +94,8 @@ const ariaLabel = computed(() => [
   displayName(props.person),
   props.relation,
   lifeSpan(props.person),
-  props.repeated ? 'aparece más de una vez en el árbol' : '',
-  'Intro abre la ficha, espacio centra el árbol en esta persona'
+  props.repeated ? t('tree.card.repeated') : '',
+  t('tree.card.keyboardHint')
 ].filter(Boolean).join('. '))
 
 function onKey(event: KeyboardEvent) {
@@ -191,7 +192,7 @@ function onKey(event: KeyboardEvent) {
       v-if="props.repeated"
       :transform="`translate(${props.width - (props.variant === 'wide' ? 12 : 30)}, ${props.height - 12})`"
     >
-      <title>Aparece más de una vez: antepasado común por varias líneas</title>
+      <title>{{ t('tree.card.repeatedTitle') }}</title>
       <text
         text-anchor="middle"
         dominant-baseline="central"
@@ -206,11 +207,11 @@ function onKey(event: KeyboardEvent) {
       class="tree-open"
       :transform="`translate(${props.width - 14}, 14)`"
       role="link"
-      :aria-label="`Abrir la ficha de ${displayName(props.person)}`"
+      :aria-label="t('tree.card.openProfileOf', { name: displayName(props.person) })"
       @click.stop="emit('open')"
       @dblclick.stop
     >
-      <title>Abrir ficha</title>
+      <title>{{ t('tree.card.openProfile') }}</title>
       <circle r="10" />
       <path
         d="M-3.5,3.5L3.5,-3.5M-1.5,-3.5H3.5V1.5"

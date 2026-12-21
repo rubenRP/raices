@@ -78,12 +78,16 @@ export interface PlaceWithCounts extends Place {
 /** Where a place suggestion comes from: CartoCiudad (Spain, IGN) or Photon (OpenStreetMap, worldwide). */
 export type PlaceSuggestionSource = 'cartociudad' | 'photon'
 
+/** Kinds of geocoder suggestion the app words itself; landmarks keep the word from their name. */
+export const PLACE_SUGGESTION_KINDS = ['village', 'municipality', 'province', 'locality', 'district', 'county', 'region', 'country', 'place'] as const
+export type PlaceSuggestionKind = (typeof PLACE_SUGGESTION_KINDS)[number]
+
 /** A place found by the geocoders, ready to be saved as a place in one click. */
 export interface PlaceSuggestion {
   /** Provider reference, e.g. "cartociudad:poblacion:700000472" or "photon:R342022". */
   ref: string
   source: PlaceSuggestionSource
-  /** Kind of place in Spanish: "Población", "Municipio", "Iglesia"… */
+  /** Kind of place in the request's language ("Municipio" / "Municipality"), or the landmark word of a Spanish name ("Iglesia"). */
   kind: string
   name: string
   municipality: string | null
@@ -292,6 +296,8 @@ export interface Completeness {
 
 export interface AppSettings {
   homePersonId: string | null
+  /** Country of places entered without one; null until set (see `resolveDefaultCountry`). */
+  defaultCountry: string | null
 }
 
 /** What a GEDCOM import added, or would add on a dry run. */
@@ -309,5 +315,22 @@ export interface GedcomImportSummary {
   tasks: number
   /** Links to files already stored in Raíces (GEDCOM files carry only file names). */
   mediaLinks: number
-  warnings: string[]
+  warnings: GedcomWarning[]
+}
+
+export const GEDCOM_WARNING_CODES = [
+  'unreadableLines', 'recordsSkipped', 'mediaWithoutPath', 'citationsToMissingSources', 'unparsedDates',
+  'personDataSkipped', 'familyDataSkipped', 'emptyFamilies', 'cyclicLinks', 'relationsWithoutEvent',
+  'mediaNotImported'
+] as const
+export type GedcomWarningCode = (typeof GEDCOM_WARNING_CODES)[number]
+
+/**
+ * Something the import left out or changed, worded by the client (settings.gedcom.warnings.<code>).
+ * `count` is how many times it happened; `params` fill the message (a GEDCOM tag, line numbers…).
+ */
+export interface GedcomWarning {
+  code: GedcomWarningCode
+  params: Record<string, string>
+  count: number
 }

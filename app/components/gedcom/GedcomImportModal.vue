@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { GedcomImportSummary } from '#shared/types/api'
+import type { GedcomImportSummary, GedcomWarning } from '#shared/types/api'
 
 /**
  * Imports a GEDCOM file in two steps: a dry run that shows what would be added, then the import.
@@ -9,6 +9,7 @@ const open = defineModel<boolean>('open', { default: false })
 
 const api = useApi()
 const notify = useNotify()
+const { t } = useI18n()
 
 const file = ref<File | null>(null)
 const summary = ref<GedcomImportSummary | null>(null)
@@ -43,7 +44,7 @@ watch(file, async (value) => {
     if (file.value !== value) return
     summary.value = await send(gzipped, true)
   } catch (error) {
-    notify.error(error, 'No se ha podido leer el archivo')
+    notify.error(error, t('settings.gedcomImport.readFailed'))
     file.value = null
   } finally {
     checking.value = false
@@ -55,41 +56,49 @@ async function submit() {
   importing.value = true
   try {
     const result = await send(gzipped, false)
-    notify.success(result.persons === 1 ? 'Importada 1 persona' : `Importadas ${result.persons} personas`)
+    notify.success(t('settings.gedcomImport.imported', result.persons))
     await Promise.all([invalidateTree(), refreshNuxtData()])
     open.value = false
   } catch (error) {
-    notify.error(error, 'No se ha podido importar')
+    notify.error(error, t('settings.gedcomImport.importFailed'))
   } finally {
     importing.value = false
   }
 }
 
-function plural(n: number, one: string, many: string) {
-  return `${n} ${n === 1 ? one : many}`
-}
+/** «3 personas», "3 people"… */
+const count = (key: string, n: number) => t(`settings.gedcomImport.${key}`, n)
 
 const lines = computed(() => {
   const s = summary.value
   if (!s) return []
+  const persons = count('persons', s.persons)
+  const places = count('newPlaces', s.newPlaces)
   return [
-    plural(s.persons, 'persona', 'personas') + (s.living ? ` (${plural(s.living, 'marcada', 'marcadas')} como viva${s.living === 1 ? '' : 's'})` : ''),
-    plural(s.families, 'familia', 'familias'),
-    plural(s.events, 'evento', 'eventos'),
-    `${plural(s.sources, 'fuente', 'fuentes')} y ${plural(s.citations, 'cita', 'citas')}`,
-    s.repositories ? plural(s.repositories, 'archivo o institución', 'archivos o instituciones') : '',
-    `${plural(s.newPlaces, 'lugar nuevo', 'lugares nuevos')}${s.reusedPlaces ? `; ${plural(s.reusedPlaces, 'ya estaba guardado', 'ya estaban guardados')}` : ''}`,
-    s.tasks ? plural(s.tasks, 'tarea', 'tareas') : '',
-    s.mediaLinks ? plural(s.mediaLinks, 'enlace a un archivo ya subido', 'enlaces a archivos ya subidos') : ''
+    s.living ? t('settings.gedcomImport.personsLiving', { persons, living: count('living', s.living) }) : persons,
+    count('families', s.families),
+    count('events', s.events),
+    t('settings.gedcomImport.sourcesAndCitations', { sources: count('sources', s.sources), citations: count('citations', s.citations) }),
+    s.repositories ? count('repositories', s.repositories) : '',
+    s.reusedPlaces ? t('settings.gedcomImport.newAndReusedPlaces', { new: places, reused: count('reusedPlaces', s.reusedPlaces) }) : places,
+    s.tasks ? count('tasks', s.tasks) : '',
+    s.mediaLinks ? count('mediaLinks', s.mediaLinks) : ''
   ].filter(Boolean)
 })
+
+/** A warning in the interface language; «(3)» when it happened more than once. */
+function warningText(warning: GedcomWarning): string {
+  if (warning.code === 'mediaNotImported') return t('settings.gedcomWarnings.mediaNotImported', warning.count)
+  const text = t(`settings.gedcomWarnings.${warning.code}`, warning.params)
+  return warning.count > 1 ? t('settings.gedcomImport.warningCount', { warning: text, count: warning.count }) : text
+}
 </script>
 
 <template>
   <UModal
     v-model:open="open"
-    title="Importar GEDCOM"
-    description="Añade a tu árbol las personas, familias, eventos y fuentes de un archivo .ged."
+    :title="t('settings.gedcomImport.title')"
+    :description="t('settings.gedcomImport.description')"
     :dismissible="!busy"
   >
     <template #body>
@@ -97,8 +106,8 @@ const lines = computed(() => {
         <UFileUpload
           v-model="file"
           accept=".ged,.gedcom,text/plain"
-          label="Arrastra aquí el archivo GEDCOM"
-          description="Lo exportan Gramps, MyHeritage, FamilySearch, Ancestry, Geneanet…"
+          :label="t('settings.gedcomImport.dropLabel')"
+          :description="t('settings.gedcomImport.dropDescription')"
           layout="list"
           :disabled="busy"
           class="w-full min-h-28"
@@ -107,12 +116,12 @@ const lines = computed(() => {
           v-if="checking"
           class="text-sm text-muted"
         >
-          Leyendo el archivo…
+          {{ t('settings.gedcomImport.reading') }}
         </p>
         <template v-if="summary">
           <div>
             <p class="text-sm font-medium text-highlighted">
-              Se añadirá:
+              {{ t('settings.gedcomImport.willAdd') }}
             </p>
             <ul class="mt-1 list-disc pl-5 text-sm text-default">
               <li
@@ -127,22 +136,22 @@ const lines = computed(() => {
             color="neutral"
             variant="subtle"
             icon="i-lucide-info"
-            description="Todo entra como nuevo: quien ya esté en tu árbol quedará repetido. Los lugares que ya tienes se reutilizan."
+            :description="t('settings.gedcomImport.allNew')"
           />
           <UAlert
             v-if="summary.warnings.length"
             color="warning"
             variant="subtle"
             icon="i-lucide-triangle-alert"
-            title="Lo que no se importa tal cual"
+            :title="t('settings.gedcomImport.warningsTitle')"
           >
             <template #description>
               <ul class="list-disc pl-4 space-y-0.5">
                 <li
                   v-for="warning in summary.warnings"
-                  :key="warning"
+                  :key="`${warning.code}:${JSON.stringify(warning.params)}`"
                 >
-                  {{ warning }}
+                  {{ warningText(warning) }}
                 </li>
               </ul>
             </template>
@@ -155,13 +164,13 @@ const lines = computed(() => {
         <UButton
           color="neutral"
           variant="ghost"
-          label="Cancelar"
+          :label="t('common.cancel')"
           :disabled="busy"
           @click="open = false"
         />
         <UButton
           icon="i-lucide-file-input"
-          :label="summary ? `Importar ${plural(summary.persons, 'persona', 'personas')}` : 'Importar'"
+          :label="summary ? t('settings.gedcomImport.importPersons', summary.persons) : t('settings.gedcomImport.importButton')"
           :loading="importing"
           :disabled="!summary || checking"
           @click="submit"

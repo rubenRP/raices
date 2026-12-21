@@ -1,5 +1,4 @@
 import { and, asc, count, eq, inArray, isNotNull, or, sql } from 'drizzle-orm'
-import { createError } from 'h3'
 import type { z } from 'zod'
 import { FAMILY_EVENT_TYPES } from '../../shared/constants/domain'
 import type { EventView } from '../../shared/types/api'
@@ -8,6 +7,7 @@ import { displayName } from '../../shared/utils/names'
 import type { eventInputSchema } from '../../shared/utils/schemas'
 import { citations, eventParticipants, events, families, mediaLinks, persons, places } from '../db/schema'
 import type { Db } from '../utils/db'
+import { appError } from '../utils/errors'
 
 export interface EventFilter {
   /** Events where the person takes part in any role. */
@@ -49,7 +49,7 @@ export async function getEvent(db: Db, id: string): Promise<EventView> {
     .leftJoin(places, eq(places.id, events.placeId))
     .leftJoin(families, eq(families.id, events.familyId))
     .where(eq(events.id, id))
-  if (!rows.length) throw createError({ statusCode: 404, statusMessage: 'El evento no existe.' })
+  if (!rows.length) throw appError(404, 'eventNotFound')
   const [view] = await hydrate(db, rows)
   return view!
 }
@@ -102,12 +102,12 @@ type EventInput = z.output<typeof eventInputSchema>
 
 function validate(input: EventInput) {
   if (FAMILY_EVENT_TYPES.includes(input.type) && !input.familyId) {
-    throw createError({ statusCode: 400, statusMessage: 'Este tipo de evento necesita una pareja.' })
+    throw appError(400, 'eventNeedsCouple')
   }
   const seen = new Set<string>()
   for (const p of input.participants) {
     const key = `${p.personId}:${p.role}`
-    if (seen.has(key)) throw createError({ statusCode: 400, statusMessage: 'Hay una persona repetida con el mismo papel.' })
+    if (seen.has(key)) throw appError(400, 'duplicateParticipant')
     seen.add(key)
   }
 }
@@ -138,7 +138,7 @@ export async function createEvent(db: Db, input: EventInput): Promise<EventView>
 export async function updateEvent(db: Db, id: string, input: EventInput): Promise<EventView> {
   validate(input)
   const [row] = await db.update(events).set(columns(input)).where(eq(events.id, id)).returning({ id: events.id })
-  if (!row) throw createError({ statusCode: 404, statusMessage: 'El evento no existe.' })
+  if (!row) throw appError(404, 'eventNotFound')
   await db.delete(eventParticipants).where(eq(eventParticipants.eventId, id))
   if (input.participants.length) {
     await db.insert(eventParticipants).values(input.participants.map(p => ({ ...p, note: p.note ?? null, eventId: id })))

@@ -5,11 +5,12 @@ const INLINE_TYPES = /^(image\/(png|jpe?g|gif|webp|avif|bmp|tiff)|application\/p
 
 /** Streams a stored file after the session check in server/middleware/02.access.ts. */
 export default defineEventHandler(async (event) => {
-  const row = await getMedia(await useDb(), requireIdParam(event))
+  const locale = requestLocale(event)
+  const row = await getMedia(await useDb(), requireIdParam(event), locale)
   const file = await readStoredFile(row.pathname)
-  if (!file) throw createError({ statusCode: 404, statusMessage: 'El archivo no está en el almacenamiento.' })
+  if (!file) throw appError(404, 'fileNotInStorage')
 
-  const fileName = mediaFileName(row)
+  const fileName = mediaFileName(row, locale)
   // Images (except SVG) and PDFs can be shown inline. Anything else is forced to download and
   // sandboxed, so an uploaded HTML or SVG file can never run scripts on this origin. (A sandboxed
   // response would also stop Chrome from rendering PDFs, hence no CSP on the inline types.)

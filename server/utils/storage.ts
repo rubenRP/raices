@@ -14,12 +14,12 @@ const LOCAL_ROOT = '.data/uploads'
 export function storageMode(): StorageMode {
   if (blobToken() || blobStoreId()) return 'blob'
   if (import.meta.dev) return 'local'
-  throw createError({ statusCode: 500, statusMessage: 'Falta conectar el almacén de Vercel Blob (BLOB_STORE_ID o BLOB_READ_WRITE_TOKEN).' })
+  throw appError(500, 'blobStoreMissing')
 }
 
 function localPath(pathname: string): string {
   const path = normalize(join(LOCAL_ROOT, pathname))
-  if (!path.startsWith(normalize(LOCAL_ROOT))) throw createError({ statusCode: 400, statusMessage: 'Ruta no válida.' })
+  if (!path.startsWith(normalize(LOCAL_ROOT))) throw appError(400, 'invalidPath')
   return path
 }
 

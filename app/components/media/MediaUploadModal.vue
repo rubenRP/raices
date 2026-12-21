@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { MEDIA_KINDS, MEDIA_KIND_LABELS, type MediaKind } from '#shared/constants/domain'
+import { MEDIA_KINDS, type MediaKind } from '#shared/constants/domain'
 import type { MediaItem } from '#shared/types/api'
 import type { FuzzyDate } from '#shared/utils/dates'
+import { enumItems } from '#shared/utils/labels'
 import type { MediaLinkTarget } from '#shared/utils/schemas'
 
 /**
@@ -12,9 +13,12 @@ const open = defineModel<boolean>('open', { default: false })
 const props = withDefaults(defineProps<{
   links?: MediaLinkTarget[]
   defaultKind?: MediaKind
+  /** Modal title; defaults to «Subir documentos o fotos». */
   heading?: string
-}>(), { links: () => [], defaultKind: undefined, heading: 'Subir documentos o fotos' })
+}>(), { links: () => [], defaultKind: undefined, heading: undefined })
 const emit = defineEmits<{ uploaded: [MediaItem[]] }>()
+
+const { t } = useI18n()
 
 const { upload, progress } = useUpload()
 const notify = useNotify()
@@ -38,7 +42,7 @@ watch(open, (value) => {
   placeId.value = null
 })
 
-const kindItems = MEDIA_KINDS.map(k => ({ value: k, label: MEDIA_KIND_LABELS[k] }))
+const kindItems = enumItems('mediaKind', MEDIA_KINDS)
 
 async function submit() {
   if (!files.value.length) return
@@ -58,19 +62,19 @@ async function submit() {
     }
     const duplicates = created.filter(item => item.duplicate).length
     if (duplicates === created.length) {
-      notify.success(duplicates === 1 ? 'Ese archivo ya estaba subido: lo he enlazado' : 'Esos archivos ya estaban subidos: los he enlazado')
+      notify.success(t('media.upload.allDuplicates', duplicates))
     } else {
       const uploaded = created.length - duplicates
       notify.success([
-        uploaded === 1 ? 'Archivo subido' : `${uploaded} archivos subidos`,
-        duplicates ? `${duplicates} ya estaba${duplicates === 1 ? '' : 'n'} subido${duplicates === 1 ? '' : 's'} y se ha${duplicates === 1 ? '' : 'n'} enlazado` : ''
+        t('media.upload.uploaded', uploaded),
+        duplicates ? t('media.upload.duplicatesLinked', duplicates) : ''
       ].filter(Boolean).join('; '))
     }
     emit('uploaded', created)
     await refreshNuxtData('media')
     open.value = false
   } catch (error) {
-    notify.error(error, 'No se ha podido subir')
+    notify.error(error, t('media.upload.failed'))
     if (created.length) emit('uploaded', created)
   } finally {
     busy.value = false
@@ -81,7 +85,7 @@ async function submit() {
 <template>
   <UModal
     v-model:open="open"
-    :title="props.heading"
+    :title="props.heading ?? t('media.upload.heading')"
     :dismissible="!busy"
   >
     <template #body>
@@ -94,41 +98,41 @@ async function submit() {
           v-model="files"
           multiple
           accept="image/*,application/pdf,.tif,.tiff"
-          label="Arrastra aquí los archivos"
-          description="Fotos, escaneos de partidas y certificados, PDF…"
+          :label="t('media.upload.dropLabel')"
+          :description="t('media.upload.dropDescription')"
           layout="list"
           class="w-full min-h-36"
         />
         <div class="grid sm:grid-cols-2 gap-4">
           <UFormField
-            label="Tipo"
-            help="Si lo dejas vacío lo deduzco del archivo."
+            :label="t('common.type')"
+            :help="t('media.upload.kindHelp')"
           >
             <USelect
               v-model="kind"
               :items="kindItems"
-              placeholder="Automático"
+              :placeholder="t('media.upload.automatic')"
               class="w-full"
             />
           </UFormField>
           <UFormField
             v-if="files.length <= 1"
-            label="Título"
+            :label="t('common.title')"
           >
             <UInput
               v-model="title"
-              placeholder="Automático («Foto de …»)"
+              :placeholder="t('media.upload.titlePlaceholder')"
               class="w-full"
             />
           </UFormField>
         </div>
-        <UFormField label="Fecha del documento o la foto">
+        <UFormField :label="t('media.upload.dateLabel')">
           <FuzzyDateInput v-model="date" />
         </UFormField>
-        <UFormField label="Lugar">
+        <UFormField :label="t('common.place')">
           <PlacePicker v-model="placeId" />
         </UFormField>
-        <UFormField label="Descripción">
+        <UFormField :label="t('common.description')">
           <UTextarea
             v-model="description"
             :rows="2"
@@ -146,7 +150,7 @@ async function submit() {
           v-if="busy && files.length > 1"
           class="text-xs text-muted"
         >
-          Subiendo {{ current }} de {{ files.length }}…
+          {{ t('media.upload.progress', { current, total: files.length }) }}
         </p>
       </form>
     </template>
@@ -155,7 +159,7 @@ async function submit() {
         <UButton
           color="neutral"
           variant="ghost"
-          label="Cancelar"
+          :label="t('common.cancel')"
           :disabled="busy"
           @click="open = false"
         />
@@ -163,7 +167,7 @@ async function submit() {
           type="submit"
           form="media-upload-form"
           icon="i-lucide-upload"
-          :label="files.length > 1 ? `Subir ${files.length} archivos` : 'Subir'"
+          :label="files.length > 1 ? t('media.upload.submitMany', { n: files.length }) : t('common.upload')"
           :loading="busy"
           :disabled="!files.length"
         />

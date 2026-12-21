@@ -1,7 +1,8 @@
 <script setup lang="ts">
 definePageMeta({ layout: false })
-useHead({ title: 'Entrar · Raíces' })
-useClerkSpanish()
+const { t } = useI18n()
+useHead({ title: () => t('common.pageTitle', { title: t('auth.signInTitle') }) })
+useClerkLocale()
 
 const colorMode = useColorMode()
 const { isLoaded, isSignedIn } = useAuth()
@@ -30,10 +31,10 @@ watch([isLoaded, isSignedIn], ([loaded, signedIn]) => {
         <AppLogo size="lg" />
         <div>
           <h1 class="text-4xl italic font-medium text-highlighted">
-            Raíces
+            {{ t('common.appName') }}
           </h1>
           <p class="text-muted mt-1">
-            Tu árbol genealógico, tus documentos y tu investigación.
+            {{ t('common.tagline') }}
           </p>
         </div>
       </div>

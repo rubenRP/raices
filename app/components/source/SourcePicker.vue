@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { SOURCE_KIND_LABELS } from '#shared/constants/domain'
+import { enumLabel } from '#shared/utils/labels'
 import { foldText } from '#shared/utils/names'
 
 /** Source selector; typing an unknown title offers to create the source in a modal. */
 const model = defineModel<string | null | undefined>()
+const { t } = useI18n()
 const { sources } = useSources()
 const searchTerm = ref('')
 const creating = ref<string | null>(null)
@@ -17,7 +18,7 @@ const items = computed(() => {
   return sources.value
     .filter(s => !q || foldText(`${s.title} ${s.repositoryName ?? ''} ${s.callNumber ?? ''}`).includes(q))
     .slice(0, 80)
-    .map(s => ({ value: s.id, label: s.title, description: [SOURCE_KIND_LABELS[s.kind], s.repositoryName].filter(Boolean).join(' · ') }))
+    .map(s => ({ value: s.id, label: s.title, description: [enumLabel('sourceKind', s.kind), s.repositoryName].filter(Boolean).join(' · ') }))
 })
 </script>
 
@@ -30,21 +31,21 @@ const items = computed(() => {
       value-key="value"
       ignore-filter
       create-item="always"
-      placeholder="Elige una fuente…"
-      :search-input="{ placeholder: 'Busca o crea una fuente…', icon: 'i-lucide-search' }"
+      :placeholder="t('sources.picker.placeholder')"
+      :search-input="{ placeholder: t('sources.picker.searchPlaceholder'), icon: 'i-lucide-search' }"
       class="w-full"
       @create="(text: string) => (creating = text)"
     >
       <template #create-item-label="{ item }">
-        Crear fuente «{{ item }}»
+        {{ t('sources.picker.create', { name: item }) }}
       </template>
       <template #empty>
-        No hay fuentes
+        {{ t('sources.picker.empty') }}
       </template>
     </USelectMenu>
     <UModal
       :open="creating !== null"
-      title="Nueva fuente"
+      :title="t('sources.picker.newSource')"
       @update:open="(open: boolean) => !open && (creating = null)"
     >
       <template #body>

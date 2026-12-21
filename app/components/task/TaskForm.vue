@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import {
   TASK_PRIORITIES,
-  TASK_PRIORITY_LABELS,
   TASK_STATUSES,
-  TASK_STATUS_LABELS,
   type TaskPriority,
   type TaskStatus
 } from '#shared/constants/domain'
 import type { ResearchTask } from '#shared/types/api'
+import { enumItems } from '#shared/utils/labels'
 
 /** Create or edit a research task. `defaults` pre-fills a new task (e.g. the person it is about). */
 const props = defineProps<{
@@ -18,6 +17,7 @@ const emit = defineEmits<{ saved: [ResearchTask], cancel: [] }>()
 
 const api = useApi()
 const notify = useNotify()
+const { t } = useI18n()
 const { repositories } = useRepositories()
 
 const state = reactive({
@@ -33,8 +33,8 @@ const state = reactive({
 })
 const saving = ref(false)
 
-const statusItems = TASK_STATUSES.map(s => ({ value: s, label: TASK_STATUS_LABELS[s] }))
-const priorityItems = TASK_PRIORITIES.map(p => ({ value: p, label: TASK_PRIORITY_LABELS[p] }))
+const statusItems = enumItems('taskStatus', TASK_STATUSES)
+const priorityItems = enumItems('taskPriority', TASK_PRIORITIES)
 const repositoryItems = computed(() => repositories.value.map(r => ({ value: r.id, label: r.name })))
 
 async function save() {
@@ -65,17 +65,17 @@ async function save() {
     @submit.prevent="save"
   >
     <UFormField
-      label="Qué hay que hacer"
+      :label="t('tasks.form.what')"
       required
     >
       <UInput
         v-model="state.title"
-        placeholder="Pedir el certificado literal de nacimiento de…"
+        :placeholder="t('tasks.form.whatPlaceholder')"
         class="w-full"
         autofocus
       />
     </UFormField>
-    <UFormField label="Detalles">
+    <UFormField :label="t('tasks.form.details')">
       <UTextarea
         v-model="state.details"
         :rows="2"
@@ -84,14 +84,14 @@ async function save() {
       />
     </UFormField>
     <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
-      <UFormField label="Estado">
+      <UFormField :label="t('tasks.form.status')">
         <USelect
           v-model="state.status"
           :items="statusItems"
           class="w-full"
         />
       </UFormField>
-      <UFormField label="Prioridad">
+      <UFormField :label="t('tasks.form.priority')">
         <USelect
           v-model="state.priority"
           :items="priorityItems"
@@ -99,7 +99,7 @@ async function save() {
         />
       </UFormField>
       <UFormField
-        label="Fecha límite"
+        :label="t('tasks.form.dueDate')"
         class="col-span-2 sm:col-span-1"
       >
         <UInput
@@ -109,31 +109,31 @@ async function save() {
         />
       </UFormField>
     </div>
-    <UFormField label="Persona">
+    <UFormField :label="t('common.person')">
       <PersonPicker v-model="state.personId" />
     </UFormField>
     <div class="grid sm:grid-cols-2 gap-4">
-      <UFormField label="Archivo">
+      <UFormField :label="t('sources.fields.repository')">
         <USelectMenu
           v-model="state.repositoryId"
           :items="repositoryItems"
           value-key="value"
           clear
-          placeholder="Ninguno"
+          :placeholder="t('tasks.form.noRepository')"
           class="w-full"
         >
           <template #empty>
-            Añade archivos en Fuentes → Archivos
+            {{ t('tasks.form.noRepositories') }}
           </template>
         </USelectMenu>
       </UFormField>
-      <UFormField label="Fuente">
+      <UFormField :label="t('common.source')">
         <SourcePicker v-model="state.sourceId" />
       </UFormField>
     </div>
     <UFormField
-      label="Resultado"
-      help="Qué encontraste, o por qué la descartas."
+      :label="t('tasks.form.result')"
+      :help="t('tasks.form.resultHelp')"
     >
       <UTextarea
         v-model="state.result"
@@ -146,14 +146,14 @@ async function save() {
       <UButton
         color="neutral"
         variant="ghost"
-        label="Cancelar"
+        :label="t('common.cancel')"
         @click="emit('cancel')"
       />
       <UButton
         type="submit"
         :loading="saving"
         :disabled="!state.title.trim()"
-        :label="props.task ? 'Guardar tarea' : 'Crear tarea'"
+        :label="props.task ? t('tasks.form.save') : t('tasks.form.create')"
       />
     </div>
   </form>

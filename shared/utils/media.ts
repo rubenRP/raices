@@ -1,6 +1,8 @@
 import type { MediaKind } from '../constants/domain'
 import type { MediaLink } from '../types/api'
 import type { DatePart, FuzzyDate } from './dates'
+import { joinList } from './format'
+import { getDisplayLocale, type Locale } from './locale'
 
 /**
  * Stored files are named by content: media/<sha256>.<ext>. The name never changes when the
@@ -48,35 +50,29 @@ function isoPart(part: DatePart): string {
     .join('-')
 }
 
-const TITLE_NOUNS: Record<MediaKind, string> = {
-  photo: 'Foto',
-  certificate: 'Partida',
-  document: 'Documento',
-  other: 'Archivo'
+const TITLE_WORDS: Record<Locale, { nouns: Record<MediaKind, string>, of: string, file: string }> = {
+  es: { nouns: { photo: 'Foto', certificate: 'Partida', document: 'Documento', other: 'Archivo' }, of: 'de', file: 'archivo' },
+  en: { nouns: { photo: 'Photo', certificate: 'Record', document: 'Document', other: 'File' }, of: 'of', file: 'file' }
 }
 
 type LinkLabel = Pick<MediaLink, 'label' | 'personId' | 'familyId'>
 
-function joinNames(names: string[]): string {
-  if (names.length <= 1) return names[0] ?? ''
-  if (names.length > 3) return `${names.slice(0, 2).join(', ')} y ${names.length - 2} más`
-  return `${names.slice(0, -1).join(', ')} y ${names.at(-1)}`
-}
-
 /**
  * Title to show: the one typed in the form, else one built from the kind and what the file is
- * linked to, e.g. "Foto de Ramona Álvarez" or "Partida: Bautismo de Juan Pérez". Uploads no
- * longer take the file name as title (it was "Screenshot 2026-…" or "IMG_1234" most of the time).
+ * linked to, e.g. "Foto de Ramona Álvarez" or "Partida: Bautismo de Juan Pérez" ("Photo of…",
+ * "Record: Baptism of…"). Uploads no longer take the file name as title (it was
+ * "Screenshot 2026-…" or "IMG_1234" most of the time).
  */
-export function mediaTitle(item: { title: string, kind: MediaKind, links?: LinkLabel[] }): string {
+export function mediaTitle(item: { title: string, kind: MediaKind, links?: LinkLabel[] }, locale: Locale = getDisplayLocale()): string {
   const title = item.title.trim()
   if (title) return title
+  const words = TITLE_WORDS[locale]
   const links = (item.links ?? []).filter(l => l.label)
   const people = links.filter(l => l.personId || l.familyId).map(l => l.label)
   const others = links.filter(l => !l.personId && !l.familyId).map(l => l.label)
-  let text = TITLE_NOUNS[item.kind]
-  if (people.length) text += ` de ${joinNames(people)}`
-  if (others.length) text += `: ${joinNames(others)}`
+  let text = words.nouns[item.kind]
+  if (people.length) text += ` ${words.of} ${joinList(people, locale, 3)}`
+  if (others.length) text += `: ${joinList(others, locale, 3)}`
   return text
 }
 
@@ -84,13 +80,13 @@ export function mediaTitle(item: { title: string, kind: MediaKind, links?: LinkL
  * Human file name: "<date> <title>.<ext>" (title as in mediaTitle), with the date as
  * YYYY[-MM[-DD]] so names sort chronologically.
  */
-export function mediaFileName(item: { title: string, kind: MediaKind, links?: LinkLabel[], date: FuzzyDate | null, pathname: string }): string {
+export function mediaFileName(item: { title: string, kind: MediaKind, links?: LinkLabel[], date: FuzzyDate | null, pathname: string }, locale: Locale = getDisplayLocale()): string {
   const date = item.date ? isoPart(item.date.start) : ''
-  const title = mediaTitle(item)
+  const title = mediaTitle(item, locale)
     .replace(/[/\\:*?"<>|\p{Cc}]+/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 120)
-  const base = [date, title].filter(Boolean).join(' ') || 'archivo'
+  const base = [date, title].filter(Boolean).join(' ') || TITLE_WORDS[locale].file
   return `${base}.${fileExtension(item.pathname)}`
 }

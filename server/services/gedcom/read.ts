@@ -3,11 +3,11 @@
  * their ids already assigned. Pure: places and media are matched against the database later.
  *
  * Whatever has no place in Raíces is either folded into notes (ages, causes of death, addresses,
- * dates that cannot be parsed, associations without an event) or reported as a warning.
+ * dates that cannot be parsed, associations without an event) or reported as a warning. Text the
+ * import writes itself (note prefixes, titles of «Otro» events) is in the importing user's language;
+ * words in the file are recognised in Spanish and English.
  */
-import { createError } from 'h3'
 import {
-  EVENT_TYPE_LABELS,
   FAMILY_EVENT_TYPES,
   type ChildRelation,
   type CitationQuality,
@@ -17,9 +17,14 @@ import {
   type Sex,
   type SourceKind
 } from '../../../shared/constants/domain'
+import type { GedcomWarning, GedcomWarningCode } from '../../../shared/types/api'
 import { fuzzyDateSortKey, fuzzyDateYear, parseGedcomDate, type FuzzyDate } from '../../../shared/utils/dates'
+import { enumLabel, enumLabelsInAllLocales } from '../../../shared/utils/labels'
+import type { Locale } from '../../../shared/utils/locale'
 import { displayName, foldText } from '../../../shared/utils/names'
+import { resolveDefaultCountry } from '../../../shared/utils/places'
 import type * as schema from '../../db/schema'
+import { appError } from '../../utils/errors'
 import { child, childValue, children, isPointer, parseGedcomLines, type GedcomNode } from './lines'
 
 type Row<T extends { $inferInsert: object }> = T['$inferInsert'] & { id: string }
@@ -56,12 +61,16 @@ export interface ImportPlan {
   places: PlaceDraft[]
   /** OBJE file references; only files already stored in Raíces can be linked. */
   mediaRefs: Array<{ file: string, target: MediaTarget }>
-  warnings: string[]
+  warnings: GedcomWarning[]
 }
 
 export interface ReadOptions {
   newId?: () => string
   now?: Date
+  /** Language of the text the import writes itself. Spanish by default. */
+  locale?: Locale
+  /** Country of places written without one (see `resolveDefaultCountry`). */
+  defaultCountry?: string
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -90,37 +99,70 @@ const EVENT_BY_TAG: Record<string, EventType> = {
 }
 
 /** Other event and attribute tags, kept as «Otro» events with this title. */
-const OTHER_BY_TAG: Record<string, string> = {
-  CREM: 'Cremación',
-  ADOP: 'Adopción',
-  IMMI: 'Inmigración',
-  NATU: 'Naturalización',
-  PROB: 'Validación del testamento',
-  RETI: 'Jubilación',
-  FCOM: 'Primera comunión',
-  ORDN: 'Ordenación',
-  BARM: 'Bar mitzvá',
-  BASM: 'Bat mitzvá',
-  BLES: 'Bendición',
-  GRAD: 'Graduación',
-  RELI: 'Religión',
-  NATI: 'Nacionalidad',
-  TITL: 'Título',
-  DSCR: 'Descripción física',
-  PROP: 'Propiedades',
-  CAST: 'Casta',
-  DIVF: 'Demanda de divorcio',
-  ANUL: 'Anulación',
-  ENGA: 'Compromiso',
-  MARC: 'Capitulaciones matrimoniales',
-  MARL: 'Licencia matrimonial',
-  MARS: 'Acuerdo matrimonial',
-  FACT: 'Dato'
+const OTHER_BY_TAG: Record<string, Record<Locale, string>> = {
+  CREM: { es: 'Cremación', en: 'Cremation' },
+  ADOP: { es: 'Adopción', en: 'Adoption' },
+  IMMI: { es: 'Inmigración', en: 'Immigration' },
+  NATU: { es: 'Naturalización', en: 'Naturalization' },
+  PROB: { es: 'Validación del testamento', en: 'Probate' },
+  RETI: { es: 'Jubilación', en: 'Retirement' },
+  FCOM: { es: 'Primera comunión', en: 'First communion' },
+  ORDN: { es: 'Ordenación', en: 'Ordination' },
+  BARM: { es: 'Bar mitzvá', en: 'Bar mitzvah' },
+  BASM: { es: 'Bat mitzvá', en: 'Bat mitzvah' },
+  BLES: { es: 'Bendición', en: 'Blessing' },
+  GRAD: { es: 'Graduación', en: 'Graduation' },
+  RELI: { es: 'Religión', en: 'Religion' },
+  NATI: { es: 'Nacionalidad', en: 'Nationality' },
+  TITL: { es: 'Título', en: 'Title' },
+  DSCR: { es: 'Descripción física', en: 'Physical description' },
+  PROP: { es: 'Propiedades', en: 'Property' },
+  CAST: { es: 'Casta', en: 'Caste' },
+  DIVF: { es: 'Demanda de divorcio', en: 'Divorce filing' },
+  ANUL: { es: 'Anulación', en: 'Annulment' },
+  ENGA: { es: 'Compromiso', en: 'Engagement' },
+  MARC: { es: 'Capitulaciones matrimoniales', en: 'Marriage contract' },
+  MARL: { es: 'Licencia matrimonial', en: 'Marriage license' },
+  MARS: { es: 'Acuerdo matrimonial', en: 'Marriage settlement' },
+  FACT: { es: 'Dato', en: 'Fact' }
 }
 
-/** EVEN/TYPE words (folded) that name a Raíces type: Spanish labels plus common English ones. */
+/** Words the import writes into notes and titles. */
+type ImportWord = 'dateInFile' | 'age' | 'cause' | 'agency' | 'address' | 'publication' | 'text' | 'related'
+  | 'untitledSource' | 'unnamedRepository' | 'importedTask'
+
+const IMPORT_WORDS: Record<Locale, Record<ImportWord, string>> = {
+  es: {
+    dateInFile: 'Fecha en el archivo',
+    age: 'Edad',
+    cause: 'Causa',
+    agency: 'Institución',
+    address: 'Dirección',
+    publication: 'Publicación',
+    text: 'Texto',
+    related: 'Relacionado',
+    untitledSource: 'Fuente sin título',
+    unnamedRepository: 'Archivo sin nombre',
+    importedTask: 'Tarea importada'
+  },
+  en: {
+    dateInFile: 'Date in the file',
+    age: 'Age',
+    cause: 'Cause',
+    agency: 'Agency',
+    address: 'Address',
+    publication: 'Publication',
+    text: 'Text',
+    related: 'Related',
+    untitledSource: 'Untitled source',
+    unnamedRepository: 'Unnamed archive',
+    importedTask: 'Imported task'
+  }
+}
+
+/** EVEN/TYPE words (folded) that name a Raíces type: the labels in every language plus common synonyms. */
 const TYPE_WORDS: Record<string, EventType> = {
-  ...Object.fromEntries(Object.entries(EVENT_TYPE_LABELS).map(([type, label]) => [foldText(label), type as EventType])),
+  ...Object.fromEntries(enumLabelsInAllLocales('eventType').map(({ value, label }) => [foldText(label), value])),
   'military': 'military',
   'military service': 'military',
   'servicio militar': 'military',
@@ -237,14 +279,15 @@ export function parseName(node: GedcomNode): ParsedName {
   return { givenNames: known(givenNames), surname1: known(surname1), surname2: known(surname2), nickname: childValue(node, 'NICK') || null }
 }
 
-/** "Pueblo, Municipio, Provincia, País" into the parts of a Raíces place. */
-export function parsePlaceText(text: string): Omit<PlaceDraft, 'key' | 'latitude' | 'longitude'> {
+/** "Pueblo, Municipio, Provincia, País" into the parts of a Raíces place; `defaultCountry` when it names none. */
+export function parsePlaceText(text: string, defaultCountry: string): Omit<PlaceDraft, 'key' | 'latitude' | 'longitude'> {
   const parts = text.split(',').map(p => p.replace(/\s+/g, ' ').trim()).filter(Boolean)
-  let country = 'España'
+  let country = defaultCountry
   let province: string | null = null
   const last = parts.length > 1 ? foldText(parts[parts.length - 1]!) : ''
   if (SPAIN.has(last)) {
     parts.pop()
+    country = 'España'
   } else if (COUNTRIES.has(last) || parts.length >= 5) {
     country = parts.pop()!
   }
@@ -298,14 +341,18 @@ function eventTypeFromText(text: string): EventType | null {
 
 // ---------------------------------------------------------------------------------------------
 
+/** Warnings by code and parameters, counted; the client words them in its language. */
 class Warnings {
-  private counts = new Map<string, number>()
-  add(message: string) {
-    this.counts.set(message, (this.counts.get(message) ?? 0) + 1)
+  private entries = new Map<string, GedcomWarning>()
+  add(code: GedcomWarningCode, params: Record<string, string> = {}) {
+    const key = JSON.stringify([code, params])
+    const entry = this.entries.get(key)
+    if (entry) entry.count++
+    else this.entries.set(key, { code, params, count: 1 })
   }
 
-  list(): string[] {
-    return [...this.counts].map(([message, n]) => (n > 1 ? `${message} (${n})` : message))
+  list(): GedcomWarning[] {
+    return [...this.entries.values()]
   }
 }
 
@@ -322,13 +369,16 @@ interface EventDraft {
 export function readGedcom(text: string, options: ReadOptions = {}): ImportPlan {
   const newId = options.newId ?? (() => crypto.randomUUID())
   const now = options.now ?? new Date()
+  const locale = options.locale ?? 'es'
+  const defaultCountry = options.defaultCountry ?? resolveDefaultCountry(null, locale)
+  const words = IMPORT_WORDS[locale]
   const warnings = new Warnings()
   const { records, badLines } = parseGedcomLines(text)
   if (records[0]?.tag !== 'HEAD') {
-    throw createError({ statusCode: 400, statusMessage: 'El archivo no parece un GEDCOM: no empieza por «0 HEAD».' })
+    throw appError(400, 'gedcomNotGedcom')
   }
   if (badLines.length) {
-    warnings.add(`Líneas que no se han podido leer: ${badLines.slice(0, 5).join(', ')}${badLines.length > 5 ? '…' : ''}`)
+    warnings.add('unreadableLines', { lines: `${badLines.slice(0, 5).join(', ')}${badLines.length > 5 ? '…' : ''}` })
   }
 
   const plan: ImportPlan = {
@@ -353,7 +403,7 @@ export function readGedcom(text: string, options: ReadOptions = {}): ImportPlan 
 
   for (const record of records) {
     if (!['HEAD', 'TRLR', 'INDI', 'FAM', 'SOUR', 'REPO', 'NOTE', 'SNOTE', 'OBJE', 'SUBM', 'SUBN'].includes(record.tag)) {
-      warnings.add(`Registros ${record.tag} no importados`)
+      warnings.add('recordsSkipped', { tag: record.tag })
     }
   }
 
@@ -393,7 +443,7 @@ export function readGedcom(text: string, options: ReadOptions = {}): ImportPlan 
     const key = foldText(text)
     let draft = placeKeys.get(key)
     if (!draft) {
-      draft = { key, ...parsePlaceText(text), latitude: null, longitude: null }
+      draft = { key, ...parsePlaceText(text, defaultCountry), latitude: null, longitude: null }
       placeKeys.set(key, draft)
       plan.places.push(draft)
     }
@@ -418,7 +468,7 @@ export function readGedcom(text: string, options: ReadOptions = {}): ImportPlan 
   function addMedia(node: GedcomNode, target: MediaTarget) {
     for (const obje of children(node, 'OBJE')) {
       const files = mediaFiles(obje)
-      if (!files.length) warnings.add('Archivos multimedia sin ruta, no importados')
+      if (!files.length) warnings.add('mediaWithoutPath')
       for (const file of files) plan.mediaRefs.push({ file, target })
     }
   }
@@ -430,11 +480,11 @@ export function readGedcom(text: string, options: ReadOptions = {}): ImportPlan 
     for (const sour of children(node, 'SOUR')) {
       let sourceId = pointerTo(sourceIds, sour.value)
       if (!sourceId && isPointer(sour.value)) {
-        warnings.add('Citas a fuentes que no están en el archivo, no importadas')
+        warnings.add('citationsToMissingSources')
         continue
       }
       if (!sourceId) {
-        const title = sour.value.trim().split('\n')[0]!.slice(0, 500) || 'Fuente sin título'
+        const title = sour.value.trim().split('\n')[0]!.slice(0, 500) || words.untitledSource
         sourceId = inlineSources.get(title)
         if (!sourceId) {
           sourceId = newId()
@@ -476,7 +526,7 @@ export function readGedcom(text: string, options: ReadOptions = {}): ImportPlan 
         else description = lineValue || null
       } else {
         type = 'other'
-        value = typeText || OTHER_BY_TAG[node.tag] || EVENT_TYPE_LABELS.other
+        value = typeText || OTHER_BY_TAG[node.tag]?.[locale] || enumLabel('eventType', 'other', locale)
         description = lineValue || null
       }
     } else if (EVENT_BY_TAG[node.tag]) {
@@ -485,7 +535,7 @@ export function readGedcom(text: string, options: ReadOptions = {}): ImportPlan 
       else description = [lineValue, typeText].filter(Boolean).join(' · ') || null
     } else if (OTHER_BY_TAG[node.tag]) {
       type = 'other'
-      value = OTHER_BY_TAG[node.tag]!
+      value = OTHER_BY_TAG[node.tag]![locale]
       description = [lineValue, typeText].filter(Boolean).join(' · ') || null
     } else {
       return null
@@ -495,17 +545,17 @@ export function readGedcom(text: string, options: ReadOptions = {}): ImportPlan 
     const date = parseGedcomDate(rawDate)
     const extra: string[] = []
     if (rawDate && !date) {
-      extra.push(`Fecha en el archivo: ${rawDate}`)
-      warnings.add('Fechas que no se han podido interpretar, guardadas en las notas')
+      extra.push(`${words.dateInFile}: ${rawDate}`)
+      warnings.add('unparsedDates')
     }
     const age = childValue(node, 'AGE')
-    if (age) extra.push(`Edad: ${age}`)
+    if (age) extra.push(`${words.age}: ${age}`)
     const cause = childValue(node, 'CAUS')
-    if (cause) extra.push(`Causa: ${cause}`)
+    if (cause) extra.push(`${words.cause}: ${cause}`)
     const agency = childValue(node, 'AGNC')
-    if (agency) extra.push(`Institución: ${agency}`)
+    if (agency) extra.push(`${words.agency}: ${agency}`)
     const address = addressText(child(node, 'ADDR'))
-    if (address) extra.push(`Dirección: ${address}`)
+    if (address) extra.push(`${words.address}: ${address}`)
     return { type, value, date, placeKey: placeKey(child(node, 'PLAC')), description, notes: notesOf(node, ...extra), node }
   }
 
@@ -548,16 +598,16 @@ export function readGedcom(text: string, options: ReadOptions = {}): ImportPlan 
     for (const asso of children(draft.node, 'ASSO')) eventAssociations.push({ eventId: id, node: asso })
   }
 
-  function unknownTag(record: string, tag: string) {
+  function unknownTag(record: 'person' | 'family', tag: string) {
     if (IGNORED.has(tag)) return
-    warnings.add(`Datos ${tag} de ${record} no importados`)
+    warnings.add(record === 'person' ? 'personDataSkipped' : 'familyDataSkipped', { tag })
   }
 
   // Repositories.
   for (const record of ofTag('REPO')) {
     plan.repositories.push({
       id: repositoryIds.get(record.xref!)!,
-      name: childValue(record, 'NAME') || 'Archivo sin nombre',
+      name: childValue(record, 'NAME') || words.unnamedRepository,
       address: addressText(child(record, 'ADDR')),
       phone: childValue(record, 'PHON') || null,
       email: childValue(record, 'EMAIL') || null,
@@ -570,7 +620,7 @@ export function readGedcom(text: string, options: ReadOptions = {}): ImportPlan 
   for (const record of ofTag('SOUR')) {
     const id = sourceIds.get(record.xref!)!
     const repo = child(record, 'REPO')
-    const title = childValue(record, 'TITL').split('\n')[0] || childValue(record, 'ABBR') || 'Fuente sin título'
+    const title = childValue(record, 'TITL').split('\n')[0] || childValue(record, 'ABBR') || words.untitledSource
     const publication = childValue(record, 'PUBL')
     const text = children(record, 'TEXT').map(t => t.value.trim()).filter(Boolean).join('\n\n')
     plan.sources.push({
@@ -580,7 +630,7 @@ export function readGedcom(text: string, options: ReadOptions = {}): ImportPlan 
       repositoryId: repo ? pointerTo(repositoryIds, repo.value) ?? null : null,
       author: childValue(record, 'AUTH') || null,
       callNumber: repo ? childValue(repo, 'CALN') || null : null,
-      notes: notesOf(record, publication ? `Publicación: ${publication}` : null, text ? `Texto: ${text}` : null)
+      notes: notesOf(record, publication ? `${words.publication}: ${publication}` : null, text ? `${words.text}: ${text}` : null)
     })
     addMedia(record, { sourceId: id })
   }
@@ -649,7 +699,7 @@ export function readGedcom(text: string, options: ReadOptions = {}): ImportPlan 
         case '_TODO': {
           const [first = '', ...rest] = node.value.trim().split('\n')
           const notes = notesOf(node)
-          const title = first.trim() || notes?.split('\n')[0] || 'Tarea importada'
+          const title = first.trim() || notes?.split('\n')[0] || words.importedTask
           const details = [rest.join('\n').trim(), notes].filter(Boolean).join('\n\n') || null
           plan.researchTasks.push({ id: newId(), title: title.slice(0, 500), details, personId: id })
           continue
@@ -666,12 +716,12 @@ export function readGedcom(text: string, options: ReadOptions = {}): ImportPlan 
       if (node.tag === 'DEAT' || node.tag === 'BURI' || node.tag === 'CREM') diedOrBuried.add(id)
       const draft = readEvent(node)
       if (!draft) {
-        unknownTag('personas', node.tag)
+        unknownTag('person', node.tag)
         continue
       }
       if (FAMILY_EVENT_TYPES.includes(draft.type)) {
         // A couple event written on a person: keep it, as an «Otro» event.
-        draft.value = EVENT_TYPE_LABELS[draft.type]
+        draft.value = enumLabel('eventType', draft.type, locale)
         draft.type = 'other'
       }
       if ((draft.type === 'birth' || draft.type === 'baptism') && draft.date) {
@@ -726,7 +776,7 @@ export function readGedcom(text: string, options: ReadOptions = {}): ImportPlan 
     const eventNodes = record.children.filter(n => !['HUSB', 'WIFE', 'CHIL', 'NOTE', 'SNOTE', 'SOUR', 'OBJE'].includes(n.tag))
     const married = record.children.some(n => n.tag === 'MARR' || n.tag === 'MARB')
     if (!partner1Id && !partner2Id && !childIds.length) {
-      warnings.add('Familias vacías, no importadas')
+      warnings.add('emptyFamilies')
       continue
     }
     plan.families.push({ id, partner1Id, partner2Id, kind: married ? 'marriage' : 'unknown', notes: notesOf(record) })
@@ -734,7 +784,7 @@ export function readGedcom(text: string, options: ReadOptions = {}): ImportPlan 
     const partners = [partner1Id, partner2Id].filter((p): p is string => !!p)
     childIds.forEach((childId, sortOrder) => {
       if (partners.includes(childId) || partners.some(p => isAncestor(childId, p))) {
-        warnings.add('Vínculos de filiación que formarían un ciclo, no importados')
+        warnings.add('cyclicLinks')
         return
       }
       plan.familyChildren.push({ familyId: id, childId, relation: pedigrees.get(`${id}:${childId}`) ?? 'biological', sortOrder })
@@ -744,7 +794,7 @@ export function readGedcom(text: string, options: ReadOptions = {}): ImportPlan 
     for (const node of eventNodes) {
       const draft = readEvent(node)
       if (!draft) {
-        unknownTag('familias', node.tag)
+        unknownTag('family', node.tag)
         continue
       }
       if (!hasContent(draft)) continue
@@ -798,9 +848,9 @@ export function readGedcom(text: string, options: ReadOptions = {}): ImportPlan 
     if (target) {
       addParticipant(target, associate, role, role === 'other' ? text || null : notesOf(node))
     } else {
-      const line = `${text || 'Relacionado'}: ${displayName(personById.get(associate)! as { givenNames: string, surname1: string, surname2: string })}`
+      const line = `${text || words.related}: ${displayName(personById.get(associate)! as { givenNames: string, surname1: string, surname2: string }, locale)}`
       personNotesExtra.set(personId, [...(personNotesExtra.get(personId) ?? []), line])
-      warnings.add('Relaciones sin un evento al que unirlas, guardadas en las notas de la persona')
+      warnings.add('relationsWithoutEvent')
     }
   }
 

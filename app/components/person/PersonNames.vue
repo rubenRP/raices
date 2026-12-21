@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { NAME_KINDS, NAME_KIND_LABELS, type NameKind } from '#shared/constants/domain'
+import { NAME_KINDS, type NameKind } from '#shared/constants/domain'
 import type { PersonName } from '#shared/types/api'
+import { enumItems, enumLabel } from '#shared/utils/labels'
 import { displayName } from '#shared/utils/names'
 
 /**
@@ -13,12 +14,13 @@ const emit = defineEmits<{ changed: [] }>()
 const api = useApi()
 const notify = useNotify()
 const confirm = useConfirm()
+const { t } = useI18n()
 
 const open = ref(false)
 const editing = ref<PersonName | null>(null)
 const saving = ref(false)
 const form = reactive({ kind: 'variant' as NameKind, givenNames: '', surname1: '', surname2: '', note: '' })
-const kindItems = NAME_KINDS.map(k => ({ value: k, label: NAME_KIND_LABELS[k] }))
+const kindItems = enumItems('nameKind', NAME_KINDS)
 
 function start(name: PersonName | null) {
   editing.value = name
@@ -45,12 +47,12 @@ async function save() {
 }
 
 async function remove(name: PersonName) {
-  if (!await confirm({ title: '¿Eliminar este nombre?', description: displayName(name) })) return
+  if (!await confirm({ title: t('people.names.deleteTitle'), description: displayName(name) })) return
   try {
     await api(`/api/person-names/${name.id}`, { method: 'DELETE' })
     emit('changed')
   } catch (error) {
-    notify.error(error, 'No se ha podido eliminar')
+    notify.error(error, t('common.deleteFailed'))
   }
 }
 
@@ -70,7 +72,7 @@ defineExpose({ start })
       >
         <span class="min-w-0 flex-1">
           <span class="text-highlighted">{{ displayName(name) }}</span>
-          <span class="text-dimmed"> · {{ NAME_KIND_LABELS[name.kind] }}</span>
+          <span class="text-dimmed"> · {{ enumLabel('nameKind', name.kind) }}</span>
           <span
             v-if="name.note"
             class="block text-xs text-muted"
@@ -82,7 +84,7 @@ defineExpose({ start })
             color="neutral"
             variant="ghost"
             icon="i-lucide-pencil"
-            aria-label="Editar nombre"
+            :aria-label="t('people.names.editTitle')"
             @click="start(name)"
           />
           <UButton
@@ -90,7 +92,7 @@ defineExpose({ start })
             color="neutral"
             variant="ghost"
             icon="i-lucide-trash-2"
-            aria-label="Eliminar nombre"
+            :aria-label="t('people.names.deleteName')"
             @click="remove(name)"
           />
         </span>
@@ -100,26 +102,26 @@ defineExpose({ start })
       v-else
       class="text-sm text-dimmed"
     >
-      Añade aquí cómo aparece escrito en otros documentos.
+      {{ t('people.names.empty') }}
     </p>
 
     <UModal
       v-model:open="open"
-      :title="editing ? 'Editar nombre' : 'Otro nombre'"
+      :title="editing ? t('people.names.editTitle') : t('people.names.newTitle')"
     >
       <template #body>
         <form
           class="space-y-4"
           @submit.prevent="save"
         >
-          <UFormField label="Tipo">
+          <UFormField :label="t('common.type')">
             <USelect
               v-model="form.kind"
               :items="kindItems"
               class="w-full"
             />
           </UFormField>
-          <UFormField label="Nombre">
+          <UFormField :label="t('common.givenNames')">
             <UInput
               v-model="form.givenNames"
               class="w-full"
@@ -127,13 +129,13 @@ defineExpose({ start })
             />
           </UFormField>
           <div class="grid sm:grid-cols-2 gap-4">
-            <UFormField label="Primer apellido">
+            <UFormField :label="t('common.surname1')">
               <UInput
                 v-model="form.surname1"
                 class="w-full"
               />
             </UFormField>
-            <UFormField label="Segundo apellido">
+            <UFormField :label="t('common.surname2')">
               <UInput
                 v-model="form.surname2"
                 class="w-full"
@@ -141,8 +143,8 @@ defineExpose({ start })
             </UFormField>
           </div>
           <UFormField
-            label="Nota"
-            help="Dónde aparece así, por ejemplo «partida de matrimonio de 1801»."
+            :label="t('people.names.note')"
+            :help="t('people.names.noteHelp')"
           >
             <UInput
               v-model="form.note"
@@ -153,14 +155,14 @@ defineExpose({ start })
             <UButton
               color="neutral"
               variant="ghost"
-              label="Cancelar"
+              :label="t('common.cancel')"
               @click="open = false"
             />
             <UButton
               type="submit"
               :loading="saving"
               :disabled="!(form.givenNames + form.surname1 + form.surname2).trim()"
-              label="Guardar"
+              :label="t('common.save')"
             />
           </div>
         </form>

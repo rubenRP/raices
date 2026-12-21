@@ -16,7 +16,7 @@ const props = withDefaults(defineProps<{
 <template>
   <component
     :is="props.link ? NuxtLink : 'div'"
-    :to="props.link ? `/personas/${props.person.id}` : undefined"
+    :to="props.link ? `/people/${props.person.id}` : undefined"
     class="group flex items-center gap-3 min-w-0"
   >
     <PersonAvatar

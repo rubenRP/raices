@@ -12,20 +12,38 @@ export function useApiData<T>(key: string | (() => string), url: string | (() =>
   return useAsyncData(key, () => api<T>(toValue(url)), { default: defaultValue })
 }
 
-/** Spanish message from an API error, falling back to a generic one. */
-export function errorMessage(error: unknown): string {
-  const e = error as { data?: { statusMessage?: string, message?: string }, statusMessage?: string, message?: string }
-  return e?.data?.statusMessage || e?.data?.message || e?.statusMessage || 'Algo ha fallado. Inténtalo de nuevo.'
+interface ApiErrorShape {
+  data?: { statusMessage?: string, message?: string, data?: { code?: string, params?: Record<string, string | number> } }
+  statusMessage?: string
+  message?: string
+}
+
+/**
+ * Returns a function that turns an API error into a message in the interface language. The server
+ * sends a code from the `errors` messages (server/utils/errors.ts) plus English text as a fallback.
+ * Call it during setup; the returned function can be used anywhere.
+ */
+export function useErrorMessage() {
+  const { t, te } = useI18n()
+  return (error: unknown): string => {
+    const e = error as ApiErrorShape | null
+    const code = e?.data?.data?.code
+    if (code && te(`errors.${code}`)) return t(`errors.${code}`, e?.data?.data?.params ?? {})
+    return e?.data?.statusMessage || e?.data?.message || e?.statusMessage || t('errors.generic')
+  }
 }
 
 export function useNotify() {
   const toast = useToast()
+  const { t } = useI18n()
+  const errorMessage = useErrorMessage()
   return {
     success(title: string) {
       toast.add({ title, color: 'success', icon: 'i-lucide-check' })
     },
-    error(error: unknown, title = 'No se ha podido guardar') {
-      toast.add({ title, description: errorMessage(error), color: 'error', icon: 'i-lucide-triangle-alert' })
+    /** `title` defaults to «No se ha podido guardar» / "Could not save". */
+    error(error: unknown, title?: string) {
+      toast.add({ title: title ?? t('common.saveFailed'), description: errorMessage(error), color: 'error', icon: 'i-lucide-triangle-alert' })
     }
   }
 }

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { CITATION_QUALITIES, CITATION_QUALITY_LABELS, type CitationQuality } from '#shared/constants/domain'
+import { CITATION_QUALITIES, type CitationQuality } from '#shared/constants/domain'
 import type { CitationView } from '#shared/types/api'
+import { enumItems } from '#shared/utils/labels'
 
 /**
  * Create or edit a citation: which source supports a fact, where in it, and its transcription.
@@ -17,6 +18,7 @@ const emit = defineEmits<{ saved: [CitationView], cancel: [] }>()
 
 const api = useApi()
 const notify = useNotify()
+const { t } = useI18n()
 const state = reactive({
   sourceId: props.citation?.sourceId ?? props.sourceId ?? null as string | null,
   detail: props.citation?.detail ?? '',
@@ -25,7 +27,7 @@ const state = reactive({
   notes: props.citation?.notes ?? ''
 })
 const saving = ref(false)
-const qualityItems = CITATION_QUALITIES.map(q => ({ value: q, label: CITATION_QUALITY_LABELS[q] }))
+const qualityItems = enumItems('citationQuality', CITATION_QUALITIES)
 
 async function save() {
   if (!state.sourceId) return
@@ -53,23 +55,23 @@ async function save() {
     @submit.prevent="save"
   >
     <UFormField
-      label="Fuente"
+      :label="t('common.source')"
       required
     >
       <SourcePicker v-model="state.sourceId" />
     </UFormField>
     <div class="grid sm:grid-cols-2 gap-4">
       <UFormField
-        label="Dónde"
-        help="Folio, página, número de acta…"
+        :label="t('sources.citationForm.where')"
+        :help="t('sources.citationForm.whereHelp')"
       >
         <UInput
           v-model="state.detail"
-          placeholder="Folio 45v, nº 12"
+          :placeholder="t('sources.citationForm.wherePlaceholder')"
           class="w-full"
         />
       </UFormField>
-      <UFormField label="Fiabilidad">
+      <UFormField :label="t('sources.citationForm.quality')">
         <USelect
           v-model="state.quality"
           :items="qualityItems"
@@ -77,16 +79,16 @@ async function save() {
         />
       </UFormField>
     </div>
-    <UFormField label="Transcripción">
+    <UFormField :label="t('sources.citationForm.transcription')">
       <UTextarea
         v-model="state.transcription"
         :rows="5"
         autoresize
-        placeholder="En el lugar de San Andrés de las Puentes, a dos días del mes de marzo…"
+        :placeholder="t('sources.citationForm.transcriptionPlaceholder')"
         class="w-full font-serif"
       />
     </UFormField>
-    <UFormField label="Notas">
+    <UFormField :label="t('common.notes')">
       <UTextarea
         v-model="state.notes"
         :rows="2"
@@ -98,14 +100,14 @@ async function save() {
       <UButton
         color="neutral"
         variant="ghost"
-        label="Cancelar"
+        :label="t('common.cancel')"
         @click="emit('cancel')"
       />
       <UButton
         type="submit"
         :loading="saving"
         :disabled="!state.sourceId"
-        label="Guardar cita"
+        :label="t('sources.citationForm.save')"
       />
     </div>
   </form>

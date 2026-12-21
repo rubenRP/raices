@@ -146,3 +146,47 @@ describe('GEDCOM dates', () => {
     expect(formatGedcomDate(parseGedcomDate(text))).toBe(text)
   })
 })
+
+describe('English dates', () => {
+  it.each([
+    ['about 1750', { qualifier: 'about', start: { year: 1750 } }],
+    ['abt. 1750', { qualifier: 'about', start: { year: 1750 } }],
+    ['circa 1750', { qualifier: 'about', start: { year: 1750 } }],
+    ['bef. 1730', { qualifier: 'before', start: { year: 1730 } }],
+    ['after March 1800', { qualifier: 'after', start: { year: 1800, month: 3 } }],
+    ['est. 1700', { qualifier: 'estimated', start: { year: 1700 } }],
+    ['calculated 1700', { qualifier: 'calculated', start: { year: 1700 } }],
+    ['between 1715 and 1720', { qualifier: 'between', start: { year: 1715 }, end: { year: 1720 } }],
+    ['from 1715 to 1720', { qualifier: 'between', start: { year: 1715 }, end: { year: 1720 } }],
+    ['12 March 1890', { qualifier: 'exact', start: { year: 1890, month: 3, day: 12 } }],
+    ['March 12, 1890', { qualifier: 'exact', start: { year: 1890, month: 3, day: 12 } }],
+    ['12th of March 1890', { qualifier: 'exact', start: { year: 1890, month: 3, day: 12 } }],
+    ['on 1 Aug 1890', { qualifier: 'exact', start: { year: 1890, month: 8, day: 1 } }],
+    ['Dec 1890', { qualifier: 'exact', start: { year: 1890, month: 12 } }]
+  ])('parses %s whatever the interface language', (text, expected) => {
+    expect(parseFuzzyDate(text)).toEqual(expected)
+  })
+
+  it('formats in the requested language', () => {
+    const exact = { qualifier: 'exact', start: { year: 1890, month: 3, day: 12 } } as const
+    expect(formatFuzzyDate(exact, 'short', 'en')).toBe('12 Mar 1890')
+    expect(formatFuzzyDate(exact, 'long', 'en')).toBe('12 March 1890')
+    expect(formatFuzzyDate(exact, 'long', 'es')).toBe('12 de marzo de 1890')
+    expect(formatFuzzyDate({ qualifier: 'about', start: { year: 1750 } }, 'short', 'en')).toBe('abt. 1750')
+    expect(formatFuzzyDate({ qualifier: 'before', start: { year: 1730, month: 5 } }, 'long', 'en')).toBe('before May 1730')
+    expect(formatFuzzyDate({ qualifier: 'between', start: { year: 1715 }, end: { year: 1720 } }, 'short', 'en')).toBe('between 1715 and 1720')
+  })
+
+  it('reads back what it writes in either language', () => {
+    for (const locale of ['es', 'en'] as const) {
+      for (const date of [
+        { qualifier: 'exact', start: { year: 1890, month: 9, day: 2 } },
+        { qualifier: 'after', start: { year: 1800, month: 1 } },
+        { qualifier: 'between', start: { year: 1715, month: 4 }, end: { year: 1720 } }
+      ] as const) {
+        expect(parseFuzzyDate(formatFuzzyDate(date, 'long', locale))).toEqual(date)
+        expect(parseFuzzyDate(formatFuzzyDate(date, 'short', locale))).toEqual(date)
+      }
+    }
+  })
+})

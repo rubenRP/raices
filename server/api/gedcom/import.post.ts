@@ -1,8 +1,9 @@
 import { gunzipSync } from 'node:zlib'
 import { importGedcom } from '~~/server/services/gedcom'
 
-/** Largest GEDCOM accepted once decompressed. */
-const MAX_BYTES = 50 * 1024 * 1024
+/** Largest GEDCOM accepted once decompressed, in MB. */
+const MAX_MB = 50
+const MAX_BYTES = MAX_MB * 1024 * 1024
 
 /**
  * Imports a GEDCOM file sent as the raw request body. The client gzips it (Vercel caps request
@@ -11,15 +12,15 @@ const MAX_BYTES = 50 * 1024 * 1024
  */
 export default defineEventHandler(async (event) => {
   const body = await readRawBody(event, false)
-  if (!body?.length) throw createError({ statusCode: 400, statusMessage: 'Falta el archivo GEDCOM.' })
+  if (!body?.length) throw appError(400, 'gedcomMissing')
   let bytes: Uint8Array = body
   if (getRequestHeader(event, 'content-type')?.startsWith('application/gzip')) {
     try {
       bytes = gunzipSync(body, { maxOutputLength: MAX_BYTES })
     } catch {
-      throw createError({ statusCode: 400, statusMessage: 'El archivo es demasiado grande o está dañado (máximo 50 MB).' })
+      throw appError(400, 'gedcomTooLargeOrDamaged', { max: MAX_MB })
     }
   }
-  if (bytes.length > MAX_BYTES) throw createError({ statusCode: 400, statusMessage: 'El archivo es demasiado grande (máximo 50 MB).' })
-  return importGedcom(await useDb(), bytes, { dryRun: getQuery(event).dryRun === '1' })
+  if (bytes.length > MAX_BYTES) throw appError(400, 'gedcomTooLarge', { max: MAX_MB })
+  return importGedcom(await useDb(), bytes, { dryRun: getQuery(event).dryRun === '1', locale: requestLocale(event) })
 })

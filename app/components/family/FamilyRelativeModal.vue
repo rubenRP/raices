@@ -1,16 +1,7 @@
 <script setup lang="ts">
-import {
-  CHILD_RELATIONS,
-  CHILD_RELATION_LABELS,
-  FAMILY_KINDS,
-  FAMILY_KIND_LABELS,
-  SEXES,
-  SEX_LABELS,
-  type ChildRelation,
-  type FamilyKind,
-  type Sex
-} from '#shared/constants/domain'
+import { CHILD_RELATIONS, FAMILY_KINDS, SEXES, type ChildRelation, type FamilyKind, type Sex } from '#shared/constants/domain'
 import type { Person } from '#shared/types/api'
+import { enumItems } from '#shared/utils/labels'
 
 type RelativeMode = 'father' | 'mother' | 'parent' | 'partner' | 'child' | 'setPartner'
 
@@ -33,14 +24,15 @@ const emit = defineEmits<{ done: [relativeId: string] }>()
 
 const api = useApi()
 const notify = useNotify()
+const { t } = useI18n()
 
 const TITLES: Record<RelativeMode, string> = {
-  father: 'Añadir padre',
-  mother: 'Añadir madre',
-  parent: 'Añadir padre o madre',
-  partner: 'Añadir pareja',
-  child: 'Añadir hijo o hija',
-  setPartner: 'Indicar la pareja'
+  father: t('families.addFather'),
+  mother: t('families.addMother'),
+  parent: t('families.addParent'),
+  partner: t('families.addPartner'),
+  child: t('families.relative.addChild'),
+  setPartner: t('families.relative.setPartner')
 }
 
 const source = ref<'new' | 'existing'>('new')
@@ -63,12 +55,12 @@ watch(open, (value) => {
 }, { immediate: true })
 
 const sourceItems = [
-  { label: 'Persona nueva', value: 'new', icon: 'i-lucide-user-plus' },
-  { label: 'Ya está en el árbol', value: 'existing', icon: 'i-lucide-search' }
+  { label: t('families.relative.newPerson'), value: 'new', icon: 'i-lucide-user-plus' },
+  { label: t('families.relative.existingPerson'), value: 'existing', icon: 'i-lucide-search' }
 ]
-const relationItems = CHILD_RELATIONS.map(r => ({ value: r, label: CHILD_RELATION_LABELS[r] }))
-const kindItems = FAMILY_KINDS.map(k => ({ value: k, label: FAMILY_KIND_LABELS[k] }))
-const sexItems = SEXES.map(s => ({ value: s, label: SEX_LABELS[s] }))
+const relationItems = enumItems('childRelation', CHILD_RELATIONS)
+const kindItems = enumItems('familyKind', FAMILY_KINDS)
+const sexItems = enumItems('sex', SEXES)
 
 const showRelation = computed(() => ['father', 'mother', 'parent', 'child'].includes(props.mode))
 const showSex = computed(() => props.mode !== 'father' && props.mode !== 'mother')
@@ -100,7 +92,7 @@ async function submit() {
       })
       relativeId = result.relativeId
     }
-    notify.success('Familiar añadido')
+    notify.success(t('families.relative.added'))
     open.value = false
     emit('done', relativeId)
   } catch (error) {
@@ -131,7 +123,7 @@ async function submit() {
         />
         <UFormField
           v-if="source === 'existing'"
-          label="Persona"
+          :label="t('common.person')"
         >
           <PersonPicker
             v-model="existingId"
@@ -139,7 +131,7 @@ async function submit() {
           />
         </UFormField>
         <template v-else>
-          <UFormField label="Nombre">
+          <UFormField :label="t('common.givenNames')">
             <UInput
               v-model="form.givenNames"
               class="w-full"
@@ -147,13 +139,13 @@ async function submit() {
             />
           </UFormField>
           <div class="grid sm:grid-cols-2 gap-4">
-            <UFormField label="Primer apellido">
+            <UFormField :label="t('common.surname1')">
               <UInput
                 v-model="form.surname1"
                 class="w-full"
               />
             </UFormField>
-            <UFormField label="Segundo apellido">
+            <UFormField :label="t('common.surname2')">
               <UInput
                 v-model="form.surname2"
                 class="w-full"
@@ -162,7 +154,7 @@ async function submit() {
           </div>
           <UFormField
             v-if="showSex"
-            label="Sexo"
+            :label="t('common.sex')"
           >
             <USelect
               v-model="form.sex"
@@ -171,12 +163,12 @@ async function submit() {
             />
           </UFormField>
           <p class="text-xs text-dimmed">
-            Los apellidos vienen rellenados según la costumbre española; corrígelos si los documentos dicen otra cosa.
+            {{ t('families.relative.surnamesHint') }}
           </p>
         </template>
         <UFormField
           v-if="showRelation"
-          label="Tipo de filiación"
+          :label="t('families.relative.parentageType')"
         >
           <USelect
             v-model="relation"
@@ -186,7 +178,7 @@ async function submit() {
         </UFormField>
         <UFormField
           v-if="props.mode === 'partner'"
-          label="Tipo de unión"
+          :label="t('families.relative.unionType')"
         >
           <USelect
             v-model="familyKind"
@@ -201,7 +193,7 @@ async function submit() {
         <UButton
           color="neutral"
           variant="ghost"
-          label="Cancelar"
+          :label="t('common.cancel')"
           @click="open = false"
         />
         <UButton
@@ -209,7 +201,7 @@ async function submit() {
           form="relative-form"
           :loading="saving"
           :disabled="!canSave"
-          label="Añadir"
+          :label="t('common.add')"
         />
       </div>
     </template>

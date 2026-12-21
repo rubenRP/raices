@@ -1,17 +1,14 @@
 <script setup lang="ts">
-import {
-  EVENT_TYPE_LABELS,
-  PARTICIPANT_ROLE_LABELS,
-  type ParticipantRole
-} from '#shared/constants/domain'
+import type { ParticipantRole } from '#shared/constants/domain'
 import type { EventView, FamilyView, Person } from '#shared/types/api'
 import { approximateAge, formatFuzzyDate } from '#shared/utils/dates'
+import { enumLabel } from '#shared/utils/labels'
 import { displayName } from '#shared/utils/names'
 
 /**
  * The facts of a person's life in date order, set as the ledger of a register: date, fact and
  * place, with footnote calls to the sources that back each fact. Events where the person only
- * took part (as a godparent, a witness…) read "Madrina en el bautismo de X" and look lighter.
+ * took part (as a godparent, a witness…) read "Madrina · bautismo de X" and look lighter.
  */
 const props = defineProps<{
   events: EventView[]
@@ -21,6 +18,7 @@ const props = defineProps<{
   footnotes?: Record<string, number[]>
 }>()
 const emit = defineEmits<{ edit: [EventView], remove: [EventView], cite: [EventView] }>()
+const { t, locale } = useI18n()
 
 const NO_AGE = new Set(['birth', 'baptism'])
 
@@ -32,8 +30,9 @@ function roleOf(event: EventView): ParticipantRole | null {
 }
 
 function roleLabel(role: ParticipantRole): string {
-  if (role === 'godparent') return props.person.sex === 'female' ? 'Madrina' : props.person.sex === 'male' ? 'Padrino' : 'Padrino o madrina'
-  return PARTICIPANT_ROLE_LABELS[role]
+  if (role === 'godparent' && props.person.sex === 'female') return t('events.timeline.godmother')
+  if (role === 'godparent' && props.person.sex === 'male') return t('events.timeline.godfather')
+  return enumLabel('participantRole', role)
 }
 
 function partnerName(event: EventView): string | null {
@@ -43,22 +42,25 @@ function partnerName(event: EventView): string | null {
 }
 
 function principals(event: EventView): string {
-  return event.participants.filter(p => p.role === 'principal' && p.personId !== props.person.id).map(p => p.name).join(' y ')
+  const names = event.participants.filter(p => p.role === 'principal' && p.personId !== props.person.id).map(p => p.name)
+  return new Intl.ListFormat(locale.value, { type: 'conjunction' }).format(names)
 }
 
 const items = computed(() => props.events.map((event) => {
   const role = roleOf(event)
   const own = role === 'principal'
-  let title = EVENT_TYPE_LABELS[event.type]
-  if (event.value) title = event.type === 'other' ? event.value : `${title}: ${event.value}`
+  const typeLabel = enumLabel('eventType', event.type)
+  let title = typeLabel
+  if (event.value) title = event.type === 'other' ? event.value : t('events.timeline.withValue', { type: typeLabel, value: event.value })
   if (own && event.familyId) {
     const partner = partnerName(event)
-    if (partner) title = `${title} con ${partner}`
+    if (partner) title = t('events.timeline.withPartner', { event: title, partner })
   }
   let subtitle: string | null = null
   if (!own && role) {
-    const who = principals(event) || (event.familyPartnerIds.length ? 'una pareja' : '')
-    subtitle = `${roleLabel(role)} · ${EVENT_TYPE_LABELS[event.type].toLowerCase()}${who ? ` de ${who}` : ''}`
+    const who = principals(event) || (event.familyPartnerIds.length ? t('events.timeline.aCouple') : '')
+    const params = { role: roleLabel(role), event: typeLabel.toLowerCase(), who }
+    subtitle = who ? t('events.timeline.asParticipantOf', params) : t('events.timeline.asParticipant', params)
   }
   const age = own && !NO_AGE.has(event.type) ? approximateAge(props.person.birth?.date, event.date) : null
   const others = event.participants.filter(p => p.personId !== props.person.id && (own ? true : p.role !== 'principal'))
@@ -75,25 +77,25 @@ const items = computed(() => props.events.map((event) => {
           scope="col"
           class="w-32 pb-1.5 pr-4 font-semibold"
         >
-          Fecha
+          {{ t('common.date') }}
         </th>
         <th
           scope="col"
           class="pb-1.5 pr-4 font-semibold"
         >
-          Hecho
+          {{ t('events.timeline.event') }}
         </th>
         <th
           scope="col"
           class="hidden md:table-cell w-[30%] pb-1.5 pr-4 font-semibold"
         >
-          Lugar
+          {{ t('common.place') }}
         </th>
         <th
           scope="col"
           class="w-0 pb-1.5"
         >
-          <span class="sr-only">Acciones</span>
+          <span class="sr-only">{{ t('common.actions') }}</span>
         </th>
       </tr>
     </thead>
@@ -111,7 +113,7 @@ const items = computed(() => props.events.map((event) => {
           <span
             v-else
             class="text-dimmed"
-          >s. f.</span>
+          >{{ t('events.timeline.undated') }}</span>
         </td>
         <td class="py-2.5 pr-4">
           <p
@@ -129,14 +131,14 @@ const items = computed(() => props.events.map((event) => {
           >
             <NuxtLink
               v-if="item.event.place"
-              :to="`/lugares/${item.event.place.id}`"
+              :to="`/places/${item.event.place.id}`"
               class="md:hidden hover:text-primary"
             >{{ item.event.place.name }}</NuxtLink>
             <span
               v-if="item.event.place && item.age !== null && item.age > 0"
               class="md:hidden"
             > · </span>
-            <span v-if="item.age !== null && item.age > 0">a los {{ item.age }} años</span>
+            <span v-if="item.age !== null && item.age > 0">{{ t('events.timeline.atAge', { age: item.age }) }}</span>
           </p>
           <p
             v-if="item.event.description"
@@ -153,9 +155,9 @@ const items = computed(() => props.events.map((event) => {
               :key="p.id"
             >
               <span v-if="i > 0">; </span>
-              {{ PARTICIPANT_ROLE_LABELS[p.role] }}:
+              {{ enumLabel('participantRole', p.role) }}:
               <NuxtLink
-                :to="`/personas/${p.personId}`"
+                :to="`/people/${p.personId}`"
                 class="text-secondary hover:text-primary"
               >{{ p.name }}</NuxtLink>
             </template>
@@ -174,7 +176,7 @@ const items = computed(() => props.events.map((event) => {
         <td class="hidden md:table-cell py-3 pr-4 text-muted">
           <NuxtLink
             v-if="item.event.place"
-            :to="`/lugares/${item.event.place.id}`"
+            :to="`/places/${item.event.place.id}`"
             class="hover:text-primary"
           >
             {{ item.event.place.name }}
@@ -187,7 +189,7 @@ const items = computed(() => props.events.map((event) => {
               color="neutral"
               variant="ghost"
               icon="i-lucide-book-marked"
-              aria-label="Añadir fuente"
+              :aria-label="t('events.timeline.addSource')"
               @click="emit('cite', item.event)"
             />
             <UButton
@@ -195,7 +197,7 @@ const items = computed(() => props.events.map((event) => {
               color="neutral"
               variant="ghost"
               icon="i-lucide-pencil"
-              aria-label="Editar"
+              :aria-label="t('common.edit')"
               @click="emit('edit', item.event)"
             />
             <UButton
@@ -203,7 +205,7 @@ const items = computed(() => props.events.map((event) => {
               color="neutral"
               variant="ghost"
               icon="i-lucide-trash-2"
-              aria-label="Eliminar"
+              :aria-label="t('common.delete')"
               @click="emit('remove', item.event)"
             />
           </div>

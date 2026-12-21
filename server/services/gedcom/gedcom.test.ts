@@ -63,11 +63,17 @@ describe('reading GEDCOM values', () => {
   })
 
   it('reads place hierarchies', () => {
-    expect(parsePlaceText('San Andrés de las Puentes, Torre del Bierzo, León, España'))
+    expect(parsePlaceText('San Andrés de las Puentes, Torre del Bierzo, León, España', 'España'))
       .toEqual({ name: 'San Andrés de las Puentes', municipality: 'Torre del Bierzo', province: 'León', country: 'España' })
-    expect(parsePlaceText('Ponferrada, León')).toEqual({ name: 'Ponferrada', municipality: null, province: 'León', country: 'España' })
-    expect(parsePlaceText('Buenos Aires, Argentina')).toEqual({ name: 'Buenos Aires', municipality: null, province: null, country: 'Argentina' })
-    expect(parsePlaceText('Madrid')).toEqual({ name: 'Madrid', municipality: null, province: null, country: 'España' })
+    expect(parsePlaceText('Ponferrada, León', 'España')).toEqual({ name: 'Ponferrada', municipality: null, province: 'León', country: 'España' })
+    expect(parsePlaceText('Buenos Aires, Argentina', 'España')).toEqual({ name: 'Buenos Aires', municipality: null, province: null, country: 'Argentina' })
+    expect(parsePlaceText('Madrid', 'España')).toEqual({ name: 'Madrid', municipality: null, province: null, country: 'España' })
+  })
+
+  it('fills in the default country only when the place names none', () => {
+    expect(parsePlaceText('Rosario, Santa Fe', 'Argentina')).toEqual({ name: 'Rosario', municipality: 'Santa Fe', province: null, country: 'Argentina' })
+    expect(parsePlaceText('Astorga, León, Spain', '')).toEqual({ name: 'Astorga', municipality: null, province: 'León', country: 'España' })
+    expect(parsePlaceText('Springfield', '')).toEqual({ name: 'Springfield', municipality: null, province: null, country: '' })
   })
 
   it('guesses source kinds from titles', () => {
@@ -177,6 +183,14 @@ describe('reading a GEDCOM file from another program', () => {
     expect(byName('Ana').living).toBe(true)
   })
 
+  it('writes the notes it adds in the importing user\'s language', () => {
+    const english = readGedcom(FOREIGN, { now: new Date('2026-12-20'), locale: 'en' })
+    const manuel = english.persons.find(p => p.givenNames === 'Manuel')!.id
+    const death = english.events.find(e => e.type === 'death' && english.eventParticipants.some(p => p.eventId === e.id && p.personId === manuel))!
+    expect(death.notes).toBe('Date in the file: en invierno de 1790\n\nCause: fiebres')
+    expect(english.events.some(e => e.value === 'Engagement')).toBe(true)
+  })
+
   it('reads events, keeping what does not fit in the notes', () => {
     const manuel = byName('Manuel').id
     const own = plan.events.filter(e => plan.eventParticipants.some(p => p.eventId === e.id && p.personId === manuel && p.role === 'principal'))
@@ -224,10 +238,10 @@ describe('reading a GEDCOM file from another program', () => {
     expect(plan.researchTasks).toMatchObject([{ title: 'Buscar su testamento', personId: byName('Manuel').id }])
     expect(plan.mediaRefs).toEqual([{ file: 'C:\\fotos\\manuel.jpg', target: { personId: byName('Manuel').id } }])
     expect(plan.warnings).toEqual(expect.arrayContaining([
-      'Registros _CUSTOM no importados',
-      'Vínculos de filiación que formarían un ciclo, no importados',
-      'Fechas que no se han podido interpretar, guardadas en las notas',
-      'Relaciones sin un evento al que unirlas, guardadas en las notas de la persona'
+      { code: 'recordsSkipped', params: { tag: '_CUSTOM' }, count: 1 },
+      { code: 'cyclicLinks', params: {}, count: 1 },
+      { code: 'unparsedDates', params: {}, count: 1 },
+      { code: 'relationsWithoutEvent', params: {}, count: 1 }
     ]))
   })
 
@@ -260,7 +274,7 @@ describe('exporting and importing through the database', () => {
     await createEvent(db, eventInputSchema.parse({ type: 'burial', date: { qualifier: 'between', start: { year: 1790 }, end: { year: 1795 } }, participants: [{ personId: manuel.id }] }))
     const archive = await createRepository(db, repositoryInputSchema.parse({ name: 'Archivo Diocesano de Astorga', email: 'archivo@diocesis.es' }))
     const book = await createSource(db, sourceInputSchema.parse({ title: 'Libro 3 de bautismos', kind: 'parish_register', repositoryId: archive.id, callNumber: 'L-3' }))
-    await createCitation(db, citationInputSchema.parse({ sourceId: book.id, eventId: baptism.id, detail: 'f. 45v', quality: 'primary', transcription: 'En el lugar de San Andrés…' }))
+    await createCitation(db, citationInputSchema.parse({ sourceId: book.id, eventId: baptism.id, detail: 'f. 45v', quality: 'primary', transcription: 'En el lugar de San Andrés…' }), 'es')
 
     const josefa = await addRelative(db, manuel.id, addRelativeSchema.parse({ kind: 'partner', newPerson: { givenNames: 'Josefa', surname1: 'de la Fuente', sex: 'female' } }))
     await createEvent(db, eventInputSchema.parse({ type: 'marriage', familyId: josefa.familyId, date: { qualifier: 'about', start: { year: 1755 } }, participants: [{ personId: pedro.id, role: 'witness' }] }))
@@ -268,9 +282,9 @@ describe('exporting and importing through the database', () => {
     await addRelative(db, manuel.id, addRelativeSchema.parse({ kind: 'child', familyId: josefa.familyId, childRelation: 'adopted', newPerson: { givenNames: 'Ana', surname1: 'García', surname2: 'de la Fuente', sex: 'female', living: true, notes: 'Dato privado' } }))
     await createTask(db, taskInputSchema.parse({ title: 'Buscar su testamento', personId: manuel.id }))
     await createTask(db, taskInputSchema.parse({ title: 'Tarea cerrada', personId: manuel.id, status: 'done' }))
-    await createMedia(db, mediaInputSchema.parse({ pathname: `media/${'a'.repeat(64)}.jpg`, contentType: 'image/jpeg', size: 10, title: 'Partida de bautismo', links: [{ eventId: baptism.id }] }))
+    await createMedia(db, mediaInputSchema.parse({ pathname: `media/${'a'.repeat(64)}.jpg`, contentType: 'image/jpeg', size: 10, title: 'Partida de bautismo', links: [{ eventId: baptism.id }] }), 'es')
 
-    gedcom = await exportGedcom(db, { includeLiving: true, now: new Date('2026-12-20') })
+    gedcom = await exportGedcom(db, { includeLiving: true, locale: 'es', now: new Date('2026-12-20') })
   }, 60_000)
 
   it('writes a standard header and the data', () => {
@@ -287,7 +301,7 @@ describe('exporting and importing through the database', () => {
   })
 
   it('redacts living people unless asked not to', async () => {
-    const redacted = await exportGedcom(source, { includeLiving: false })
+    const redacted = await exportGedcom(source, { includeLiving: false, locale: 'es' })
     expect(redacted).toContain('1 NAME Privado //\r\n1 SEX F\r\n1 RESN privacy\r\n1 FAMC')
     expect(redacted).not.toContain('Ana')
     expect(redacted).not.toContain('Dato privado')
@@ -295,15 +309,27 @@ describe('exporting and importing through the database', () => {
     expect(gedcom).toContain('Dato privado')
   })
 
+  it('writes its own words in the exporting user\'s language, and reads them back', async () => {
+    const english = await exportGedcom(source, { includeLiving: false, locale: 'en' })
+    expect(english).toContain('1 LANG English')
+    expect(english).toContain('2 RELA Godfather (Baptism)')
+    expect(english).toContain('2 RELA Witness (Marriage)')
+    expect(english).toContain('1 NAME Private //')
+    const plan = readGedcom(english, { locale: 'en' })
+    const pedro = plan.persons.find(p => p.givenNames === 'Pedro')!
+    const baptism = plan.events.find(e => e.type === 'baptism')!
+    expect(plan.eventParticipants).toContainEqual(expect.objectContaining({ eventId: baptism.id, personId: pedro.id, role: 'godparent' }))
+  })
+
   it('reports a dry run without writing anything', async () => {
-    const summary = await importGedcom(target, encode(gedcom), { dryRun: true })
+    const summary = await importGedcom(target, encode(gedcom), { dryRun: true, locale: 'es' })
     expect(summary).toMatchObject({ persons: 4, living: 1, families: 1, sources: 1, repositories: 1, citations: 1, newPlaces: 1, tasks: 1, mediaLinks: 0 })
-    expect(summary.warnings[0]).toMatch(/Un archivo de fotos o documentos no se ha importado/)
+    expect(summary.warnings).toEqual([{ code: 'mediaNotImported', params: {}, count: 1 }])
     expect(await listPersons(target)).toEqual([])
   })
 
   it('imports its own export back', async () => {
-    const summary = await importGedcom(target, encode(gedcom), { dryRun: false })
+    const summary = await importGedcom(target, encode(gedcom), { dryRun: false, locale: 'es' })
     expect(summary.persons).toBe(4)
 
     const people = await listPersons(target)
@@ -313,7 +339,7 @@ describe('exporting and importing through the database', () => {
     expect(manuel.death?.date).toEqual({ qualifier: 'between', start: { year: 1790 }, end: { year: 1795 } })
     expect(await listNames(target, manuel.id)).toMatchObject([{ kind: 'religious', givenNames: 'Manuel Antonio', surname1: 'García' }])
 
-    const detail = await getPersonDetail(target, manuel.id)
+    const detail = await getPersonDetail(target, manuel.id, 'es')
     expect(detail.person.notes).toBe('Labrador de San Andrés')
     expect(detail.families[0]?.partner2?.givenNames).toBe('Josefa')
     expect(detail.families[0]?.kind).toBe('marriage')
@@ -333,7 +359,7 @@ describe('exporting and importing through the database', () => {
     expect(census).toHaveLength(1)
     expect(census[0]!.participants.map(p => p.name).sort()).toEqual(['Josefa de la Fuente', 'Manuel García López'])
 
-    const citations = await listCitationsForPerson(target, manuel.id)
+    const citations = await listCitationsForPerson(target, manuel.id, 'es')
     expect(citations).toMatchObject([{ detail: 'f. 45v', quality: 'primary', transcription: 'En el lugar de San Andrés…' }])
     expect(await listSources(target)).toMatchObject([{ title: 'Libro 3 de bautismos', kind: 'parish_register', callNumber: 'L-3', repositoryName: 'Archivo Diocesano de Astorga' }])
     expect(await listTasks(target, { personId: manuel.id })).toMatchObject([{ title: 'Buscar su testamento', status: 'todo' }])
@@ -341,7 +367,7 @@ describe('exporting and importing through the database', () => {
 
   it('reuses places already saved and links files already stored', async () => {
     const before = (await listPlaces(source)).length
-    const summary = await importGedcom(source, encode(gedcom), { dryRun: false })
+    const summary = await importGedcom(source, encode(gedcom), { dryRun: false, locale: 'es' })
     expect(summary).toMatchObject({ newPlaces: 0, reusedPlaces: 1, mediaLinks: 1, warnings: [] })
     expect(await listPlaces(source)).toHaveLength(before)
     expect((await getGraph(source)).persons).toHaveLength(8)

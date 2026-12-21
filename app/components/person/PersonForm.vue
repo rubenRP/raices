@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { isBrowserImage } from '#shared/utils/format'
+import { enumItems } from '#shared/utils/labels'
 import { mediaTitle } from '#shared/utils/media'
-import { SEXES, SEX_LABELS, type Sex } from '#shared/constants/domain'
+import { SEXES, type Sex } from '#shared/constants/domain'
 import type { MediaItem, Person } from '#shared/types/api'
 
 /**
@@ -17,6 +18,7 @@ const emit = defineEmits<{ saved: [Person], cancel: [] }>()
 
 const api = useApi()
 const notify = useNotify()
+const { t } = useI18n()
 
 const state = reactive({
   givenNames: props.person?.givenNames ?? props.initial.givenNames ?? '',
@@ -30,7 +32,7 @@ const state = reactive({
 })
 const saving = ref(false)
 
-const sexItems = SEXES.map(s => ({ value: s, label: SEX_LABELS[s] }))
+const sexItems = enumItems('sex', SEXES)
 const images = computed(() => props.media.filter(m => isBrowserImage(m.contentType)))
 const hasName = computed(() => (state.givenNames + state.surname1 + state.surname2).trim().length > 0)
 
@@ -56,39 +58,39 @@ async function save() {
     @submit.prevent="save"
   >
     <UFormField
-      label="Nombre"
-      help="Nombre de pila, compuesto si lo es: «José María»."
+      :label="t('common.givenNames')"
+      :help="t('people.form.givenNamesHelp')"
     >
       <UInput
         v-model="state.givenNames"
-        placeholder="Manuel"
+        :placeholder="t('people.form.givenNamesPlaceholder')"
         class="w-full"
         autofocus
       />
     </UFormField>
     <div class="grid sm:grid-cols-2 gap-4">
-      <UFormField label="Primer apellido">
+      <UFormField :label="t('common.surname1')">
         <UInput
           v-model="state.surname1"
-          placeholder="García"
+          :placeholder="t('people.form.surname1Placeholder')"
           class="w-full"
         />
       </UFormField>
-      <UFormField label="Segundo apellido">
+      <UFormField :label="t('common.surname2')">
         <UInput
           v-model="state.surname2"
-          placeholder="Álvarez"
+          :placeholder="t('people.form.surname2Placeholder')"
           class="w-full"
         />
       </UFormField>
-      <UFormField label="Apodo">
+      <UFormField :label="t('common.nickname')">
         <UInput
           v-model="state.nickname"
-          placeholder="«el Tío Manolo»"
+          :placeholder="t('people.form.nicknamePlaceholder')"
           class="w-full"
         />
       </UFormField>
-      <UFormField label="Sexo">
+      <UFormField :label="t('common.sex')">
         <USelect
           v-model="state.sex"
           :items="sexItems"
@@ -98,12 +100,12 @@ async function save() {
     </div>
     <USwitch
       v-model="state.living"
-      label="Vive"
-      description="Las personas vivas se marcan para tratarlas con más cuidado."
+      :label="t('people.living')"
+      :description="t('people.form.livingDescription')"
     />
     <UFormField
       v-if="images.length"
-      label="Foto de perfil"
+      :label="t('people.profilePhoto')"
     >
       <div class="flex flex-wrap gap-2">
         <button
@@ -112,7 +114,7 @@ async function save() {
           :class="state.photoMediaId === null && 'ring-2 ring-primary'"
           @click="state.photoMediaId = null"
         >
-          Sin foto
+          {{ t('people.form.noPhoto') }}
         </button>
         <button
           v-for="image in images"
@@ -120,7 +122,7 @@ async function save() {
           type="button"
           class="rounded-md"
           :class="state.photoMediaId === image.id && 'ring-2 ring-primary ring-offset-2 ring-offset-default'"
-          :aria-label="`Usar ${mediaTitle(image)} como foto`"
+          :aria-label="t('people.form.usePhoto', { title: mediaTitle(image) })"
           @click="state.photoMediaId = image.id"
         >
           <MediaThumb
@@ -130,12 +132,12 @@ async function save() {
         </button>
       </div>
     </UFormField>
-    <UFormField label="Notas">
+    <UFormField :label="t('common.notes')">
       <UTextarea
         v-model="state.notes"
         :rows="3"
         autoresize
-        placeholder="Lo que sabes de su vida, de dónde viene cada dato, dudas…"
+        :placeholder="t('people.form.notesPlaceholder')"
         class="w-full"
       />
     </UFormField>
@@ -143,20 +145,20 @@ async function save() {
       v-if="!hasName"
       class="text-xs text-error"
     >
-      Escribe al menos un nombre o un apellido.
+      {{ t('errors.nameOrSurnameRequired') }}
     </p>
     <div class="flex justify-end gap-2">
       <UButton
         color="neutral"
         variant="ghost"
-        label="Cancelar"
+        :label="t('common.cancel')"
         @click="emit('cancel')"
       />
       <UButton
         type="submit"
         :loading="saving"
         :disabled="!hasName"
-        :label="props.person ? 'Guardar cambios' : 'Crear persona'"
+        :label="props.person ? t('common.saveChanges') : t('people.form.create')"
       />
     </div>
   </form>

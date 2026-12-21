@@ -6,7 +6,7 @@ import type { Db } from '../utils/db'
 import { createEvent, listEvents } from './events'
 import { createMedia } from './media'
 import { addRelative, createPerson, deletePerson, getGraph, getPersonDetail, listPersons, setChild } from './people'
-import { createPlace, getStats, importPlace } from './places'
+import { createPlace, getDefaultCountry, getSettings, getStats, importPlace, updateSettings } from './places'
 import { createCitation, createSource, listCitationsForPerson } from './sources'
 import { createTask, updateTask } from './tasks'
 
@@ -29,7 +29,7 @@ describe('people and families', () => {
     const sister = await relative(father.relativeId, { kind: 'child', familyId: father.familyId, newPerson: { givenNames: 'Ana', surname1: 'Rodríguez', sex: 'female' } })
     expect(sister.familyId).toBe(father.familyId)
 
-    const detail = await getPersonDetail(db, me.id)
+    const detail = await getPersonDetail(db, me.id, 'es')
     expect(detail.parentFamilies).toHaveLength(1)
     const parents = detail.parentFamilies[0]!
     expect(parents.partner1?.givenNames).toBe('José')
@@ -43,7 +43,7 @@ describe('people and families', () => {
     const bio = await relative(child.id, { kind: 'father', newPerson: { givenNames: 'Bio' } })
     const adoptive = await relative(child.id, { kind: 'father', childRelation: 'adopted', newPerson: { givenNames: 'Adoptivo' } })
     expect(adoptive.familyId).not.toBe(bio.familyId)
-    const detail = await getPersonDetail(db, child.id)
+    const detail = await getPersonDetail(db, child.id, 'es')
     expect(detail.parentFamilies.map(f => f.relation).sort()).toEqual(['adopted', 'biological'])
   })
 
@@ -53,7 +53,7 @@ describe('people and families', () => {
     const second = await relative(widower.id, { kind: 'partner', newPerson: { givenNames: 'Segunda', sex: 'female' } })
     await relative(widower.id, { kind: 'child', familyId: first.familyId, newPerson: { givenNames: 'Hijo1' } })
     await relative(widower.id, { kind: 'child', familyId: second.familyId, newPerson: { givenNames: 'Hijo2' } })
-    const detail = await getPersonDetail(db, widower.id)
+    const detail = await getPersonDetail(db, widower.id, 'es')
     expect(detail.families).toHaveLength(2)
     expect(detail.families.map(f => f.children.map(c => c.person.givenNames))).toEqual([['Hijo1'], ['Hijo2']])
   })
@@ -61,7 +61,7 @@ describe('people and families', () => {
   it('refuses links that create cycles', async () => {
     const grandpa = await person({ givenNames: 'Abuelo' })
     const dad = await relative(grandpa.id, { kind: 'child', newPerson: { givenNames: 'Padre' } })
-    await expect(relative(dad.relativeId, { kind: 'child', existingPersonId: grandpa.id })).rejects.toThrow(/ciclo/)
+    await expect(relative(dad.relativeId, { kind: 'child', existingPersonId: grandpa.id })).rejects.toMatchObject({ statusCode: 400, data: { code: 'ancestorCycle' } })
     await expect(setChild(db, dad.familyId, grandpa.id)).rejects.toThrow()
   })
 
@@ -98,14 +98,14 @@ describe('events, sources and summaries', () => {
     const godfather = await person({ givenNames: 'Padrino' })
     const marriage = await createEvent(db, eventInputSchema.parse({ type: 'marriage', familyId: wife.familyId, date: { qualifier: 'exact', start: { year: 1760 } }, participants: [{ personId: godfather.id, role: 'witness' }] }))
 
-    const wifeDetail = await getPersonDetail(db, wife.relativeId)
+    const wifeDetail = await getPersonDetail(db, wife.relativeId, 'es')
     expect(wifeDetail.events.map(e => e.id)).toContain(marriage.id)
-    const witnessDetail = await getPersonDetail(db, godfather.id)
+    const witnessDetail = await getPersonDetail(db, godfather.id, 'es')
     expect(witnessDetail.events[0]?.participants[0]?.role).toBe('witness')
 
     const source = await createSource(db, sourceInputSchema.parse({ title: 'Libro 2 de matrimonios', kind: 'parish_register' }))
-    await createCitation(db, citationInputSchema.parse({ sourceId: source.id, eventId: marriage.id, detail: 'f. 12v', quality: 'primary' }))
-    const citations = await listCitationsForPerson(db, husband.id)
+    await createCitation(db, citationInputSchema.parse({ sourceId: source.id, eventId: marriage.id, detail: 'f. 12v', quality: 'primary' }), 'es')
+    const citations = await listCitationsForPerson(db, husband.id, 'es')
     expect(citations).toHaveLength(1)
     expect(citations[0]?.targetLabel).toBe('Matrimonio')
   })
@@ -141,7 +141,7 @@ describe('importing places from the map', () => {
 
   it('creates the place with the coordinates resolved from the provider', async () => {
     const refs: string[] = []
-    const place = await importPlace(db, suggestion(), async (ref) => {
+    const place = await importPlace(db, suggestion(), 'es', async (ref) => {
       refs.push(ref)
       return { latitude: 42.5866, longitude: -6.337 }
     })
@@ -151,22 +151,51 @@ describe('importing places from the map', () => {
 
   it('reuses a place saved by hand and fills in what it lacked', async () => {
     const manual = await createPlace(db, placeInputSchema.parse({ name: 'Villar de las Traviesas' }))
-    const place = await importPlace(db, suggestion({ ref: 'cartociudad:poblacion:1', name: 'Villar de las Traviesas', latitude: 42.6, longitude: -6.4 }), async () => null)
+    const place = await importPlace(db, suggestion({ ref: 'cartociudad:poblacion:1', name: 'Villar de las Traviesas', latitude: 42.6, longitude: -6.4 }), 'es', async () => null)
     expect(place.id).toBe(manual.id)
     expect(place).toMatchObject({ municipality: 'Torre del Bierzo', province: 'León', latitude: 42.6, longitude: -6.4 })
   })
 
   it('does not look coordinates up again for a complete place', async () => {
-    const first = await importPlace(db, suggestion({ ref: 'photon:R1', name: 'Rosario', municipality: null, province: 'Santa Fe', country: 'Argentina', latitude: -32.96, longitude: -60.66 }), async () => null)
-    const again = await importPlace(db, suggestion({ ref: 'photon:R1', name: 'Rosario', municipality: null, province: 'Santa Fe', country: 'Argentina', latitude: -32.96, longitude: -60.66 }), async () => {
+    const first = await importPlace(db, suggestion({ ref: 'photon:R1', name: 'Rosario', municipality: null, province: 'Santa Fe', country: 'Argentina', latitude: -32.96, longitude: -60.66 }), 'es', async () => null)
+    const again = await importPlace(db, suggestion({ ref: 'photon:R1', name: 'Rosario', municipality: null, province: 'Santa Fe', country: 'Argentina', latitude: -32.96, longitude: -60.66 }), 'es', async () => {
       throw new Error('should not resolve')
     })
     expect(again.id).toBe(first.id)
   })
+
+  it('reads a blank country as the default country', async () => {
+    const abroad = (name: string) => suggestion({ ref: `photon:R${name.length}`, name, municipality: null, province: 'Santa Fe', country: 'Argentina', latitude: -31, longitude: -61 })
+    const inSpain = await createPlace(db, placeInputSchema.parse({ name: 'Esperanza', country: '' }))
+    expect((await importPlace(db, abroad('Esperanza'), 'es', async () => null)).id).not.toBe(inSpain.id)
+    try {
+      await updateSettings(db, { defaultCountry: 'Argentina' })
+      const inArgentina = await createPlace(db, placeInputSchema.parse({ name: 'Rafaela', country: '' }))
+      expect((await importPlace(db, abroad('Rafaela'), 'es', async () => null)).id).toBe(inArgentina.id)
+    } finally {
+      await updateSettings(db, { defaultCountry: null })
+    }
+  })
+})
+
+describe('settings', () => {
+  it('leaves the default country to the language until it is set', async () => {
+    expect((await getSettings(db)).defaultCountry).toBeNull()
+    expect(await getDefaultCountry(db, 'es')).toBe('España')
+    expect(await getDefaultCountry(db, 'en')).toBe('')
+    try {
+      expect(await updateSettings(db, { defaultCountry: 'Argentina' })).toMatchObject({ defaultCountry: 'Argentina' })
+      expect(await getDefaultCountry(db, 'en')).toBe('Argentina')
+      await updateSettings(db, { defaultCountry: '' })
+      expect(await getDefaultCountry(db, 'es')).toBe('')
+    } finally {
+      await updateSettings(db, { defaultCountry: null })
+    }
+  })
 })
 
 describe('completeness', () => {
-  const entry = async (personId: string) => (await getCompleteness(db)).persons.find(p => p.person.id === personId)
+  const entry = async (personId: string) => (await getCompleteness(db, 'es')).persons.find(p => p.person.id === personId)
 
   it('counts a citation on a union or a direct one as a source', async () => {
     const husband = await person({ givenNames: 'Ramiro', sex: 'male' })
@@ -175,8 +204,8 @@ describe('completeness', () => {
     const cited = await person({ givenNames: 'Citado' })
     const marriage = await createEvent(db, eventInputSchema.parse({ type: 'marriage', familyId: wife.familyId, participants: [] }))
     const source = await createSource(db, sourceInputSchema.parse({ title: 'Libro 4 de matrimonios', kind: 'parish_register' }))
-    await createCitation(db, citationInputSchema.parse({ sourceId: source.id, eventId: marriage.id }))
-    await createCitation(db, citationInputSchema.parse({ sourceId: source.id, personId: cited.id }))
+    await createCitation(db, citationInputSchema.parse({ sourceId: source.id, eventId: marriage.id }), 'es')
+    await createCitation(db, citationInputSchema.parse({ sourceId: source.id, personId: cited.id }), 'es')
 
     expect((await entry(husband.id))?.pending).not.toContain('source')
     expect((await entry(wife.relativeId))?.pending).not.toContain('source')
@@ -186,17 +215,17 @@ describe('completeness', () => {
 
   it('skips a check, leaves it out of the total and restores it', async () => {
     const p = await person({ givenNames: 'Olvidada', sex: 'female' })
-    const before = await getCompleteness(db)
+    const before = await getCompleteness(db, 'es')
     await skipCheck(db, p.id, 'father')
     await skipCheck(db, p.id, 'father')
-    const after = await getCompleteness(db)
+    const after = await getCompleteness(db, 'es')
     expect(after.total).toBe(before.total - 1)
     expect((await entry(p.id))?.pending).not.toContain('father')
     expect(after.skipped).toContainEqual(expect.objectContaining({ check: 'father', person: expect.objectContaining({ id: p.id }) }))
 
     await restoreCheck(db, p.id, 'father')
     expect((await entry(p.id))?.pending).toContain('father')
-    expect((await getCompleteness(db)).total).toBe(before.total)
+    expect((await getCompleteness(db, 'es')).total).toBe(before.total)
   })
 
   it('refuses to skip a check of an unknown person', async () => {
@@ -207,7 +236,7 @@ describe('completeness', () => {
     const p = await person({ givenNames: 'Borrable' })
     await skipCheck(db, p.id, 'birth')
     await deletePerson(db, p.id)
-    expect((await getCompleteness(db)).skipped.some(s => s.person.id === p.id)).toBe(false)
+    expect((await getCompleteness(db, 'es')).skipped.some(s => s.person.id === p.id)).toBe(false)
   })
 })
 
@@ -219,8 +248,8 @@ describe('media', () => {
     const input = (personId: string, title: string) => mediaInputSchema.parse({
       pathname, contentType: 'image/jpeg', size: 10, title, links: [{ personId }]
     })
-    const first = await createMedia(db, input(a.id, 'Retrato'))
-    const second = await createMedia(db, input(b.id, 'Otro título'))
+    const first = await createMedia(db, input(a.id, 'Retrato'), 'es')
+    const second = await createMedia(db, input(b.id, 'Otro título'), 'es')
     expect(first.duplicate).toBe(false)
     expect(second.duplicate).toBe(true)
     expect(second.id).toBe(first.id)

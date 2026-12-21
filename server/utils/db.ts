@@ -29,5 +29,5 @@ async function createDb(): Promise<Db> {
     const { createLocalDb } = await import('../db/local')
     return createLocalDb('.data/pglite')
   }
-  throw createError({ statusCode: 500, statusMessage: 'Falta DATABASE_URL en la configuración del servidor.' })
+  throw appError(500, 'databaseUrlMissing')
 }

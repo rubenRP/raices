@@ -197,3 +197,21 @@ describe('generationLabel', () => {
     expect(generationLabel(9)).toBe('8.ª generación')
   })
 })
+
+describe('English kinship labels', () => {
+  it('names ancestors, descendants and generations', async () => {
+    const { ancestorLabel, descendantLabel } = await import('./view')
+    expect(ancestorLabel(2, 'male', 'en')).toBe('father')
+    expect(ancestorLabel(5, 'female', 'en')).toBe('paternal grandmother')
+    expect(ancestorLabel(12, 'male', 'en')).toBe('maternal great-grandfather')
+    expect(ancestorLabel(16, 'unknown', 'en')).toBe('paternal 2nd great-grandparent')
+    expect(ancestorLabel(64, 'female', 'en')).toBe('paternal 4th great-grandmother')
+    expect(descendantLabel(1, 'female', 'en')).toBe('daughter')
+    expect(descendantLabel(3, 'unknown', 'en')).toBe('great-grandchild')
+    expect(descendantLabel(5, 'male', 'en')).toBe('3rd great-grandson')
+    expect(generationLabel(2, 'en')).toBe('Parents')
+    expect(generationLabel(4, 'en')).toBe('Great-grandparents')
+    expect(generationLabel(5, 'en')).toBe('2nd great-grandparents')
+    expect(generationLabel(13, 'en')).toBe('10th great-grandparents')
+  })
+})

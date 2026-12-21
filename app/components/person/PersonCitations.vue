@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { EVENT_TYPE_LABELS } from '#shared/constants/domain'
 import type { CitationView, EventView } from '#shared/types/api'
 import { formatFuzzyDate } from '#shared/utils/dates'
+import { enumLabel } from '#shared/utils/labels'
 
 /**
  * Sources that back up what we know about the person: about the person in general or about one of
@@ -20,6 +20,7 @@ const emit = defineEmits<{ changed: [] }>()
 const api = useApi()
 const notify = useNotify()
 const confirm = useConfirm()
+const { t } = useI18n()
 
 const open = ref(false)
 const editing = ref<CitationView | null>(null)
@@ -27,10 +28,10 @@ const editing = ref<CitationView | null>(null)
 const target = ref<string>('person')
 
 const targetItems = computed(() => [
-  { value: 'person', label: 'La persona en general' },
+  { value: 'person', label: t('people.citations.targetPerson') },
   ...props.events.map(e => ({
     value: e.id,
-    label: [EVENT_TYPE_LABELS[e.type], e.value, formatFuzzyDate(e.date), e.place?.name].filter(Boolean).join(' · ')
+    label: [enumLabel('eventType', e.type), e.value, formatFuzzyDate(e.date), e.place?.name].filter(Boolean).join(' · ')
   }))
 ])
 
@@ -46,12 +47,12 @@ function edit(citation: CitationView) {
 }
 
 async function remove(citation: CitationView) {
-  if (!await confirm({ title: '¿Eliminar esta cita?', description: `${citation.sourceTitle}${citation.detail ? `, ${citation.detail}` : ''}` })) return
+  if (!await confirm({ title: t('people.citations.deleteTitle'), description: `${citation.sourceTitle}${citation.detail ? `, ${citation.detail}` : ''}` })) return
   try {
     await api(`/api/citations/${citation.id}`, { method: 'DELETE' })
     emit('changed')
   } catch (error) {
-    notify.error(error, 'No se ha podido eliminar')
+    notify.error(error, t('common.deleteFailed'))
   }
 }
 
@@ -83,18 +84,18 @@ defineExpose({ start })
       v-else
       class="text-sm text-dimmed"
     >
-      Todavía no hay fuentes. Anota de qué partida, acta o padrón sale cada dato.
+      {{ t('people.citations.empty') }}
     </p>
 
     <UModal
       v-model:open="open"
-      :title="editing ? 'Editar cita' : 'Añadir fuente'"
+      :title="editing ? t('people.citations.edit') : t('people.citations.add')"
     >
       <template #body>
         <div class="space-y-4">
           <UFormField
             v-if="!editing"
-            label="¿Qué respalda?"
+            :label="t('people.citations.whatSupports')"
           >
             <USelect
               v-model="target"

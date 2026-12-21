@@ -13,6 +13,7 @@ const props = defineProps<{
   selected: boolean
 }>()
 const emit = defineEmits<{ place: [placeId: string] }>()
+const { t } = useI18n()
 
 const hasCoordinates = computed(() => props.event.place?.latitude != null && props.event.place?.longitude != null)
 </script>
@@ -53,7 +54,7 @@ const hasCoordinates = computed(() => props.event.place?.latitude != null && pro
           v-if="props.event.place && hasCoordinates"
           type="button"
           class="inline-flex items-center gap-0.5 hover:text-primary underline-offset-2 hover:underline"
-          :title="`Ver ${props.event.place.name} en el mapa`"
+          :title="t('timeline.viewPlaceOnMap', { place: props.event.place.name })"
           @click="emit('place', props.event.place.id)"
         >
           <UIcon
@@ -72,10 +73,10 @@ const hasCoordinates = computed(() => props.event.place?.latitude != null && pro
           :key="person.id"
         >
           <template v-if="i > 0">
-            {{ i === props.people.length - 1 ? ' y ' : ', ' }}
+            {{ i === props.people.length - 1 ? ` ${t('timeline.and')} ` : ', ' }}
           </template>
           <NuxtLink
-            :to="`/personas/${person.id}`"
+            :to="`/people/${person.id}`"
             class="text-toned hover:text-primary hover:underline underline-offset-2"
           >{{ person.name }}</NuxtLink>
         </template>

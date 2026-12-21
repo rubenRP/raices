@@ -4,9 +4,10 @@ const props = withDefaults(defineProps<{
   description?: string
   confirmLabel?: string
   danger?: boolean
-}>(), { confirmLabel: 'Eliminar', danger: true, description: undefined })
+}>(), { confirmLabel: undefined, danger: true, description: undefined })
 
 const emit = defineEmits<{ close: [boolean] }>()
+const { t } = useI18n()
 </script>
 
 <template>
@@ -20,12 +21,12 @@ const emit = defineEmits<{ close: [boolean] }>()
       <UButton
         color="neutral"
         variant="ghost"
-        label="Cancelar"
+        :label="t('common.cancel')"
         @click="emit('close', false)"
       />
       <UButton
         :color="props.danger ? 'error' : 'primary'"
-        :label="props.confirmLabel"
+        :label="props.confirmLabel ?? t('common.delete')"
         autofocus
         @click="emit('close', true)"
       />

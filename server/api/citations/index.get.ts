@@ -5,5 +5,5 @@ const querySchema = z.object({ sourceId: z.uuid().optional(), eventId: z.uuid().
 
 export default defineEventHandler(async (event) => {
   const query = await getValidatedQuery(event, q => querySchema.parse(q))
-  return listCitations(await useDb(), query)
+  return listCitations(await useDb(), query, requestLocale(event))
 })

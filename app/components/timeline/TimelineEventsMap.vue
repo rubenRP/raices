@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import 'leaflet/dist/leaflet.css'
 import type { CircleMarker, Map as LeafletMap } from 'leaflet'
-import { EVENT_TYPE_LABELS } from '#shared/constants/domain'
 import { formatFuzzyDate } from '#shared/utils/dates'
+import { enumLabel } from '#shared/utils/labels'
 import { binOf, type PlaceMarker } from '#shared/utils/tree/timeline'
 
 /**
@@ -15,6 +15,7 @@ const props = defineProps<{
   selectedId: string | null
 }>()
 const emit = defineEmits<{ select: [placeId: string] }>()
+const { t, locale } = useI18n()
 
 const colorMode = useColorMode()
 /* Validated ordinal ramps (dataviz checker): oldest bin last. */
@@ -51,15 +52,15 @@ function popupContent(marker: PlaceMarker): HTMLElement {
   const list = document.createElement('ul')
   for (const event of marker.events.slice(0, 12)) {
     const item = document.createElement('li')
-    const who = event.participants.filter(p => p.role === 'principal').map(p => p.name).join(' y ')
-    item.textContent = [formatFuzzyDate(event.date), EVENT_TYPE_LABELS[event.type], who].filter(Boolean).join(' · ')
+    const who = new Intl.ListFormat(locale.value, { type: 'conjunction' }).format(event.participants.filter(p => p.role === 'principal').map(p => p.name))
+    item.textContent = [formatFuzzyDate(event.date), enumLabel('eventType', event.type), who].filter(Boolean).join(' · ')
     list.append(item)
   }
   root.append(list)
   if (marker.events.length > 12) {
     const more = document.createElement('p')
     more.className = 'timeline-popup-more'
-    more.textContent = `y ${marker.events.length - 12} más`
+    more.textContent = t('timeline.map.more', { n: marker.events.length - 12 })
     root.append(more)
   }
   return root
@@ -78,7 +79,7 @@ function draw() {
       fillOpacity: 0.92
     })
     circle.bindPopup(() => popupContent(marker), { maxWidth: 280 })
-    circle.bindTooltip(`${marker.name} · ${marker.events.length} ${marker.events.length === 1 ? 'hecho' : 'hechos'}`)
+    circle.bindTooltip(t('timeline.map.tooltip', { place: marker.name, events: t('timeline.eventsCount', marker.events.length) }))
     circle.on('click', () => emit('select', marker.placeId))
     circle.addTo(map)
     circles.set(marker.placeId, circle)
@@ -136,7 +137,7 @@ defineExpose({ fitToMarkers })
     ref="el"
     class="timeline-map size-full rounded-lg ring-1 ring-default overflow-hidden"
     role="region"
-    aria-label="Mapa de los lugares de la cronología"
+    :aria-label="t('timeline.map.label')"
   />
 </template>
 

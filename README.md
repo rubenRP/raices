@@ -3,7 +3,8 @@
 A private, single-user web app to build and explore a family tree: people, families, events,
 occupations, sources and citations, certificates and photos, and the research still to do.
 
-The UI is in Spanish. Code and docs are in English.
+The UI is in Spanish and English: each browser follows its own language until you pick one in
+Settings. Code and docs are in English.
 
 ## Features
 
@@ -15,7 +16,10 @@ The UI is in Spanish. Code and docs are in English.
 - **Place search** while typing: Spanish villages, municipalities, churches and cemeteries from
   CartoCiudad (IGN), and places abroad from Photon (OpenStreetMap). One click saves the place
   with its municipality, province and coordinates, reusing it if it already exists.
-- **Fuzzy dates** as old records give them: «hacia 1750», «antes de 1730», «entre 1715 y 1720».
+- **Fuzzy dates** as old records give them, typed in either language: «hacia 1750», «antes de
+  1730», «entre 1715 y 1720», "about 1750", "before 1730", "between 1715 and 1720".
+- **Default country** for places that name none (Spain while the UI is in Spanish, none in
+  English, until you set one in Settings). Lists leave it out and the GEDCOM import fills it in.
 - **Sources and citations**: which parish book, civil registry entry or census supports each fact,
   where in it (folio, page) and its transcription. Archives (repositories) with contact details.
 - **Documents and photos** in a private Vercel Blob store, linked to people, events and sources. Files are stored under their SHA-256 (so the same file is never stored twice) and download with a name built from their date and title.
@@ -23,7 +27,7 @@ The UI is in Spanish. Code and docs are in English.
 - **Completeness** on the home page: what each person still lacks (birth, parents, death,
   occupation, a source…), the home person and their ancestors first, with a percentage for the
   whole tree. Gaps that are unknown or not worth researching can be skipped and brought back.
-- **Living people** are flagged with the «Vive» switch. In the app the flag shows «Vive» in
+- **Living people** are flagged with the «Vive» ("Living") switch. In the app the flag shows «Vive» in
   place of the death date and stops completeness asking for their death, or for the occupation
   of a living child under 16. People are presumed dead unless flagged. The switch promises to
   treat the living «with more care»; so far that means the GEDCOM export hides them by default.
@@ -31,7 +35,7 @@ The UI is in Spanish. Code and docs are in English.
   fine while the app has a single user. Anything else that shares data beyond that user (a
   public or shared view) must hide or redact flagged people too.
 - **GEDCOM** import and export (5.5.1, UTF-8), to move the tree to or from Gramps, MyHeritage,
-  FamilySearch, Ancestry, Geneanet… The export writes living people as «Privado» (only their
+  FamilySearch, Ancestry, Geneanet… The export writes living people as «Privado» / "Private" (only their
   sex and their place in the tree) unless asked to include them; either way they carry
   `RESN privacy`, which reads back as the «Vive» flag (the import also flags anyone born in
   the last hundred years with no death or burial on record). The import shows what it would add
@@ -44,6 +48,8 @@ The UI is in Spanish. Code and docs are in English.
   backup.
 - **Charts**: interactive hourglass tree, pedigree, fan chart, and a timeline with a map.
 - **Backup**: one-click JSON export of all data.
+- **Two languages**: Spanish and English. Text the server writes (error messages, GEDCOM notes,
+  file names) follows the language of the request.
 
 ## Stack
 
@@ -81,7 +87,7 @@ npm run dev          # development server
 npm run build        # production build
 npm run lint         # ESLint
 npm run typecheck    # vue-tsc
-npm test             # Vitest: pure logic and services against in-memory PGlite
+npm test             # Vitest: pure logic, services against in-memory PGlite, translation catalogs
 npm run db:generate  # write a migration after changing server/db/schema.ts
 npm run db:migrate   # apply migrations (to DATABASE_URL, or to local PGlite)
 ```

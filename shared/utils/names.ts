@@ -1,3 +1,5 @@
+import { getDisplayLocale, type Locale } from './locale'
+
 export interface NameParts {
   givenNames: string
   surname1: string
@@ -5,11 +7,16 @@ export interface NameParts {
   nickname?: string | null
 }
 
-/** "Manuel García Álvarez", or "Sin nombre" when everything is empty. */
-export function displayName(p: NameParts | null | undefined): string {
-  if (!p) return 'Desconocido'
+const FALLBACK_NAMES: Record<Locale, { unknown: string, unnamed: string }> = {
+  es: { unknown: 'Desconocido', unnamed: 'Sin nombre' },
+  en: { unknown: 'Unknown', unnamed: 'Unnamed' }
+}
+
+/** "Manuel García Álvarez", or "Sin nombre" / "Unnamed" when everything is empty. */
+export function displayName(p: NameParts | null | undefined, locale: Locale = getDisplayLocale()): string {
+  if (!p) return FALLBACK_NAMES[locale].unknown
   const name = [p.givenNames, p.surname1, p.surname2].map(s => s?.trim()).filter(Boolean).join(' ')
-  return name || 'Sin nombre'
+  return name || FALLBACK_NAMES[locale].unnamed
 }
 
 export function surnames(p: NameParts): string {
@@ -33,7 +40,7 @@ export function matchesQuery(p: NameParts, query: string, extra: string[] = []):
   return foldText(query).split(/\s+/).filter(Boolean).every(word => haystack.includes(word))
 }
 
-/** Sort by surnames first, Spanish style. */
+/** Sort by surnames first, Spanish style (also fine for English names). */
 export function compareByName(a: NameParts, b: NameParts): number {
   const key = (p: NameParts) => foldText(`${p.surname1} ${p.surname2} ${p.givenNames}`)
   return key(a).localeCompare(key(b), 'es')

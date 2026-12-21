@@ -2,16 +2,14 @@
 import {
   EVENT_TYPES,
   EVENT_TYPE_ICONS,
-  EVENT_TYPE_LABELS,
-  EVENT_VALUE_LABELS,
   FAMILY_EVENT_TYPES,
   PARTICIPANT_ROLES,
-  PARTICIPANT_ROLE_LABELS,
   type EventType,
   type ParticipantRole
 } from '#shared/constants/domain'
 import type { EventView, FamilyView, Person } from '#shared/types/api'
 import type { FuzzyDate } from '#shared/utils/dates'
+import { enumItems, enumLabel, eventValueLabel } from '#shared/utils/labels'
 import { displayName } from '#shared/utils/names'
 
 /**
@@ -29,6 +27,7 @@ const emit = defineEmits<{ saved: [EventView], cancel: [] }>()
 
 const api = useApi()
 const notify = useNotify()
+const { t } = useI18n()
 
 interface ParticipantRow {
   key: number
@@ -52,7 +51,7 @@ const participants = ref<ParticipantRow[]>(props.event
 const saving = ref(false)
 
 const isFamilyEvent = computed(() => FAMILY_EVENT_TYPES.includes(type.value))
-const valueLabel = computed(() => EVENT_VALUE_LABELS[type.value])
+const valueLabel = computed(() => eventValueLabel(type.value))
 
 // Switching between personal and couple events moves the person between "protagonist" and "family".
 watch(type, (next, previous) => {
@@ -64,11 +63,11 @@ watch(type, (next, previous) => {
   }
 })
 
-const typeItems = EVENT_TYPES.map(t => ({ value: t, label: EVENT_TYPE_LABELS[t], icon: EVENT_TYPE_ICONS[t] }))
-const roleItems = PARTICIPANT_ROLES.map(r => ({ value: r, label: PARTICIPANT_ROLE_LABELS[r] }))
+const typeItems = EVENT_TYPES.map(value => ({ value, label: enumLabel('eventType', value), icon: EVENT_TYPE_ICONS[value] }))
+const roleItems = enumItems('participantRole', PARTICIPANT_ROLES)
 const familyItems = computed(() => props.families.map((f) => {
   const partner = [f.partner1, f.partner2].find(p => p && p.id !== props.personId)
-  return { value: f.id, label: partner ? `Con ${displayName(partner)}` : 'Pareja desconocida' }
+  return { value: f.id, label: partner ? t('events.form.withPartner', { name: displayName(partner) }) : t('events.form.unknownPartner') }
 }))
 
 const hasPrincipal = computed(() => participants.value.some(p => p.role === 'principal' && p.personId))
@@ -103,9 +102,9 @@ async function createParticipant(row: ParticipantRow, text: string) {
     const person = await api<Person>('/api/persons', { method: 'POST', body: splitName(text) })
     await refreshNuxtData('persons')
     row.personId = person.id
-    notify.success(`${displayName(person)} añadido al árbol`)
+    notify.success(t('events.form.personAdded', { name: displayName(person) }))
   } catch (error) {
-    notify.error(error, 'No se ha podido crear la persona')
+    notify.error(error, t('events.form.createPersonFailed'))
   }
 }
 
@@ -143,7 +142,7 @@ async function save() {
     @submit.prevent="save"
   >
     <div class="grid sm:grid-cols-2 gap-4">
-      <UFormField label="Tipo de hecho">
+      <UFormField :label="t('events.form.type')">
         <USelect
           v-model="type"
           :items="typeItems"
@@ -156,14 +155,14 @@ async function save() {
       >
         <UInput
           v-model="value"
-          :placeholder="type === 'occupation' ? 'Labrador, jornalero, herrero…' : undefined"
+          :placeholder="type === 'occupation' ? t('events.form.occupationPlaceholder') : undefined"
           class="w-full"
           autofocus
         />
       </UFormField>
       <UFormField
         v-else-if="isFamilyEvent"
-        label="Pareja"
+        :label="t('events.form.partner')"
       >
         <USelect
           v-if="familyItems.length"
@@ -175,29 +174,29 @@ async function save() {
           v-else
           class="text-sm text-warning"
         >
-          Primero añade una pareja a esta persona.
+          {{ t('events.form.addPartnerFirst') }}
         </p>
       </UFormField>
     </div>
-    <UFormField label="Fecha">
+    <UFormField :label="t('common.date')">
       <FuzzyDateInput
         v-model="date"
         @update:valid="(valid: boolean) => (dateValid = valid)"
       />
     </UFormField>
-    <UFormField label="Lugar">
+    <UFormField :label="t('common.place')">
       <PlacePicker v-model="placeId" />
     </UFormField>
 
     <div class="space-y-2">
       <div class="flex items-center justify-between">
-        <span class="text-sm font-medium text-default">Personas que aparecen</span>
+        <span class="text-sm font-medium text-default">{{ t('events.form.participants') }}</span>
         <UButton
           size="xs"
           color="neutral"
           variant="ghost"
           icon="i-lucide-plus"
-          label="Añadir persona"
+          :label="t('events.form.addPerson')"
           @click="addParticipant()"
         />
       </div>
@@ -205,7 +204,7 @@ async function save() {
         v-if="!participants.length"
         class="text-xs text-dimmed"
       >
-        Padrinos, testigos, el cura que ofició… Ayudan a distinguir a personas con el mismo nombre.
+        {{ t('events.form.participantsHint') }}
       </p>
       <div
         v-for="row in participants"
@@ -226,7 +225,7 @@ async function save() {
           icon="i-lucide-x"
           color="neutral"
           variant="ghost"
-          aria-label="Quitar persona"
+          :aria-label="t('events.form.removePerson')"
           @click="removeParticipant(row.key)"
         />
       </div>
@@ -234,20 +233,20 @@ async function save() {
         v-if="!isFamilyEvent && !hasPrincipal"
         class="text-xs text-error"
       >
-        Indica quién es el protagonista del hecho.
+        {{ t('events.form.principalMissing') }}
       </p>
     </div>
 
     <UFormField
-      label="Descripción"
-      help="Un resumen corto: «Bautizado por el cura D. Pedro Álvarez»."
+      :label="t('common.description')"
+      :help="t('events.form.descriptionHelp')"
     >
       <UInput
         v-model="description"
         class="w-full"
       />
     </UFormField>
-    <UFormField label="Notas">
+    <UFormField :label="t('common.notes')">
       <UTextarea
         v-model="notes"
         :rows="2"
@@ -260,14 +259,14 @@ async function save() {
       <UButton
         color="neutral"
         variant="ghost"
-        label="Cancelar"
+        :label="t('common.cancel')"
         @click="emit('cancel')"
       />
       <UButton
         type="submit"
         :loading="saving"
         :disabled="!canSave"
-        :label="props.event ? 'Guardar cambios' : 'Añadir hecho'"
+        :label="props.event ? t('common.saveChanges') : t('events.form.addEvent')"
       />
     </div>
   </form>

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { CHILD_RELATION_LABELS, FAMILY_KINDS, FAMILY_KIND_LABELS, type FamilyKind } from '#shared/constants/domain'
+import { FAMILY_KINDS, type FamilyKind } from '#shared/constants/domain'
 import type { ChildLink, EventView, FamilyView } from '#shared/types/api'
 import { formatFuzzyDate } from '#shared/utils/dates'
+import { enumLabel } from '#shared/utils/labels'
 
 /** One union of the person: the partner, the wedding (if recorded) and their children. */
 const props = defineProps<{
@@ -18,20 +19,33 @@ const emit = defineEmits<{
   'edit-event': [event: EventView]
   'remove': []
 }>()
+const { t } = useI18n()
 
 const partner = computed(() => [props.family.partner1, props.family.partner2].find(p => p && p.id !== props.personId) ?? null)
 const emptySlot = computed<'partner1Id' | 'partner2Id'>(() => (props.family.partner1 ? 'partner2Id' : 'partner1Id'))
 const marriage = computed(() => props.events.find(e => e.familyId === props.family.id && e.type === 'marriage') ?? null)
 const otherCoupleEvents = computed(() => props.events.filter(e => e.familyId === props.family.id && e.type !== 'marriage'))
 
+/** «Casados 12 de marzo de 1890 en Astorga», with whichever of date and place is known. */
+const marriageText = computed(() => {
+  const m = marriage.value
+  if (!m) return ''
+  const date = m.date ? formatFuzzyDate(m.date, 'long') : ''
+  const place = m.place?.name ?? ''
+  if (date && place) return t('families.card.marriedDatePlace', { date, place })
+  if (date) return t('families.card.marriedDate', { date })
+  if (place) return t('families.card.marriedPlace', { place })
+  return t('families.card.married')
+})
+
 const menu = computed(() => [
   FAMILY_KINDS.map(kind => ({
-    label: FAMILY_KIND_LABELS[kind],
+    label: enumLabel('familyKind', kind),
     type: 'checkbox' as const,
     checked: props.family.kind === kind,
     onSelect: () => emit('change-kind', kind)
   })),
-  [{ label: 'Eliminar esta unión', icon: 'i-lucide-trash-2', color: 'error' as const, onSelect: () => emit('remove') }]
+  [{ label: t('families.card.deleteUnion'), icon: 'i-lucide-trash-2', color: 'error' as const, onSelect: () => emit('remove') }]
 ])
 </script>
 
@@ -47,13 +61,13 @@ const menu = computed(() => [
           v-else
           class="flex items-center gap-2"
         >
-          <span class="text-sm text-muted italic">Pareja desconocida</span>
+          <span class="text-sm text-muted italic">{{ t('families.card.unknownPartner') }}</span>
           <UButton
             size="xs"
             color="neutral"
             variant="outline"
             icon="i-lucide-user-plus"
-            label="Indicar"
+            :label="t('families.card.setPartner')"
             @click="emit('set-partner', emptySlot)"
           />
         </div>
@@ -62,7 +76,7 @@ const menu = computed(() => [
         color="neutral"
         variant="subtle"
         size="sm"
-        :label="FAMILY_KIND_LABELS[props.family.kind]"
+        :label="enumLabel('familyKind', props.family.kind)"
       />
       <UDropdownMenu
         :items="menu"
@@ -73,7 +87,7 @@ const menu = computed(() => [
           color="neutral"
           variant="ghost"
           size="xs"
-          aria-label="Más acciones"
+          :aria-label="t('common.moreActions')"
         />
       </UDropdownMenu>
     </div>
@@ -86,13 +100,7 @@ const menu = computed(() => [
         @click="emit('edit-event', marriage)"
       >
         <span class="size-1.5 rotate-45 bg-primary" />
-        Casados
-        <template v-if="marriage.date">
-          {{ formatFuzzyDate(marriage.date, 'long') }}
-        </template>
-        <template v-if="marriage.place">
-          en {{ marriage.place.name }}
-        </template>
+        {{ marriageText }}
       </button>
       <UButton
         v-else-if="props.family.kind !== 'partnership'"
@@ -101,7 +109,7 @@ const menu = computed(() => [
         variant="link"
         icon="i-lucide-heart-handshake"
         class="px-0"
-        label="Añadir boda"
+        :label="t('families.card.addMarriage')"
         @click="emit('add-marriage')"
       />
       <button
@@ -111,21 +119,21 @@ const menu = computed(() => [
         class="text-xs text-muted hover:text-primary"
         @click="emit('edit-event', e)"
       >
-        {{ e.type === 'divorce' ? 'Separación' : 'Amonestaciones' }} {{ formatFuzzyDate(e.date) }}
+        {{ t(e.type === 'divorce' ? 'families.card.separation' : 'families.card.banns', { date: formatFuzzyDate(e.date) }).trim() }}
       </button>
     </div>
 
     <div>
       <div class="flex items-center justify-between mb-1.5">
         <h3 class="label-caps">
-          Hijos <span class="font-mono tracking-normal">{{ props.family.children.length || '' }}</span>
+          {{ t('families.card.children') }} <span class="font-mono tracking-normal">{{ props.family.children.length || '' }}</span>
         </h3>
         <UButton
           size="xs"
           color="primary"
           variant="link"
           icon="i-lucide-plus"
-          label="Añadir hijo/a"
+          :label="t('families.card.addChild')"
           @click="emit('add-child')"
         />
       </div>
@@ -148,7 +156,7 @@ const menu = computed(() => [
             size="sm"
             color="secondary"
             variant="subtle"
-            :label="CHILD_RELATION_LABELS[child.relation]"
+            :label="enumLabel('childRelation', child.relation)"
           />
           <UButton
             size="xs"
@@ -156,7 +164,7 @@ const menu = computed(() => [
             variant="ghost"
             icon="i-lucide-unlink"
             class="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100"
-            :aria-label="`Quitar de los hijos de esta unión`"
+            :aria-label="t('families.card.removeChild')"
             @click="emit('remove-child', child)"
           />
         </li>
@@ -165,7 +173,7 @@ const menu = computed(() => [
         v-else
         class="text-sm text-dimmed"
       >
-        Sin hijos registrados.
+        {{ t('families.card.noChildren') }}
       </p>
     </div>
   </div>

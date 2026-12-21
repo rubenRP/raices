@@ -1,11 +1,12 @@
 import { asc, count, countDistinct, eq, isNotNull, min, ne, sql } from 'drizzle-orm'
-import { createError } from 'h3'
 import type { z } from 'zod'
 import type { AppSettings, Place, PlaceWithCounts, Stats } from '../../shared/types/api'
-import { isSamePlace } from '../../shared/utils/places'
+import type { Locale } from '../../shared/utils/locale'
+import { isSamePlace, resolveDefaultCountry } from '../../shared/utils/places'
 import type { placeImportSchema, placeInputSchema, placePatchSchema } from '../../shared/utils/schemas'
 import { events, families, media, persons, places, researchTasks, settings, sources } from '../db/schema'
 import type { Db } from '../utils/db'
+import { appError } from '../utils/errors'
 import { recentPersons } from './people'
 
 function toPlace(p: typeof places.$inferSelect): Place {
@@ -23,7 +24,7 @@ export async function listPlaces(db: Db): Promise<PlaceWithCounts[]> {
 
 export async function getPlace(db: Db, id: string): Promise<Place> {
   const [row] = await db.select().from(places).where(eq(places.id, id))
-  if (!row) throw createError({ statusCode: 404, statusMessage: 'El lugar no existe.' })
+  if (!row) throw appError(404, 'placeNotFound')
   return toPlace(row)
 }
 
@@ -34,7 +35,7 @@ export async function createPlace(db: Db, input: z.output<typeof placeInputSchem
 
 export async function updatePlace(db: Db, id: string, input: z.output<typeof placePatchSchema>): Promise<Place> {
   const [row] = await db.update(places).set(input).where(eq(places.id, id)).returning()
-  if (!row) throw createError({ statusCode: 404, statusMessage: 'El lugar no existe.' })
+  if (!row) throw appError(404, 'placeNotFound')
   return toPlace(row)
 }
 
@@ -52,12 +53,14 @@ type Coordinates = { latitude: number, longitude: number }
 export async function importPlace(
   db: Db,
   input: z.output<typeof placeImportSchema>,
+  locale: Locale,
   resolve: (ref: string) => Promise<Coordinates | null>
 ): Promise<Place> {
   let coords: Coordinates | null = input.latitude !== null && input.longitude !== null
     ? { latitude: input.latitude, longitude: input.longitude }
     : null
-  const existing = (await db.select().from(places)).find(p => isSamePlace(p, input))
+  const defaultCountry = await getDefaultCountry(db, locale)
+  const existing = (await db.select().from(places)).find(p => isSamePlace(p, input, defaultCountry))
 
   if (existing) {
     const patch: Partial<typeof places.$inferInsert> = {}
@@ -89,12 +92,26 @@ export async function importPlace(
 export async function getSettings(db: Db): Promise<AppSettings> {
   const rows = await db.select().from(settings)
   const map = new Map(rows.map(r => [r.key, r.value]))
-  return { homePersonId: (map.get('homePersonId') as string | null | undefined) ?? null }
+  const text = (key: keyof AppSettings) => {
+    const value = map.get(key)
+    return typeof value === 'string' ? value : null
+  }
+  return { homePersonId: text('homePersonId'), defaultCountry: text('defaultCountry') }
 }
 
+/** Country of places entered without one, for requests in `locale`. */
+export async function getDefaultCountry(db: Db, locale: Locale): Promise<string> {
+  return resolveDefaultCountry((await getSettings(db)).defaultCountry, locale)
+}
+
+/** Saves the settings given; null clears one (the key/value table holds no nulls). */
 export async function updateSettings(db: Db, input: Partial<AppSettings>): Promise<AppSettings> {
   for (const [key, value] of Object.entries(input)) {
     if (value === undefined) continue
+    if (value === null) {
+      await db.delete(settings).where(eq(settings.key, key))
+      continue
+    }
     await db.insert(settings).values({ key, value: value as never })
       .onConflictDoUpdate({ target: settings.key, set: { value: value as never, updatedAt: new Date() } })
   }

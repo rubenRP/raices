@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { CHILD_RELATION_LABELS, type ChildRelation } from '#shared/constants/domain'
+import type { ChildRelation } from '#shared/constants/domain'
 import type { FamilyView, PersonSummary } from '#shared/types/api'
+import { enumLabel } from '#shared/utils/labels'
 
 type ParentFamily = FamilyView & { relation: ChildRelation }
 type Mode = 'father' | 'mother' | 'parent'
@@ -18,6 +19,7 @@ const emit = defineEmits<{
   'add-origin': []
   'unlink': [family: ParentFamily]
 }>()
+const { t } = useI18n()
 
 /** What the empty partner slot of a family probably is, from the sex of the parent already there. */
 function missingMode(family: ParentFamily, slot: 'partner1' | 'partner2'): Mode {
@@ -27,7 +29,7 @@ function missingMode(family: ParentFamily, slot: 'partner1' | 'partner2'): Mode 
   return slot === 'partner1' ? 'father' : 'mother'
 }
 
-const MODE_LABEL: Record<Mode, string> = { father: 'Añadir padre', mother: 'Añadir madre', parent: 'Añadir padre o madre' }
+const MODE_LABEL: Record<Mode, string> = { father: t('families.addFather'), mother: t('families.addMother'), parent: t('families.addParent') }
 
 const siblings = computed(() => {
   const seen = new Set<string>([props.personId])
@@ -36,7 +38,7 @@ const siblings = computed(() => {
     for (const child of family.children) {
       if (seen.has(child.person.id)) continue
       seen.add(child.person.id)
-      list.push({ person: child.person, note: child.relation !== 'biological' ? CHILD_RELATION_LABELS[child.relation] : null })
+      list.push({ person: child.person, note: child.relation !== 'biological' ? enumLabel('childRelation', child.relation) : null })
     }
   }
   return list
@@ -54,7 +56,7 @@ const siblings = computed(() => {
         color="neutral"
         variant="outline"
         size="sm"
-        label="Añadir padre"
+        :label="t('families.addFather')"
         @click="emit('add-parent', 'father', 'biological')"
       />
       <UButton
@@ -62,7 +64,7 @@ const siblings = computed(() => {
         color="neutral"
         variant="outline"
         size="sm"
-        label="Añadir madre"
+        :label="t('families.addMother')"
         @click="emit('add-parent', 'mother', 'biological')"
       />
     </div>
@@ -80,7 +82,7 @@ const siblings = computed(() => {
           :color="family.relation === 'biological' ? 'neutral' : 'secondary'"
           variant="subtle"
           size="sm"
-          :label="family.relation === 'biological' ? 'Padres biológicos' : `Filiación: ${CHILD_RELATION_LABELS[family.relation].toLowerCase()}`"
+          :label="family.relation === 'biological' ? t('families.parents.biologicalParents') : t('families.parents.parentage', { relation: enumLabel('childRelation', family.relation).toLowerCase() })"
         />
       </div>
       <div class="flex items-start gap-2">
@@ -106,7 +108,7 @@ const siblings = computed(() => {
           </template>
         </div>
         <UDropdownMenu
-          :items="[{ label: 'Quitar el vínculo con estos padres', icon: 'i-lucide-unlink', color: 'error', onSelect: () => emit('unlink', family) }]"
+          :items="[{ label: t('families.parents.unlink'), icon: 'i-lucide-unlink', color: 'error', onSelect: () => emit('unlink', family) }]"
           :content="{ align: 'end' }"
         >
           <UButton
@@ -114,7 +116,7 @@ const siblings = computed(() => {
             color="neutral"
             variant="ghost"
             size="xs"
-            aria-label="Más acciones"
+            :aria-label="t('common.moreActions')"
           />
         </UDropdownMenu>
       </div>
@@ -127,7 +129,7 @@ const siblings = computed(() => {
       variant="link"
       size="xs"
       class="px-0"
-      label="Otra filiación (adopción, crianza…)"
+      :label="t('families.parents.otherParentage')"
       @click="emit('add-origin')"
     />
 
@@ -136,7 +138,7 @@ const siblings = computed(() => {
       class="border-t border-default pt-3"
     >
       <h3 class="label-caps mb-2">
-        Hermanos <span class="font-mono tracking-normal">{{ siblings.length }}</span>
+        {{ t('families.parents.siblings') }} <span class="font-mono tracking-normal">{{ siblings.length }}</span>
       </h3>
       <ul class="space-y-2">
         <li

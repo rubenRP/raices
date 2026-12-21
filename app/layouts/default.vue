@@ -3,29 +3,30 @@ import type { NavigationMenuItem } from '@nuxt/ui'
 import { displayName } from '#shared/utils/names'
 import { lifeSpan } from '#shared/utils/format'
 
-useClerkSpanish()
+useClerkLocale()
 const devBypass = import.meta.dev && useRuntimeConfig().public.devAuthBypass
 const { persons } = usePersons()
 const route = useRoute()
+const { t } = useI18n()
 
 const sections: Array<{ label: string, items: Array<{ label: string, icon: string, to: string }> }> = [{
-  label: 'Archivo',
+  label: t('nav.sectionRecords'),
   items: [
-    { label: 'Inicio', icon: 'i-lucide-house', to: '/' },
-    { label: 'Personas', icon: 'i-lucide-users', to: '/personas' },
-    { label: 'Árbol', icon: 'i-lucide-network', to: '/arbol' },
-    { label: 'Cronología y mapa', icon: 'i-lucide-map', to: '/cronologia' },
-    { label: 'Lugares', icon: 'i-lucide-map-pin', to: '/lugares' }
+    { label: t('nav.home'), icon: 'i-lucide-house', to: '/' },
+    { label: t('nav.people'), icon: 'i-lucide-users', to: '/people' },
+    { label: t('nav.tree'), icon: 'i-lucide-network', to: '/tree' },
+    { label: t('nav.timeline'), icon: 'i-lucide-map', to: '/timeline' },
+    { label: t('nav.places'), icon: 'i-lucide-map-pin', to: '/places' }
   ]
 }, {
-  label: 'Investigación',
+  label: t('nav.sectionResearch'),
   items: [
-    { label: 'Fuentes', icon: 'i-lucide-library', to: '/fuentes' },
-    { label: 'Documentos y fotos', icon: 'i-lucide-images', to: '/archivos' },
-    { label: 'Tareas', icon: 'i-lucide-list-checks', to: '/tareas' }
+    { label: t('nav.sources'), icon: 'i-lucide-library', to: '/sources' },
+    { label: t('nav.media'), icon: 'i-lucide-images', to: '/media' },
+    { label: t('nav.tasks'), icon: 'i-lucide-list-checks', to: '/tasks' }
   ]
 }]
-const settingsItem = { label: 'Ajustes', icon: 'i-lucide-settings', to: '/ajustes' }
+const settingsItem = { label: t('nav.settings'), icon: 'i-lucide-settings', to: '/settings' }
 
 function isActive(to: string) {
   return to === '/' ? route.path === '/' : route.path === to || route.path.startsWith(`${to}/`)
@@ -50,17 +51,17 @@ const footerNav = computed<NavigationMenuItem[]>(() => [navItem(settingsItem)])
 
 const searchGroups = computed(() => [{
   id: 'persons',
-  label: 'Personas',
+  label: t('nav.searchPeople'),
   items: persons.value.map(p => ({
     id: p.id,
     label: displayName(p),
     suffix: lifeSpan(p),
     icon: p.sex === 'female' ? 'i-lucide-user-round' : 'i-lucide-user',
-    to: `/personas/${p.id}`
+    to: `/people/${p.id}`
   }))
 }, {
   id: 'pages',
-  label: 'Ir a',
+  label: t('nav.goTo'),
   items: [...sections.flatMap(s => s.items), settingsItem].map(item => ({ id: item.to, label: item.label, icon: item.icon, to: item.to }))
 }])
 </script>
@@ -86,14 +87,14 @@ const searchGroups = computed(() => [{
           <span
             v-if="!collapsed"
             class="font-display italic text-2xl font-medium text-highlighted"
-          >Raíces</span>
+          >{{ t('common.appName') }}</span>
         </NuxtLink>
       </template>
 
       <template #default="{ collapsed }">
         <UDashboardSearchButton
           :collapsed="collapsed"
-          label="Buscar persona…"
+          :label="t('nav.searchButton')"
           class="bg-elevated ring-accented"
         />
         <UNavigationMenu
@@ -140,7 +141,7 @@ const searchGroups = computed(() => [{
 
     <UDashboardSearch
       :groups="searchGroups"
-      placeholder="Busca por nombre o apellidos…"
+      :placeholder="t('nav.searchPlaceholder')"
       :color-mode="false"
     />
 

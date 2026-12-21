@@ -9,7 +9,8 @@ const props = defineProps<{
   bleed?: boolean
 }>()
 
-useHead({ title: () => `${props.title} · Raíces` })
+const { t } = useI18n()
+useHead({ title: () => t('common.pageTitle', { title: props.title }) })
 </script>
 
 <template>
@@ -31,7 +32,7 @@ useHead({ title: () => `${props.title} · Raíces` })
             icon="i-lucide-arrow-left"
             color="neutral"
             variant="ghost"
-            aria-label="Volver"
+            :aria-label="t('common.back')"
           />
         </template>
         <template #right>

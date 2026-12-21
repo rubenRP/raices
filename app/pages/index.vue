@@ -2,6 +2,7 @@
 import type { Stats } from '#shared/types/api'
 import { lifeSpan } from '#shared/utils/format'
 
+const { t, locale } = useI18n()
 const { data: stats, pending } = useApiData<Stats | null>('stats', '/api/stats', () => null)
 const { settings } = useAppSettings()
 const { byId } = usePersons()
@@ -11,19 +12,19 @@ const isEmpty = computed(() => stats.value !== null && stats.value.persons === 0
 
 const tiles = computed(() => stats.value
   ? [
-      { label: 'Personas', value: stats.value.persons, icon: 'i-lucide-users', to: '/personas' },
-      { label: 'Hechos', value: stats.value.events, icon: 'i-lucide-calendar-days', to: '/cronologia' },
-      { label: 'Fuentes', value: stats.value.sources, icon: 'i-lucide-library', to: '/fuentes' },
-      { label: 'Documentos y fotos', value: stats.value.media, icon: 'i-lucide-images', to: '/archivos' },
-      { label: 'Tareas abiertas', value: stats.value.openTasks, icon: 'i-lucide-list-checks', to: '/tareas' }
+      { label: t('nav.people'), value: stats.value.persons, icon: 'i-lucide-users', to: '/people' },
+      { label: t('home.events'), value: stats.value.events, icon: 'i-lucide-calendar-days', to: '/timeline' },
+      { label: t('nav.sources'), value: stats.value.sources, icon: 'i-lucide-library', to: '/sources' },
+      { label: t('nav.media'), value: stats.value.media, icon: 'i-lucide-images', to: '/media' },
+      { label: t('home.openTasks'), value: stats.value.openTasks, icon: 'i-lucide-list-checks', to: '/tasks' }
     ]
   : [])
 
 const homeLinks = computed(() => home.value
   ? [
-      { label: 'Árbol', icon: 'i-lucide-network', to: `/arbol?persona=${home.value.id}` },
-      { label: 'Abanico', icon: 'i-lucide-chart-pie', to: `/arbol/abanico?persona=${home.value.id}` },
-      { label: 'Mapa', icon: 'i-lucide-map', to: `/cronologia?persona=${home.value.id}` }
+      { label: t('nav.tree'), icon: 'i-lucide-network', to: `/tree?person=${home.value.id}` },
+      { label: t('home.fanChart'), icon: 'i-lucide-chart-pie', to: `/tree/fan?person=${home.value.id}` },
+      { label: t('home.map'), icon: 'i-lucide-map', to: `/timeline?person=${home.value.id}` }
     ]
   : [])
 
@@ -33,25 +34,29 @@ const maxSurname = computed(() => Math.max(1, ...(stats.value?.surnames.map(s =>
 <template>
   <AppPage
     id="home"
-    title="Inicio"
+    :title="t('nav.home')"
   >
     <div class="mx-auto w-full max-w-5xl space-y-10 pb-8">
       <section class="pt-2 border-b-[3px] border-double border-accented pb-6">
-        <span class="label-caps text-primary!">Archivo familiar</span>
+        <span class="label-caps text-primary!">{{ t('home.eyebrow') }}</span>
         <h1 class="mt-1 text-5xl sm:text-6xl italic font-medium tracking-tight text-highlighted">
-          Raíces
+          {{ t('common.appName') }}
         </h1>
-        <p
+        <i18n-t
           v-if="stats?.earliestYear"
+          keypath="home.reachesBack"
+          tag="p"
           class="mt-3 text-muted text-lg"
         >
-          Tu árbol llega hasta <span class="font-mono text-highlighted">{{ stats.earliestYear }}</span>.
-        </p>
+          <template #year>
+            <span class="font-mono text-highlighted">{{ stats.earliestYear }}</span>
+          </template>
+        </i18n-t>
         <p
           v-else
           class="mt-3 text-muted text-lg"
         >
-          Tu árbol genealógico, tus documentos y tu investigación, en un solo sitio.
+          {{ t('home.intro') }}
         </p>
       </section>
 
@@ -71,18 +76,18 @@ const maxSurname = computed(() => Math.max(1, ...(stats.value?.surnames.map(s =>
         :ui="{ body: 'sm:p-8' }"
       >
         <h2 class="text-2xl font-medium text-highlighted">
-          Empieza por ti
+          {{ t('home.start.title') }}
         </h2>
         <ol class="mt-4 space-y-3 text-toned list-decimal list-inside marker:font-mono marker:text-primary">
-          <li>Añádete como primera persona del árbol.</li>
-          <li>En tu ficha, pulsa «Definir como persona raíz»: los árboles empezarán desde ti.</li>
-          <li>Añade a tus padres y abuelos con lo que sepas. Las fechas pueden ser aproximadas («hacia 1920»).</li>
-          <li>Apunta en Tareas qué certificados quieres pedir al Registro Civil y qué libros consultar en el Archivo Diocesano de Astorga.</li>
+          <li>{{ t('home.start.addYourself') }}</li>
+          <li>{{ t('home.start.setRoot') }}</li>
+          <li>{{ t('home.start.addParents') }}</li>
+          <li>{{ t('home.start.planTasks') }}</li>
         </ol>
         <UButton
-          to="/personas"
+          to="/people"
           icon="i-lucide-user-plus"
-          label="Añadir la primera persona"
+          :label="t('home.start.addFirstPerson')"
           class="mt-6"
         />
       </UCard>
@@ -96,7 +101,7 @@ const maxSurname = computed(() => Math.max(1, ...(stats.value?.surnames.map(s =>
             class="group px-4 py-4 sm:first:pl-0"
           >
             <p class="font-display text-4xl font-medium text-highlighted tabular-nums group-hover:text-primary">
-              {{ tile.value.toLocaleString('es-ES') }}
+              {{ tile.value.toLocaleString(locale) }}
             </p>
             <p class="label-caps mt-1">
               {{ tile.label }}
@@ -106,7 +111,7 @@ const maxSurname = computed(() => Math.max(1, ...(stats.value?.surnames.map(s =>
 
         <div class="grid lg:grid-cols-3 gap-x-12 gap-y-10">
           <PersonSection
-            title="Persona raíz"
+            :title="t('home.rootPerson')"
             class="lg:col-span-2"
           >
             <template
@@ -133,11 +138,11 @@ const maxSurname = computed(() => Math.max(1, ...(stats.value?.surnames.map(s =>
               v-else
               class="text-muted"
             >
-              Aún no has elegido persona raíz. Abre tu ficha y pulsa «Definir como persona raíz».
+              {{ t('home.noRootPerson') }}
             </p>
           </PersonSection>
 
-          <PersonSection title="Apellidos">
+          <PersonSection :title="t('home.surnames')">
             <ul
               v-if="stats.surnames.length"
               class="space-y-2.5"
@@ -147,7 +152,7 @@ const maxSurname = computed(() => Math.max(1, ...(stats.value?.surnames.map(s =>
                 :key="s.surname"
               >
                 <NuxtLink
-                  :to="{ path: '/personas', query: { apellido: s.surname } }"
+                  :to="{ path: '/people', query: { surname: s.surname } }"
                   class="group block"
                 >
                   <div class="flex justify-between">
@@ -167,14 +172,14 @@ const maxSurname = computed(() => Math.max(1, ...(stats.value?.surnames.map(s =>
               v-else
               class="text-sm text-muted"
             >
-              Sin apellidos todavía.
+              {{ t('home.noSurnames') }}
             </p>
           </PersonSection>
         </div>
 
         <CompletenessPanel />
 
-        <PersonSection title="Modificadas recientemente">
+        <PersonSection :title="t('home.recentlyChanged')">
           <ul class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <li
               v-for="p in stats.recentPersons"
@@ -190,7 +195,7 @@ const maxSurname = computed(() => Math.max(1, ...(stats.value?.surnames.map(s =>
             v-if="!stats.recentPersons.length"
             class="text-sm text-muted"
           >
-            Nada todavía.
+            {{ t('home.nothingYet') }}
           </p>
         </PersonSection>
       </template>

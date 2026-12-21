@@ -11,5 +11,5 @@ const querySchema = z.object({
 
 export default defineEventHandler(async (event) => {
   const query = await getValidatedQuery(event, q => querySchema.parse(q))
-  return listMedia(await useDb(), query)
+  return listMedia(await useDb(), query, requestLocale(event))
 })

@@ -14,7 +14,7 @@ const MAX_BYTES = 100 * 1024 * 1024
 export default defineEventHandler(async (event) => {
   const body = await readBody<HandleUploadPresignedBody>(event)
   if (body?.type !== 'blob.generate-presigned-url') {
-    throw createError({ statusCode: 400, statusMessage: 'Petición de subida no válida.' })
+    throw appError(400, 'invalidUploadRequest')
   }
   return handleUploadPresigned({
     body,
@@ -23,7 +23,7 @@ export default defineEventHandler(async (event) => {
     webhookPublicKey: 'unused',
     getSignedToken: async (pathname) => {
       if (!MEDIA_PATHNAME.test(pathname)) {
-        throw createError({ statusCode: 400, statusMessage: 'Ruta no válida.' })
+        throw appError(400, 'invalidPath')
       }
       const token = await issueSignedToken({
         ...blobAuth(),
