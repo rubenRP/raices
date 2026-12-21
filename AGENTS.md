@@ -22,6 +22,7 @@ shared/                 # Code used by both sides; no Vue/Nuxt imports
   utils/                # dates (fuzzy dates), names, format, schemas (Zod), access, tree/ (chart layouts)
   types/api.ts          # API response shapes
 drizzle/                # Generated SQL migrations
+examples/               # varela-family.ged, a fictional tree for trying the app (a GEDCOM test imports it)
 i18n/locales/{es,en}/   # Message catalogs, one file per area; en files `satisfies typeof es`
 ```
 

@@ -79,6 +79,16 @@ to keep it private:
 - **Third parties**: only the text typed in the place search is sent to CartoCiudad and
   Photon. Map tiles come from OpenStreetMap. Fonts are bundled with the app.
 
+To report a vulnerability, see [SECURITY.md](SECURITY.md).
+
+## Try it with an example
+
+[examples/varela-family.ged](examples/varela-family.ged) is a fictional family from Lalín
+(Pontevedra): seven generations from 1785 to today, with a branch that emigrates to Buenos
+Aires. Import it from **Settings → Import GEDCOM** to see the charts, fuzzy dates, a godfather
+and a witness, parish and civil records with a transcription, a foster child, a second
+marriage, research tasks and a living person.
+
 ## Self-hosting
 
 You need accounts on [Vercel](https://vercel.com), [Neon](https://neon.tech) (Postgres) and

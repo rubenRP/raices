@@ -1,0 +1,58 @@
+# Security
+
+A family tree holds other people's data, much of it about people still alive, so security
+reports are welcome and taken seriously.
+
+## Reporting a vulnerability
+
+Please do not open a public issue. Report it privately on GitHub: in this repository, go to
+**Security → Report a vulnerability**.
+
+Include what is affected, the steps to reproduce it (or a proof of concept), the impact you
+expect, and the commit you tested.
+
+Raíces is maintained by one person in their spare time. You should get an answer within two
+weeks. Confirmed vulnerabilities are fixed before they are disclosed, and the advisory credits
+you unless you prefer otherwise.
+
+## Supported versions
+
+Only the latest commit on `main` gets security fixes. Keep your copy up to date.
+
+## Security model
+
+- **Who gets in**: every `/api` request needs a Clerk session whose user has a verified email on
+  `NUXT_ALLOWED_EMAILS`. An empty list lets nobody in. The decision is cached per user for up to
+  ten minutes.
+- **Everyone who gets in is trusted**: Raíces is single-user. Any allowed account can read,
+  change and delete the whole tree; several emails on the list share one tree with equal rights.
+- **Pages** are a client-side app with no data in them. All data comes through `/api`.
+- **Files** live in a private Vercel Blob store. The browser uploads them straight to the store
+  with a short-lived token that `/api` issues after the same check, for content-hash paths only.
+  They are read only through `GET /api/media/:id/file`, again after the check, and Blob URLs are
+  never sent to the browser. Images and PDFs are shown inline; any other type is forced to
+  download, with `Content-Security-Policy: default-src 'none'; sandbox`, so an uploaded HTML or
+  SVG file cannot run scripts in the app.
+- **Living people** are hidden from the GEDCOM export unless the user asks to include them.
+- **Development**: `NUXT_DEV_AUTH_BYPASS` skips the sign-in only in development builds;
+  production builds ignore it.
+
+## In scope
+
+- Reaching data or files without a session on the allowlist, or getting around the allowlist.
+- Reading, replacing or listing stored files other than through the app, or leaking Blob URLs.
+- Script injection through names, notes, transcriptions, imported GEDCOM files or uploaded
+  files.
+- SQL injection, or making the server request URLs of the attacker's choice (the place search
+  forwards text to CartoCiudad and Photon).
+- A GEDCOM export that leaks the data of people flagged as living when it should hide them.
+
+## Out of scope
+
+- Anything an allowed user can do to the tree: they own it.
+- Mistakes in your own deployment, such as a public Blob store, an allowlist with emails you do
+  not control, or a `DATABASE_URL` in Vercel's Preview environment (see
+  [docs/deployment.md](docs/deployment.md)).
+- Vulnerabilities in Clerk, Vercel, Neon or a dependency: report them upstream. Tell us if
+  Raíces needs an update because of one.
+- Denial of service through sheer volume of requests. Rate limiting is left to the host.

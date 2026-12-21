@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { addRelativeSchema, citationInputSchema, eventInputSchema, mediaInputSchema, personInputSchema, personNameInputSchema, placeInputSchema, repositoryInputSchema, sourceInputSchema, taskInputSchema } from '../../../shared/utils/schemas'
 import { createLocalDb } from '../../db/local'
@@ -371,5 +372,69 @@ describe('exporting and importing through the database', () => {
     expect(summary).toMatchObject({ newPlaces: 0, reusedPlaces: 1, mediaLinks: 1, warnings: [] })
     expect(await listPlaces(source)).toHaveLength(before)
     expect((await getGraph(source)).persons).toHaveLength(8)
+  })
+})
+
+describe('the example family (examples/varela-family.ged)', () => {
+  let db: Db
+  let summary: Awaited<ReturnType<typeof importGedcom>>
+
+  beforeAll(async () => {
+    db = await createLocalDb()
+    const bytes = new Uint8Array(readFileSync(new URL('../../../examples/varela-family.ged', import.meta.url)))
+    summary = await importGedcom(db, bytes, { dryRun: false, locale: 'en' })
+  }, 30_000)
+
+  it('imports in full, without warnings', () => {
+    expect(summary).toEqual({
+      persons: 20,
+      living: 1,
+      families: 7,
+      events: 59,
+      sources: 7,
+      repositories: 4,
+      citations: 14,
+      newPlaces: 7,
+      reusedPlaces: 0,
+      tasks: 2,
+      mediaLinks: 0,
+      warnings: []
+    })
+  })
+
+  it('keeps what it shows off: godparents, witnesses, fuzzy dates, names and places', async () => {
+    const people = await listPersons(db)
+    const find = (givenNames: string, surname2: string) => people.find(p => p.givenNames === givenNames && p.surname2 === surname2)!
+    const manuel = find('Manuel', 'Fernández')
+
+    const baptism = (await listEvents(db, { personId: manuel.id })).find(e => e.type === 'baptism')!
+    expect(baptism.participants.find(p => p.role === 'godparent')).toMatchObject({ name: 'Antonio Fernández Castro' })
+    expect(baptism.place).toMatchObject({ name: 'Bermés', municipality: 'Lalín', province: 'Pontevedra' })
+    expect((await listCitationsForPerson(db, manuel.id, 'en'))[0]).toMatchObject({ detail: 'folio 23v, entry 4', quality: 'primary' })
+
+    // Two marriages; Antonio witnessed the first.
+    const detail = await getPersonDetail(db, manuel.id, 'en')
+    expect(detail.families).toHaveLength(2)
+    const marriages = (await listEvents(db, { familyIds: detail.families.map(f => f.id) })).filter(e => e.type === 'marriage')
+    expect(marriages.map(m => m.participants.filter(p => p.role === 'witness').map(p => p.name))).toEqual([['Antonio Fernández Castro'], []])
+
+    expect(find('José', 'Otero').birth?.date).toMatchObject({ qualifier: 'about', start: { year: 1785 } })
+    expect(find('José', 'Iglesias')).toMatchObject({ nickname: 'Pepe' })
+    expect(await listNames(db, find('Luis', 'Seoane').id)).toMatchObject([{ kind: 'alias', givenNames: 'Lois' }])
+    expect(people.filter(p => p.living).map(p => p.givenNames)).toEqual(['Marta'])
+
+    const tomas = await getPersonDetail(db, find('Tomás', 'Castro').id, 'en')
+    expect(tomas.parentFamilies).toMatchObject([{ relation: 'foster' }])
+
+    const places = await listPlaces(db)
+    expect(places.find(p => p.name === 'Bermés')).toMatchObject({ country: 'España', latitude: null })
+    expect(places.find(p => p.name === 'Buenos Aires')).toMatchObject({ country: 'Argentina', latitude: -34.6037, longitude: -58.3816 })
+  })
+
+  it('leaves the living person out of an export unless asked', async () => {
+    const redacted = await exportGedcom(db, { includeLiving: false, locale: 'en' })
+    expect(redacted).not.toContain('Marta')
+    expect(redacted).toContain('1 NAME Private //')
+    expect(await exportGedcom(db, { includeLiving: true, locale: 'en' })).toContain('1 NAME Marta /López Castro/')
   })
 })

@@ -1,0 +1,457 @@
+0 HEAD
+1 SOUR RAICES
+2 NAME Raíces
+1 DATE 21 DEC 2026
+1 SUBM @U1@
+1 GEDC
+2 VERS 5.5.1
+2 FORM LINEAGE-LINKED
+1 CHAR UTF-8
+1 LANG English
+1 NOTE An example family tree to try Raíces. The people, their records and the transcriptions are fictional; the places are real.
+0 @U1@ SUBM
+1 NAME Raíces
+0 @I1@ INDI
+1 NAME José /Varela Otero/
+2 GIVN José
+2 SURN Varela, Otero
+1 SEX M
+1 BIRT
+2 DATE ABT 1785
+2 PLAC Bermés, Lalín, Pontevedra, España
+1 OCCU Farmer
+1 DEAT
+2 DATE 14 NOV 1851
+2 PLAC Bermés, Lalín, Pontevedra, España
+2 SOUR @S3@
+3 PAGE folio 61r
+3 QUAY 3
+1 BURI
+2 DATE 15 NOV 1851
+2 PLAC Bermés, Lalín, Pontevedra, España
+1 FAMS @F1@
+1 NOTE His baptism has not been found. The date of birth comes from his age, 66, in his death record.
+0 @I2@ INDI
+1 NAME María /Fernández Castro/
+2 GIVN María
+2 SURN Fernández, Castro
+1 SEX F
+1 BIRT
+2 DATE BEF 1790
+2 PLAC Vilatuxe, Lalín, Pontevedra, España
+1 DEAT
+2 DATE 12 MAR 1840
+2 PLAC Bermés, Lalín, Pontevedra, España
+2 CAUS Fever
+2 SOUR @S3@
+3 PAGE folio 18v
+3 QUAY 3
+1 FAMS @F1@
+1 _TODO Find María's baptism in Vilatuxe
+2 NOTE She was born before 1790. Search the baptism book of Vilatuxe from 1775 to 1790.
+0 @I3@ INDI
+1 NAME Antonio /Fernández Castro/
+2 GIVN Antonio
+2 SURN Fernández, Castro
+1 SEX M
+1 BIRT
+2 DATE ABT 1792
+2 PLAC Vilatuxe, Lalín, Pontevedra, España
+1 NOTE Brother of María Fernández Castro. Their parents are not in the tree yet.
+0 @I4@ INDI
+1 NAME Manuel /Varela Fernández/
+2 GIVN Manuel
+2 SURN Varela, Fernández
+1 SEX M
+1 BIRT
+2 DATE 2 FEB 1810
+2 PLAC Bermés, Lalín, Pontevedra, España
+1 BAPM
+2 DATE 3 FEB 1810
+2 PLAC Bermés, Lalín, Pontevedra, España
+2 SOUR @S1@
+3 PAGE folio 23v, entry 4
+3 QUAY 3
+3 DATA
+4 TEXT En la parroquia de Santa María de Bermés, a tres de febrero de mil ochocientos diez,
+5 CONT yo el cura párroco bauticé solemnemente a un niño que nació el día anterior y puse por
+5 CONT nombre Manuel, hijo legítimo de José Varela y de María Fernández, vecinos de esta
+5 CONT feligresía. Fue su padrino Antonio Fernández, tío materno del bautizado, a quien advertí
+5 CONT el parentesco espiritual y obligaciones que contrajo.
+1 OCCU Stonemason
+2 DATE FROM 1836 TO 1860
+1 DEAT
+2 DATE 8 JUN 1872
+2 PLAC Bermés, Lalín, Pontevedra, España
+2 AGE 62y
+1 ASSO @I3@
+2 RELA Godfather (Baptism)
+1 FAMC @F1@
+1 FAMS @F2@
+1 FAMS @F3@
+0 @I5@ INDI
+1 NAME Josefa /Rey Souto/
+2 GIVN Josefa
+2 SURN Rey, Souto
+1 SEX F
+1 BIRT
+2 DATE ABT 1815
+2 PLAC Silleda, Pontevedra, España
+1 DEAT
+2 DATE 20 AUG 1848
+2 PLAC Bermés, Lalín, Pontevedra, España
+1 ASSO @I3@
+2 RELA Witness (Marriage)
+1 FAMS @F2@
+0 @I6@ INDI
+1 NAME Ramona /Seoane Vázquez/
+2 GIVN Ramona
+2 SURN Seoane, Vázquez
+1 SEX F
+1 BIRT
+2 DATE ABT 1825
+2 PLAC Lalín, Pontevedra, España
+3 MAP
+4 LATI N42.6614
+4 LONG W8.1122
+1 DEAT
+2 DATE 1890
+2 PLAC Bermés, Lalín, Pontevedra, España
+1 FAMS @F3@
+0 @I7@ INDI
+1 NAME Benito /Varela Rey/
+2 GIVN Benito
+2 SURN Varela, Rey
+1 SEX M
+1 BAPM
+2 DATE 11 MAR 1838
+2 PLAC Bermés, Lalín, Pontevedra, España
+2 SOUR @S1@
+3 PAGE folio 112r
+3 QUAY 3
+1 EMIG
+2 DATE 1868
+2 PLAC Vigo, Pontevedra, España
+3 MAP
+4 LATI N42.2406
+4 LONG W8.7207
+2 NOTE Sailed from Vigo to Buenos Aires.
+1 OCCU Grocer
+2 PLAC Buenos Aires, Argentina
+3 MAP
+4 LATI S34.6037
+4 LONG W58.3816
+1 RESI
+2 DATE 1895
+2 PLAC Buenos Aires, Argentina
+1 DEAT
+2 DATE 17 SEP 1901
+2 PLAC Buenos Aires, Argentina
+2 SOUR @S7@
+3 PAGE 1901, book 12, entry 845
+3 QUAY 2
+1 FAMC @F2@
+1 NOTE The only one of his brothers and sisters who emigrated.
+1 _TODO Find Benito's marriage in Buenos Aires
+2 NOTE His death record calls him a widower. Search the civil registry of Buenos Aires and the parish books of the neighbourhood where he lived.
+0 @I8@ INDI
+1 NAME Carmen /Varela Rey/
+2 GIVN Carmen
+2 SURN Varela, Rey
+1 SEX F
+1 BAPM
+2 DATE 5 JUN 1841
+2 PLAC Bermés, Lalín, Pontevedra, España
+1 DEAT
+2 DATE 2 JAN 1843
+2 PLAC Bermés, Lalín, Pontevedra, España
+2 AGE 1y
+2 SOUR @S3@
+3 PAGE folio 22r
+3 QUAY 3
+1 FAMC @F2@
+0 @I9@ INDI
+1 NAME Ramón /Varela Rey/
+2 GIVN Ramón
+2 SURN Varela, Rey
+1 SEX M
+1 BAPM
+2 DATE 30 OCT 1844
+2 PLAC Bermés, Lalín, Pontevedra, España
+2 SOUR @S1@
+3 PAGE folio 140v
+3 QUAY 3
+1 OCCU Stonemason
+1 DEAT
+2 DATE EST 1912
+2 PLAC Bermés, Lalín, Pontevedra, España
+2 NOTE Estimated: he is in the municipal census of 1910 but not in the next one.
+1 FAMC @F2@
+1 FAMS @F4@
+0 @I10@ INDI
+1 NAME Luis /Varela Seoane/
+2 GIVN Luis
+2 SURN Varela, Seoane
+1 NAME Lois /Varela Seoane/
+2 GIVN Lois
+2 SURN Varela, Seoane
+2 TYPE aka
+2 NOTE The Galician form of his name, used in letters from the family.
+1 SEX M
+1 BIRT
+2 DATE 1852
+2 PLAC Bermés, Lalín, Pontevedra, España
+1 FAMC @F3@
+0 @I11@ INDI
+1 NAME Dolores /Gómez Pazos/
+2 GIVN Dolores
+2 SURN Gómez, Pazos
+1 SEX F
+1 BIRT
+2 DATE CAL 1848
+2 PLAC Silleda, Pontevedra, España
+2 NOTE Calculated from her age, 22, in her marriage record.
+2 SOUR @S2@
+3 PAGE folio 88v
+3 QUAY 2
+1 FAMS @F4@
+0 @I12@ INDI
+1 NAME Francisco /Varela Gómez/
+2 GIVN Francisco
+2 SURN Varela, Gómez
+1 SEX M
+1 BIRT
+2 DATE 9 APR 1872
+2 PLAC Bermés, Lalín, Pontevedra, España
+2 SOUR @S4@
+3 PAGE volume 3, folio 51
+3 QUAY 3
+1 BAPM
+2 DATE 10 APR 1872
+2 PLAC Bermés, Lalín, Pontevedra, España
+1 OCCU Carpenter
+1 CENS
+2 DATE 1910
+2 PLAC Lalín, Pontevedra, España
+2 NOTE Listed with his wife Pilar and their children Elena and José.
+2 SOUR @S5@
+3 PAGE Bermés, house 14
+3 QUAY 3
+1 DEAT
+2 DATE 3 JAN 1938
+2 PLAC Lalín, Pontevedra, España
+1 FAMC @F4@
+1 FAMS @F5@
+0 @I13@ INDI
+1 NAME Pilar /Iglesias Rodal/
+2 GIVN Pilar
+2 SURN Iglesias, Rodal
+1 SEX F
+1 BIRT
+2 DATE 1878
+2 PLAC Vilatuxe, Lalín, Pontevedra, España
+1 DEAT
+2 DATE 1950
+2 PLAC Lalín, Pontevedra, España
+1 FAMS @F5@
+0 @I14@ INDI
+1 NAME Elena /Varela Iglesias/
+2 GIVN Elena
+2 SURN Varela, Iglesias
+1 SEX F
+1 BIRT
+2 DATE 15 JUL 1901
+2 PLAC Bermés, Lalín, Pontevedra, España
+2 SOUR @S4@
+3 PAGE volume 12, folio 30
+3 QUAY 3
+1 RESI
+2 DATE FROM 1925
+2 PLAC Vigo, Pontevedra, España
+1 DEAT
+2 DATE 22 FEB 1985
+2 PLAC Vigo, Pontevedra, España
+2 SOUR @S6@
+3 PAGE volume 210, folio 77
+3 QUAY 3
+1 FAMC @F5@
+1 FAMS @F6@
+0 @I15@ INDI
+1 NAME José /Varela Iglesias/
+2 GIVN José
+2 SURN Varela, Iglesias
+2 NICK Pepe
+1 SEX M
+1 BIRT
+2 DATE 2 MAR 1904
+2 PLAC Bermés, Lalín, Pontevedra, España
+1 EVEN Infantry
+2 TYPE Military service
+2 DATE BET 1925 AND 1927
+2 PLAC Vigo, Pontevedra, España
+1 OCCU Sailor
+2 DATE AFT 1928
+1 DEAT
+2 DATE 1971
+2 PLAC Vigo, Pontevedra, España
+1 FAMC @F5@
+0 @I16@ INDI
+1 NAME Andrés /Castro Lema/
+2 GIVN Andrés
+2 SURN Castro, Lema
+1 SEX M
+1 BIRT
+2 DATE 1898
+2 PLAC Vigo, Pontevedra, España
+1 OCCU Dock worker
+1 DEAT
+2 DATE 1962
+2 PLAC Vigo, Pontevedra, España
+1 FAMS @F6@
+0 @I17@ INDI
+1 NAME Rosa /Castro Varela/
+2 GIVN Rosa
+2 SURN Castro, Varela
+1 SEX F
+1 BIRT
+2 DATE 4 OCT 1928
+2 PLAC Vigo, Pontevedra, España
+1 DEAT
+2 DATE 2010
+2 PLAC Vigo, Pontevedra, España
+1 FAMC @F6@
+1 FAMS @F7@
+0 @I18@ INDI
+1 NAME Tomás /Souto Castro/
+2 GIVN Tomás
+2 SURN Souto, Castro
+1 SEX M
+1 BIRT
+2 DATE 1931
+2 PLAC Vigo, Pontevedra, España
+1 DEAT
+2 DATE 2004
+2 PLAC Vigo, Pontevedra, España
+1 FAMC @F6@
+2 PEDI foster
+1 NOTE Son of a sister of Andrés Castro Lema. Andrés and Elena raised him after his mother died.
+0 @I19@ INDI
+1 NAME Carlos /López Vidal/
+2 GIVN Carlos
+2 SURN López, Vidal
+1 SEX M
+1 BIRT
+2 DATE 1925
+2 PLAC Pontevedra, Pontevedra, España
+1 DEAT
+2 DATE 1999
+2 PLAC Vigo, Pontevedra, España
+1 FAMS @F7@
+0 @I20@ INDI
+1 NAME Marta /López Castro/
+2 GIVN Marta
+2 SURN López, Castro
+1 SEX F
+1 RESN privacy
+1 BIRT
+2 DATE 1958
+2 PLAC Vigo, Pontevedra, España
+1 FAMC @F7@
+1 NOTE Living. Raíces flags her as living and leaves her out of GEDCOM exports unless you ask for the living.
+0 @F1@ FAM
+1 HUSB @I1@
+1 WIFE @I2@
+1 CHIL @I4@
+1 MARR
+2 DATE BET 1806 AND 1809
+2 PLAC Bermés, Lalín, Pontevedra, España
+2 NOTE The marriage book before 1812 is lost. The date comes from the baptism of their first child.
+0 @F2@ FAM
+1 HUSB @I4@
+1 WIFE @I5@
+1 CHIL @I7@
+1 CHIL @I8@
+1 CHIL @I9@
+1 MARB
+2 DATE 24 APR 1836
+2 PLAC Bermés, Lalín, Pontevedra, España
+1 MARR
+2 DATE 14 MAY 1836
+2 PLAC Bermés, Lalín, Pontevedra, España
+2 SOUR @S2@
+3 PAGE folio 40r
+3 QUAY 3
+0 @F3@ FAM
+1 HUSB @I4@
+1 WIFE @I6@
+1 CHIL @I10@
+1 MARR
+2 DATE 2 FEB 1850
+2 PLAC Bermés, Lalín, Pontevedra, España
+2 NOTE Manuel married again a year and a half after Josefa died.
+0 @F4@ FAM
+1 HUSB @I9@
+1 WIFE @I11@
+1 CHIL @I12@
+1 MARR
+2 DATE 12 NOV 1870
+2 PLAC Bermés, Lalín, Pontevedra, España
+2 SOUR @S2@
+3 PAGE folio 88v
+3 QUAY 3
+0 @F5@ FAM
+1 HUSB @I12@
+1 WIFE @I13@
+1 CHIL @I14@
+1 CHIL @I15@
+1 MARR
+2 DATE 25 JAN 1899
+2 PLAC Vilatuxe, Lalín, Pontevedra, España
+0 @F6@ FAM
+1 HUSB @I16@
+1 WIFE @I14@
+1 CHIL @I17@
+1 CHIL @I18@
+1 MARR
+2 DATE 30 MAY 1925
+2 PLAC Vigo, Pontevedra, España
+0 @F7@ FAM
+1 HUSB @I19@
+1 WIFE @I17@
+1 CHIL @I20@
+1 MARR
+2 DATE 1955
+2 PLAC Vigo, Pontevedra, España
+0 @S1@ SOUR
+1 TITL Libro 4 de bautismos de Bermés (1798-1845)
+1 REPO @R1@
+2 CALN Bautismos 4
+0 @S2@ SOUR
+1 TITL Libro 2 de matrimonios de Bermés (1812-1875)
+1 REPO @R1@
+2 CALN Matrimonios 2
+0 @S3@ SOUR
+1 TITL Libro 3 de defunciones de Bermés (1820-1880)
+1 REPO @R1@
+2 CALN Defunciones 3
+0 @S4@ SOUR
+1 TITL Registro Civil de Lalín, sección de nacimientos
+1 REPO @R2@
+0 @S5@ SOUR
+1 TITL Padrón municipal de Lalín, 1910
+1 REPO @R3@
+0 @S6@ SOUR
+1 TITL Registro Civil de Vigo, sección de defunciones
+1 REPO @R4@
+0 @S7@ SOUR
+1 TITL Registro Civil de la Ciudad de Buenos Aires, defunciones
+1 NOTE Seen in a copy a relative in Argentina sent to the family.
+0 @R1@ REPO
+1 NAME Archivo parroquial de Bermés
+0 @R2@ REPO
+1 NAME Registro Civil de Lalín
+0 @R3@ REPO
+1 NAME Archivo Municipal de Lalín
+0 @R4@ REPO
+1 NAME Registro Civil de Vigo
+0 TRLR
