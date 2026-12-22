@@ -12,6 +12,11 @@ const selected = computed({
   get: () => model.value ?? undefined,
   set: (value: string | undefined) => { model.value = value ?? null }
 })
+/**
+ * What the button shows. Looked up outside `items`, which is filtered and capped: USelectMenu
+ * would show the raw id of a value missing from it.
+ */
+const current = computed(() => (model.value ? sources.value.find(s => s.id === model.value) : undefined))
 
 const items = computed(() => {
   const q = foldText(searchTerm.value)
@@ -31,11 +36,20 @@ const items = computed(() => {
       value-key="value"
       ignore-filter
       create-item="always"
-      :placeholder="t('sources.picker.placeholder')"
       :search-input="{ placeholder: t('sources.picker.searchPlaceholder'), icon: 'i-lucide-search' }"
       class="w-full"
       @create="(text: string) => (creating = text)"
     >
+      <template #default="{ ui }">
+        <span
+          v-if="current"
+          :class="ui.value()"
+        >{{ current.title }}</span>
+        <span
+          v-else
+          :class="ui.placeholder()"
+        >{{ t('sources.picker.placeholder') }}</span>
+      </template>
       <template #create-item-label="{ item }">
         {{ t('sources.picker.create', { name: item }) }}
       </template>
