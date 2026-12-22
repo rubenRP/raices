@@ -2,11 +2,23 @@
 import type { PersonSummary } from '#shared/types/api'
 import { displayName, initials } from '#shared/utils/names'
 
-/** Photo or serif initials in a thin ring tinted by sex (the same tints as the charts). */
+/**
+ * Photo or serif initials in a thin ring tinted by sex (the same tints as the charts). The root
+ * person has a seal instead of the initials, or on a corner of the photo.
+ */
 const props = withDefaults(defineProps<{
-  person: Pick<PersonSummary, 'givenNames' | 'surname1' | 'surname2' | 'sex' | 'photoMediaId'>
+  person: Pick<PersonSummary, 'id' | 'givenNames' | 'surname1' | 'surname2' | 'sex' | 'photoMediaId'>
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '3xl'
 }>(), { size: 'md' })
+
+const { t } = useI18n()
+const homePersonId = useHomePersonId()
+const isHome = computed(() => props.person.id === homePersonId.value)
+const sealed = computed(() => isHome.value && !props.person.photoMediaId)
+const src = computed(() => {
+  if (props.person.photoMediaId) return `/api/media/${props.person.photoMediaId}/file`
+  return sealed.value ? '/seal.svg' : undefined
+})
 
 const tint = computed(() => ({
   male: { ring: 'ring-[var(--tree-male)]', text: 'text-[var(--tree-male)]' },
@@ -23,14 +35,22 @@ const ui = computed(() => ({ fallback: `translate-y-[0.1em] ${tint.value.text}` 
 </script>
 
 <template>
-  <UAvatar
-    :src="props.person.photoMediaId ? `/api/media/${props.person.photoMediaId}/file` : undefined"
-    :alt="displayName(props.person)"
-    :text="initials(props.person)"
-    :size="props.size"
-    class="ring-1 bg-elevated font-display font-medium"
-    :class="tint.ring"
-    :ui="ui"
-    loading="lazy"
-  />
+  <span class="relative inline-flex shrink-0">
+    <UAvatar
+      :src="src"
+      :alt="sealed ? t('people.detail.homePerson') : displayName(props.person)"
+      :text="initials(props.person)"
+      :size="props.size"
+      class="font-display font-medium"
+      :class="sealed ? 'bg-transparent' : ['ring-1 bg-elevated', tint.ring]"
+      :ui="ui"
+      loading="lazy"
+    />
+    <img
+      v-if="isHome && !sealed"
+      src="/seal.svg"
+      :alt="t('people.detail.homePerson')"
+      class="absolute -right-0.5 -bottom-0.5 size-[45%] rounded-full ring-1 ring-bg"
+    >
+  </span>
 </template>

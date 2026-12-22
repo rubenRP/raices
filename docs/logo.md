@@ -24,7 +24,8 @@ project. They are not supported or endorsed by the author of the font.
 - The frame redrawn.
 
 The flower on the screens that have nothing in them yet comes from the same font: it is the one
-inside the glyph "O", taken out of the letter, with its corners rounded.
+inside the glyph "O", taken out of the letter, with its corners rounded. The seal that marks the
+root person has the rosette inside the glyph "S", treated in the same way, on a red disc.
 
 ## Files
 
@@ -35,3 +36,4 @@ inside the glyph "O", taken out of the letter, with its corners rounded.
 | `public/apple-touch-icon.png`, `public/icon-192.png`, `public/icon-512.png` | Home screen | The initial in a paper frame, on red |
 | `public/icon-maskable-512.png` | Android adaptive icon | The same, inside the safe zone |
 | `public/flower.svg` | Empty screens (`AppEmpty`) | The flower alone |
+| `public/seal.svg` | Root person: avatars, chart cards and profile | The rosette on a disc |

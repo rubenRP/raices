@@ -215,6 +215,14 @@ useHead({
           <span class="inline-flex items-center gap-1.5"><span class="legend-swatch bg-[var(--tree-female)]" />{{ enumLabel('sex', 'female') }}</span>
           <span class="inline-flex items-center gap-1.5"><span class="legend-swatch bg-[var(--tree-unknown)]" />{{ t('tree.unspecifiedSex') }}</span>
           <span class="inline-flex items-center gap-1.5"><span aria-hidden="true">↻</span>{{ t('tree.repeated') }}</span>
+          <span
+            v-if="nodes.some(node => node.personId === settings.homePersonId)"
+            class="inline-flex items-center gap-1.5"
+          ><img
+            src="/seal.svg"
+            alt=""
+            class="size-4"
+          >{{ t('people.detail.homePerson') }}</span>
           <span class="hidden sm:inline">{{ t('tree.interactivePage.hint') }}</span>
         </div>
       </template>
