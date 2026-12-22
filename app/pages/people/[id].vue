@@ -400,7 +400,11 @@ watch([detail, () => route.query.complete], async ([loaded, check]) => {
               v-if="isHome"
               class="label-caps inline-flex items-center gap-1.5"
             >
-              <span class="size-1.5 rotate-45 bg-primary" />{{ t('people.detail.homePerson') }}
+              <img
+                src="/seal.svg"
+                alt=""
+                class="size-5"
+              >{{ t('people.detail.homePerson') }}
             </span>
           </div>
           <h1 class="text-4xl sm:text-5xl font-medium leading-[1.05] tracking-tight text-highlighted">

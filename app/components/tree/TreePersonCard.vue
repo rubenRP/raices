@@ -24,6 +24,9 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ select: [], open: [] }>()
 const { t } = useI18n()
 
+const homePersonId = useHomePersonId()
+const isHome = computed(() => props.person.id === homePersonId.value)
+
 const measure = useTextWidth()
 const clipId = useId()
 
@@ -34,6 +37,12 @@ const LEADING = 1.2
 
 const avatarR = computed(() => (props.variant === 'wide' ? 16 : 18))
 const avatarCx = computed(() => 10 + avatarR.value)
+/** Seal of the root person: over the whole avatar, or on the lower right of the photo. */
+const seal = computed(() => {
+  const r = props.person.photoMediaId ? avatarR.value * 0.45 : avatarR.value + 0.75
+  const offset = props.person.photoMediaId ? avatarR.value * 0.7 : 0
+  return { x: avatarCx.value + offset - r, y: props.height / 2 + offset - r, size: r * 2 }
+})
 const textX = computed(() => avatarCx.value + avatarR.value + 10)
 /** Room right of the text: the open button (compact), or the padding plus the ↻ mark (wide). */
 const textWidth = computed(() => props.width - textX.value - (props.variant === 'wide' ? (props.repeated ? 24 : 12) : 22))
@@ -92,6 +101,7 @@ const lineY = computed(() => {
 
 const ariaLabel = computed(() => [
   displayName(props.person),
+  isHome.value ? t('people.detail.homePerson') : '',
   props.relation,
   lifeSpan(props.person),
   props.repeated ? t('tree.card.repeated') : '',
@@ -165,7 +175,7 @@ function onKey(event: KeyboardEvent) {
       />
     </template>
     <text
-      v-else
+      v-else-if="!isHome"
       :x="avatarCx"
       :y="props.height / 2"
       text-anchor="middle"
@@ -176,6 +186,14 @@ function onKey(event: KeyboardEvent) {
     >
       {{ initials(props.person) }}
     </text>
+    <image
+      v-if="isHome"
+      href="/seal.svg"
+      :x="seal.x"
+      :y="seal.y"
+      :width="seal.size"
+      :height="seal.size"
+    />
     <text
       v-for="(line, i) in lines"
       :key="i"

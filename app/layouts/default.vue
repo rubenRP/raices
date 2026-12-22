@@ -6,6 +6,8 @@ import { lifeSpan } from '#shared/utils/format'
 useClerkLocale()
 const devBypass = import.meta.dev && useRuntimeConfig().public.devAuthBypass
 const { persons } = usePersons()
+// Loaded here for every screen: see useHomePersonId().
+useAppSettings()
 const route = useRoute()
 const { t } = useI18n()
 

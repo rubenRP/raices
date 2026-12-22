@@ -33,6 +33,15 @@ export function useAppSettings() {
   return { settings: data, defaultCountry, saveSettings, setHomePerson, refresh }
 }
 
+/**
+ * Id of the root person, for the avatars and chart cards that mark them. These are drawn by the
+ * hundred, and `useAppSettings()` fetches on every mount, so this only reads what the layout loaded.
+ */
+export function useHomePersonId() {
+  const { data } = useNuxtData<AppSettings>('settings')
+  return computed(() => data.value?.homePersonId ?? null)
+}
+
 /** Refetch the shared lists after a change to people, families, events or citations. */
 export async function invalidateTree() {
   await refreshNuxtData(['persons', 'graph', 'stats', 'completeness'])
