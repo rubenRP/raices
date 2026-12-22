@@ -186,11 +186,16 @@ const loading = computed(() => (graphPending.value || eventsPending.value) && !e
       </div>
 
       <div class="min-w-0">
+        <AppEmpty
+          v-if="!events.length"
+          :title="t('timeline.emptyTitle')"
+          :description="t('timeline.emptyNone')"
+        />
         <UEmpty
-          v-if="!filtered.length"
+          v-else-if="!filtered.length"
           icon="i-lucide-calendar-x"
           :title="t('timeline.emptyTitle')"
-          :description="events.length ? t('timeline.emptyFiltered') : t('timeline.emptyNone')"
+          :description="t('timeline.emptyFiltered')"
         />
         <ol
           v-else

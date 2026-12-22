@@ -98,9 +98,8 @@ async function onUploaded(items: MediaItem[]) {
         />
       </div>
 
-      <UEmpty
+      <AppEmpty
         v-else-if="!media.length"
-        icon="i-lucide-images"
         :title="t('media.emptyTitle')"
         :description="t('media.emptyDescription')"
       >
@@ -111,7 +110,7 @@ async function onUploaded(items: MediaItem[]) {
             @click="uploading = true"
           />
         </template>
-      </UEmpty>
+      </AppEmpty>
 
       <p
         v-else-if="!filtered.length"

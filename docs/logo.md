@@ -23,6 +23,9 @@ project. They are not supported or endorsed by the author of the font.
 - The corners left by the digitization rounded.
 - The frame redrawn.
 
+The flower on the screens that have nothing in them yet comes from the same font: it is the one
+inside the glyph "O", taken out of the letter, with its corners rounded.
+
 ## Files
 
 | File | Use | Drawing |
@@ -31,3 +34,4 @@ project. They are not supported or endorsed by the author of the font.
 | `public/favicon.svg`, `site/assets/favicon.svg` | Browser tab | Letter alone: the foliage blurs at 16 px |
 | `public/apple-touch-icon.png`, `public/icon-192.png`, `public/icon-512.png` | Home screen | The initial in a paper frame, on red |
 | `public/icon-maskable-512.png` | Android adaptive icon | The same, inside the safe zone |
+| `public/flower.svg` | Empty screens (`AppEmpty`) | The flower alone |

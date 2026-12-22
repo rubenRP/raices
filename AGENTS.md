@@ -44,6 +44,8 @@ i18n/locales/{es,en}/   # Message catalogs, one file per area; en files `satisfi
   sandboxed CSP). Never expose Blob URLs.
 - **UI**: Nuxt UI components; page frame `AppPage`; mutations show errors with `useNotify()` and
   call `invalidateTree()` when people, families or events change.
+  A screen with nothing in it yet uses `AppEmpty`; errors and searches without matches, `UEmpty`
+  with an icon.
 - **i18n** (@nuxtjs/i18n, no URL prefix; the language is a cookie, switching reloads the app):
   - Every UI string goes in both catalogs, `es` first. `i18n/locales/catalogs.test.ts` checks
     the two match, that every message compiles and that every literal key used in `app/` exists.

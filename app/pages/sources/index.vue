@@ -134,9 +134,8 @@ function webLabel(url: string) {
           />
         </div>
 
-        <UEmpty
+        <AppEmpty
           v-else-if="!sources.length"
-          icon="i-lucide-book-open"
           :title="t('sources.list.emptyTitle')"
           :description="t('sources.list.emptyDescription')"
         >
@@ -147,7 +146,7 @@ function webLabel(url: string) {
               @click="creatingSource = true"
             />
           </template>
-        </UEmpty>
+        </AppEmpty>
 
         <p
           v-else-if="!filteredSources.length"
@@ -214,9 +213,8 @@ function webLabel(url: string) {
           />
         </div>
 
-        <UEmpty
+        <AppEmpty
           v-else-if="!repositories.length"
-          icon="i-lucide-landmark"
           :title="t('sources.list.repositoriesEmptyTitle')"
           :description="t('sources.list.repositoriesEmptyDescription')"
         >
@@ -227,7 +225,7 @@ function webLabel(url: string) {
               @click="repositoryModal = { repository: null }"
             />
           </template>
-        </UEmpty>
+        </AppEmpty>
 
         <div
           v-else
