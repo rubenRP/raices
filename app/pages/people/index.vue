@@ -158,9 +158,8 @@ async function created(person: Person) {
         />
       </div>
 
-      <UEmpty
+      <AppEmpty
         v-else-if="!persons.length"
-        icon="i-lucide-users"
         :title="t('people.list.emptyTitle')"
         :description="t('people.list.emptyDescription')"
         :actions="[{ label: t('people.list.addFirst'), icon: 'i-lucide-user-plus', onClick: () => { creating = true } }]"

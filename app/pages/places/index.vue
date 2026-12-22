@@ -96,9 +96,8 @@ async function onSaved() {
         />
       </div>
 
-      <UEmpty
+      <AppEmpty
         v-else-if="!places.length"
-        icon="i-lucide-map-pin"
         :title="t('places.list.emptyTitle')"
         :description="t('places.list.emptyDescription')"
       >
@@ -109,7 +108,7 @@ async function onSaved() {
             @click="modal = { place: null }"
           />
         </template>
-      </UEmpty>
+      </AppEmpty>
 
       <p
         v-else-if="!filtered.length"

@@ -130,9 +130,8 @@ async function addSuggested() {
       />
     </div>
 
-    <UEmpty
+    <AppEmpty
       v-else-if="!tasks.length"
-      icon="i-lucide-list-checks"
       :title="t('tasks.emptyTitle')"
       :description="t('tasks.emptyDescription')"
       class="max-w-2xl mx-auto"
@@ -172,7 +171,7 @@ async function addSuggested() {
           </div>
         </div>
       </template>
-    </UEmpty>
+    </AppEmpty>
 
     <div
       v-else
