@@ -81,7 +81,8 @@ const searchGroups = computed(() => [{
       <template #header="{ collapsed }">
         <NuxtLink
           to="/"
-          class="flex items-center gap-2.5 px-1"
+          class="flex items-center gap-2.5"
+          :class="collapsed ? '-mx-1' : 'px-1'"
         >
           <AppLogo size="sm" />
           <span

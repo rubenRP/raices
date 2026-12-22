@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/favicon.svg" alt="" width="80" height="80">
+  <img src="public/logo.svg" alt="" width="96" height="96">
 </p>
 
 <h1 align="center">Raíces</h1>
@@ -190,3 +190,6 @@ Copyright © 2026 Rubén Rodríguez.
 Raíces is free software under the [GNU Affero General Public License v3.0](LICENSE). You can
 use, study, change and share it. If you run a modified version for other people over a
 network, you must offer them its source code under the same license.
+
+The logo and the icons are adapted from a font under the LaTeX Project Public License: see
+[docs/logo.md](docs/logo.md).

@@ -39,8 +39,13 @@ const maxSurname = computed(() => Math.max(1, ...(stats.value?.surnames.map(s =>
     <div class="mx-auto w-full max-w-5xl space-y-10 pb-8">
       <section class="pt-2 border-b-[3px] border-double border-accented pb-6">
         <span class="label-caps text-primary!">{{ t('home.eyebrow') }}</span>
-        <h1 class="mt-1 text-5xl sm:text-6xl italic font-medium tracking-tight text-highlighted">
-          {{ t('common.appName') }}
+        <!-- The logo stands for the R, as the initial that opens a chapter. -->
+        <h1
+          :aria-label="t('common.appName')"
+          class="mt-2 flex items-end gap-2 text-5xl sm:text-6xl italic font-medium tracking-tight text-highlighted"
+        >
+          <AppLogo size="lg" />
+          <span aria-hidden="true">{{ t('common.appName').slice(1) }}</span>
         </h1>
         <i18n-t
           v-if="stats?.earliestYear"
