@@ -34,6 +34,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
+      # Counts visits to the landing page only. The id is a repository variable, not in the HTML, so
+      # forks never report to someone else's dashboard; without it the page has no analytics.
+      - name: Add Umami analytics
+        if: ${{ vars.UMAMI_WEBSITE_ID }}
+        env:
+          UMAMI_WEBSITE_ID: ${{ vars.UMAMI_WEBSITE_ID }}
+          UMAMI_SCRIPT_URL: ${{ vars.UMAMI_SCRIPT_URL || 'https://cloud.umami.is/script.js' }}
+        run: |
+          for page in site/index.html site/es/index.html; do
+            sed -i "s|</head>|  <script defer src=\"$UMAMI_SCRIPT_URL\" data-website-id=\"$UMAMI_WEBSITE_ID\"></script>\n</head>|" "$page"
+            grep -q "data-website-id=\"$UMAMI_WEBSITE_ID\"" "$page"
+          done
+
       - name: Add the example family
         run: cp examples/varela-family.ged site/
 
