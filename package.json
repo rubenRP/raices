@@ -10,6 +10,7 @@
   },
   "scripts": {
     "build": "nuxt build",
+    "build:demo": "RAICES_DEMO=true nuxt generate",
     "dev": "nuxt dev",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",

@@ -22,7 +22,8 @@ shared/                 # Code used by both sides; no Vue/Nuxt imports
   utils/                # dates (fuzzy dates), names, format, schemas (Zod), access, tree/ (chart layouts)
   types/api.ts          # API response shapes
 drizzle/                # Generated SQL migrations
-examples/               # varela-family.ged, a fictional tree for trying the app (a GEDCOM test imports it)
+examples/               # varela-family.ged, a fictional tree for trying the app (the demo and a GEDCOM test import it)
+modules/demo/           # Public demo: the app as a static site, with server/ running in the browser. Off in normal builds
 site/                   # Static landing page, English and es/; published to GitHub Pages by .github/workflows/pages.yml
 i18n/locales/{es,en}/   # Message catalogs, one file per area; en files `satisfies typeof es`
 ```
@@ -65,12 +66,20 @@ i18n/locales/{es,en}/   # Message catalogs, one file per area; en files `satisfi
   `pages.yml` adds the Umami script when it publishes, if the repository variable
   `UMAMI_WEBSITE_ID` is set (`UMAMI_SCRIPT_URL` for a self-hosted Umami). Only the landing page has
   analytics: never add them to the app.
+- **Demo** (`modules/demo/`, `npm run build:demo`): published at `/raices/demo/` beside the landing
+  page. It bundles the routes of `server/api` and their services for the browser, on in-memory
+  PGlite with the example family, and stands in for Clerk.
+  - A new API route works there by itself, unless it uses a Nitro or h3 helper the demo lacks: add
+    the helper to `runtime/backend/nitro.ts` and to `NITRO_IMPORTS`. Routes that need Node or the
+    file store go in `FILE_ROUTES`.
+  - It is served under a subpath: build URLs of files in `public/` from `app.baseURL` when a
+    script, not a template, names them.
 - ESLint: no trailing commas, 1tbs braces.
 
 ## Checks
 
 ```bash
-npm run lint && npm run typecheck && npm test && npm run build
+npm run lint && npm run typecheck && npm test && npm run build && npm run build:demo
 ```
 
 Use Node 26 locally (`.nvmrc`).

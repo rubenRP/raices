@@ -85,7 +85,7 @@ function fileKey(file: string): string {
 }
 
 /** Matches the file's places with the saved ones and its media references with stored files. */
-async function resolve(db: Db, plan: ImportPlan, defaultCountry: string) {
+async function resolve(db: Db, plan: ImportPlan, defaultCountry: string, newId: () => string) {
   const existingPlaces = await db.select().from(places)
   const placeIds = new Map<string, string>()
   const newPlaces: Array<typeof places.$inferInsert & { id: string }> = []
@@ -102,7 +102,7 @@ async function resolve(db: Db, plan: ImportPlan, defaultCountry: string) {
       placeIds.set(draft.key, created.id)
       continue
     }
-    const id = crypto.randomUUID()
+    const id = newId()
     newPlaces.push({ id, name: draft.name, municipality: draft.municipality, province: draft.province, country: draft.country, latitude: draft.latitude, longitude: draft.longitude })
     placeIds.set(draft.key, id)
   }
@@ -120,7 +120,7 @@ async function resolve(db: Db, plan: ImportPlan, defaultCountry: string) {
     const key = `${mediaId}:${JSON.stringify(ref.target)}`
     if (seenLinks.has(key)) continue
     seenLinks.add(key)
-    links.push({ id: crypto.randomUUID(), mediaId, ...ref.target })
+    links.push({ id: newId(), mediaId, ...ref.target })
   }
 
   const eventRows = plan.events.map(({ placeKey, ...event }) => ({ ...event, placeId: placeKey ? placeIds.get(placeKey) ?? null : null }))
@@ -134,14 +134,15 @@ async function resolve(db: Db, plan: ImportPlan, defaultCountry: string) {
  *
  * The Neon HTTP driver has no transactions, so a failed import deletes what it had written.
  */
-/** Notes and titles the import writes itself are in `locale`. */
-export async function importGedcom(db: Db, bytes: Uint8Array, options: { dryRun: boolean, locale: Locale }): Promise<GedcomImportSummary> {
+/** Notes and titles the import writes itself are in `locale`. `newId` makes the ids (random by default). */
+export async function importGedcom(db: Db, bytes: Uint8Array, options: { dryRun: boolean, locale: Locale, newId?: () => string }): Promise<GedcomImportSummary> {
+  const newId = options.newId ?? (() => crypto.randomUUID())
   const defaultCountry = await getDefaultCountry(db, options.locale)
-  const plan = readGedcom(decodeGedcom(bytes), { locale: options.locale, defaultCountry })
+  const plan = readGedcom(decodeGedcom(bytes), { locale: options.locale, defaultCountry, newId })
   if (!plan.persons.length) {
     throw appError(400, 'gedcomNoPersons')
   }
-  const { newPlaces, reusedPlaces, links, skippedFiles, eventRows } = await resolve(db, plan, defaultCountry)
+  const { newPlaces, reusedPlaces, links, skippedFiles, eventRows } = await resolve(db, plan, defaultCountry, newId)
 
   const warnings = [...plan.warnings]
   if (skippedFiles) {

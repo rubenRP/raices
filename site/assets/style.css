@@ -263,6 +263,10 @@ em {
   color: var(--ink-dimmed);
 }
 
+.facts + .facts {
+  margin-top: 0.25rem;
+}
+
 /* ---------------------------------------------------------------- figures */
 
 figure {
@@ -456,6 +460,15 @@ code {
 .example p:not(.label) {
   margin: 0.75rem 0 0;
   color: var(--ink-muted);
+}
+
+.example .actions {
+  flex-direction: column;
+  margin-top: 0;
+}
+
+.example .button {
+  justify-content: center;
 }
 
 /* ------------------------------------------------------------------ footer */
