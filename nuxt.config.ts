@@ -117,6 +117,7 @@ export default defineNuxtConfig({
   },
 
   icon: {
-    clientBundle: { scan: true }
+    // The icons of the event types are named in shared/constants/domain.ts.
+    clientBundle: { scan: { globInclude: ['**/*.vue', 'shared/**/*.ts'] } }
   }
 })
