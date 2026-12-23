@@ -51,5 +51,6 @@ export default {
   gedcomImportFailed: 'No se ha podido importar el archivo. No se ha guardado nada.',
   gedcomImportPartial: 'La importación ha fallado a medias y puede haber dejado datos sueltos. Revisa las últimas personas añadidas.',
   databaseUrlMissing: 'Falta DATABASE_URL en la configuración del servidor.',
+  demoNoUploads: 'La demo no guarda archivos. Instala tu propia copia para añadir documentos y fotos.',
   blobStoreMissing: 'Falta conectar el almacén de Vercel Blob (BLOB_STORE_ID o BLOB_READ_WRITE_TOKEN).'
 }

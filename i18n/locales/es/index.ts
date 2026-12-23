@@ -6,6 +6,7 @@ import auth from './auth'
 import common from './common'
 import completeness from './completeness'
 import dates from './dates'
+import demo from './demo'
 import errors from './errors'
 import events from './events'
 import families from './families'
@@ -25,6 +26,7 @@ export default {
   common,
   completeness,
   dates,
+  demo,
   errors,
   events,
   families,

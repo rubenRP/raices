@@ -48,5 +48,6 @@ export default {
   gedcomImportFailed: 'The file could not be imported. Nothing was saved.',
   gedcomImportPartial: 'The import failed halfway and may have left stray data. Check the people added last.',
   databaseUrlMissing: 'DATABASE_URL is missing from the server configuration.',
+  demoNoUploads: 'The demo does not store files. Host your own copy to add documents and photos.',
   blobStoreMissing: 'The Vercel Blob store is not connected (BLOB_STORE_ID or BLOB_READ_WRITE_TOKEN).'
 } satisfies typeof es

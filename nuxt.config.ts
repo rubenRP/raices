@@ -15,9 +15,15 @@ const OLD_PATHS: Record<string, string> = {
   '/sin-acceso': '/no-access'
 }
 
+/** The public demo, a static build without server or login (modules/demo). */
+const demo = process.env.RAICES_DEMO === 'true'
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
-  modules: ['@nuxt/eslint', '@nuxt/ui', '@clerk/nuxt', '@nuxtjs/i18n'],
+  modules: ['@nuxt/eslint', '@nuxt/ui', ...(demo ? [] : ['@clerk/nuxt']), '@nuxtjs/i18n'],
+
+  // Apart from the normal build, whose types and output it would overwrite.
+  ...(demo && { buildDir: '.nuxt/demo', nitro: { output: { dir: '.output/demo' } } }),
 
   // Private single-user app: render on the client only. The Nitro API still runs on the server.
   ssr: false,
