@@ -1,6 +1,7 @@
 name: pages
 
-# Publishes the landing page in site/ to GitHub Pages, with the example GEDCOM beside it.
+# Publishes the landing page in site/ to GitHub Pages, with the example GEDCOM beside it and the
+# demo (modules/demo) under demo/.
 # Pages must use "GitHub Actions" as its source (Settings → Pages). The job is skipped while the
 # repository is private, where Pages may not be available.
 
@@ -10,6 +11,16 @@ on:
     paths:
       - site/**
       - examples/**
+      # The demo is the app itself.
+      - app/**
+      - drizzle/**
+      - i18n/**
+      - modules/**
+      - public/**
+      - server/**
+      - shared/**
+      - nuxt.config.ts
+      - package-lock.json
       - .github/workflows/pages.yml
   workflow_dispatch:
 
@@ -47,11 +58,28 @@ jobs:
             grep -q "data-website-id=\"$UMAMI_WEBSITE_ID\"" "$page"
           done
 
-      - name: Add the example family
-        run: cp examples/varela-family.ged site/
+      - name: Install node
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
 
       - name: Configure Pages
+        id: pages
         uses: actions/configure-pages@v6
+
+      - name: Build the demo
+        run: npm run build:demo
+        env:
+          NUXT_APP_BASE_URL: ${{ steps.pages.outputs.base_path }}/demo/
+
+      - name: Add the demo and the example family
+        run: |
+          cp -R .output/demo/public site/demo
+          cp examples/varela-family.ged site/
 
       - name: Upload site
         uses: actions/upload-pages-artifact@v5

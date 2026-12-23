@@ -12,6 +12,9 @@ It is made for one person working on their own family history. The interface is 
 and English, and it is especially at home with Spanish records: double surnames, parish
 registers, and a place search that knows every Spanish village, church and cemetery.
 
+**[Try the demo](https://rubenrp.github.io/raices/demo/?lang=en)** with a fictional family: the whole app, running in your
+browser, with nothing to sign up for.
+
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-9b2c1f)](LICENSE)
 
 ![The Raíces home page: counts of people, facts and sources, the root person with four generations
@@ -111,9 +114,13 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ## Try it with an example
 
+The [demo](https://rubenrp.github.io/raices/demo/?lang=en) opens with the family below already in it. It runs in the browser on an
+in-memory database, so you can change anything, and reloading starts over. Only uploading files
+is left out.
+
 [examples/varela-family.ged](examples/varela-family.ged) is a fictional family from Lalín
 (Pontevedra): seven generations from 1785 to today, with a branch that emigrates to Buenos
-Aires. Import it from **Settings → Import GEDCOM** to see the charts, fuzzy dates, a godfather
+Aires. Import it in your own copy from **Settings → Import GEDCOM** to see the charts, fuzzy dates, a godfather
 and a witness, parish and civil records with a transcription, a foster child, a second
 marriage, research tasks and a living person.
 
@@ -153,6 +160,7 @@ Do not point a local `.env` at your production database unless you mean to chang
 ```bash
 npm run dev          # development server
 npm run build        # production build
+npm run build:demo   # static demo, in .output/demo/public (see modules/demo)
 npm run lint         # ESLint
 npm run typecheck    # vue-tsc
 npm test             # Vitest: pure logic, services against in-memory PGlite, translation catalogs
