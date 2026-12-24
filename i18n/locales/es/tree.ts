@@ -11,6 +11,7 @@ export default {
   generationsCount: '{n} generaciones',
   unspecifiedSex: 'Sin indicar',
   repeated: 'Aparece más de una vez',
+  notBiological: 'No biológico',
   empty: {
     title: 'Todavía no hay nadie en el árbol',
     description: 'Añade la primera persona (por ejemplo, tú) y desde su ficha ve sumando padres, abuelos e hijos.',
@@ -27,6 +28,10 @@ export default {
     showAll: 'Ver todo',
     hint: 'Clic: centrar · Doble clic o ↗: abrir ficha',
     hintSelect: 'Clic: centrar'
+  },
+  fullPage: {
+    title: 'Árbol completo',
+    canvasLabel: 'Árbol completo, con todas las personas y familias. Arrastra para moverte y usa la rueda para acercar.'
   },
   pedigreePage: {
     pickerPlaceholder: 'Pedigrí de…',

@@ -12,6 +12,7 @@ export default {
   generationsCount: '{n} generations',
   unspecifiedSex: 'Not specified',
   repeated: 'Appears more than once',
+  notBiological: 'Not biological',
   empty: {
     title: 'There is nobody in the tree yet',
     description: 'Add the first person (you, for example) and from their profile keep adding parents, grandparents and children.',
@@ -28,6 +29,10 @@ export default {
     showAll: 'Show everything',
     hint: 'Click: center · Double-click or ↗: open profile',
     hintSelect: 'Click: center'
+  },
+  fullPage: {
+    title: 'Full tree',
+    canvasLabel: 'Full family tree, with everyone and all their families. Drag to move around and use the wheel to zoom.'
   },
   pedigreePage: {
     pickerPlaceholder: 'Pedigree of…',

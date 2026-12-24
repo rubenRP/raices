@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { TreeIndex } from '#shared/utils/tree/graph'
 import { layoutHourglass, type HourglassNode } from '#shared/utils/tree/hourglass'
-import { enumLabel } from '#shared/utils/labels'
 import { ancestorLabel, descendantLabel } from '#shared/utils/tree/view'
 
 /**
@@ -109,56 +108,14 @@ watch([focusNode, canvas], async ([focus, c]) => {
       </g>
     </TreeZoomCanvas>
 
-    <div class="absolute right-3 bottom-3 flex flex-col gap-1">
-      <UButton
-        icon="i-lucide-plus"
-        color="neutral"
-        variant="outline"
-        class="bg-default"
-        :aria-label="t('common.zoomIn')"
-        @click="canvas?.zoomBy(1.25)"
-      />
-      <UButton
-        icon="i-lucide-minus"
-        color="neutral"
-        variant="outline"
-        class="bg-default"
-        :aria-label="t('common.zoomOut')"
-        @click="canvas?.zoomBy(0.8)"
-      />
-      <UButton
-        icon="i-lucide-locate-fixed"
-        color="neutral"
-        variant="outline"
-        class="bg-default"
-        :aria-label="t('tree.interactivePage.centerFocus')"
-        @click="center()"
-      />
-      <UButton
-        icon="i-lucide-maximize"
-        color="neutral"
-        variant="outline"
-        class="bg-default"
-        :aria-label="t('tree.interactivePage.showAll')"
-        @click="showAll"
-      />
-    </div>
-
-    <div class="absolute left-3 bottom-3 rounded-md bg-default/90 ring-1 ring-default px-3 py-2 text-xs text-muted flex flex-wrap items-center gap-x-3 gap-y-1 max-w-[calc(100%-5rem)]">
-      <span class="inline-flex items-center gap-1.5"><span class="legend-swatch bg-[var(--tree-male)]" />{{ enumLabel('sex', 'male') }}</span>
-      <span class="inline-flex items-center gap-1.5"><span class="legend-swatch bg-[var(--tree-female)]" />{{ enumLabel('sex', 'female') }}</span>
-      <span class="inline-flex items-center gap-1.5"><span class="legend-swatch bg-[var(--tree-unknown)]" />{{ t('tree.unspecifiedSex') }}</span>
-      <span class="inline-flex items-center gap-1.5"><span aria-hidden="true">↻</span>{{ t('tree.repeated') }}</span>
-      <span
-        v-if="nodes.some(node => node.personId === homePersonId)"
-        class="inline-flex items-center gap-1.5"
-      ><img
-        src="/seal.svg"
-        alt=""
-        class="size-4"
-      >{{ t('people.detail.homePerson') }}</span>
-      <span class="hidden sm:inline">{{ t(props.openable ? 'tree.interactivePage.hint' : 'tree.interactivePage.hintSelect') }}</span>
-    </div>
+    <TreeCanvasControls
+      :home="nodes.some(node => node.personId === homePersonId)"
+      :openable="props.openable"
+      repeats
+      @zoom="factor => canvas?.zoomBy(factor)"
+      @center="center()"
+      @show-all="showAll"
+    />
   </div>
 </template>
 
@@ -179,13 +136,6 @@ watch([focusNode, canvas], async ([focus, c]) => {
 
 .tree-link-union {
   stroke-width: 2;
-}
-
-.legend-swatch {
-  display: inline-block;
-  width: 0.75rem;
-  height: 0.75rem;
-  border-radius: 0.2rem;
 }
 
 @keyframes tree-fade {
