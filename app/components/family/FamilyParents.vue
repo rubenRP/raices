@@ -19,9 +19,16 @@ const props = defineProps<{
 const emit = defineEmits<{
   'add-parent': [mode: Mode, relation: ChildRelation]
   'add-origin': []
+  'add-sibling': []
   'unlink': [family: ParentFamily]
 }>()
 const { t } = useI18n()
+
+const hasParents = (family: ParentFamily) => !!(family.partner1 || family.partner2)
+/** Once a parent is known, siblings are added as their children, from the parent's page. */
+const canAddSibling = computed(() => !props.readonly && props.families.length > 0 && !props.families.some(hasParents))
+/** A family can hold only siblings; without the buttons to add the parents it would be blank. */
+const shownFamilies = computed(() => (props.readonly ? props.families.filter(hasParents) : props.families))
 
 /** What the empty partner slot of a family probably is, from the sex of the parent already there. */
 function missingMode(family: ParentFamily, slot: 'partner1' | 'partner2'): Mode {
@@ -69,10 +76,18 @@ const siblings = computed(() => {
         :label="t('families.addMother')"
         @click="emit('add-parent', 'mother', 'biological')"
       />
+      <UButton
+        icon="i-lucide-plus"
+        color="neutral"
+        variant="outline"
+        size="sm"
+        :label="t('families.addSibling')"
+        @click="emit('add-sibling')"
+      />
     </div>
 
     <div
-      v-for="family in props.families"
+      v-for="family in shownFamilies"
       :key="family.id"
       class="space-y-2"
     >
@@ -111,8 +126,8 @@ const siblings = computed(() => {
           </template>
         </div>
         <UDropdownMenu
-          v-if="!props.readonly"
-          :items="[{ label: t('families.parents.unlink'), icon: 'i-lucide-unlink', color: 'error', onSelect: () => emit('unlink', family) }]"
+          v-if="!props.readonly && (hasParents(family) || family.children.length > 1)"
+          :items="[{ label: hasParents(family) ? t('families.parents.unlink') : t('families.parents.unlinkSiblings'), icon: 'i-lucide-unlink', color: 'error', onSelect: () => emit('unlink', family) }]"
           :content="{ align: 'end' }"
         >
           <UButton
@@ -138,13 +153,19 @@ const siblings = computed(() => {
     />
 
     <div
-      v-if="siblings.length"
-      class="border-t border-default pt-3"
+      v-if="siblings.length || canAddSibling"
+      :class="{ 'border-t border-default pt-3': shownFamilies.length }"
     >
-      <h3 class="label-caps mb-2">
+      <h3
+        v-if="siblings.length"
+        class="label-caps mb-2"
+      >
         {{ t('families.parents.siblings') }} <span class="font-mono tracking-normal">{{ siblings.length }}</span>
       </h3>
-      <ul class="space-y-2">
+      <ul
+        v-if="siblings.length"
+        class="space-y-2"
+      >
         <li
           v-for="s in siblings"
           :key="s.person.id"
@@ -157,6 +178,16 @@ const siblings = computed(() => {
           />
         </li>
       </ul>
+      <UButton
+        v-if="canAddSibling"
+        icon="i-lucide-plus"
+        color="neutral"
+        variant="ghost"
+        size="sm"
+        class="-ml-2 mt-1"
+        :label="t('families.addSibling')"
+        @click="emit('add-sibling')"
+      />
     </div>
   </div>
 </template>

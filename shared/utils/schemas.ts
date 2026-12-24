@@ -71,7 +71,7 @@ export const personNameInputSchema = z.object({
   note: optionalText(1000)
 })
 
-export const RELATIVE_KINDS = ['father', 'mother', 'parent', 'partner', 'child'] as const
+export const RELATIVE_KINDS = ['father', 'mother', 'parent', 'partner', 'child', 'sibling'] as const
 export type RelativeKind = (typeof RELATIVE_KINDS)[number]
 
 /** Adds a relative to a person, creating the family links needed. Give either an existing person or a new one. */

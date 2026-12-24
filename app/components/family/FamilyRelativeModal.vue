@@ -3,7 +3,7 @@ import { CHILD_RELATIONS, FAMILY_KINDS, SEXES, type ChildRelation, type FamilyKi
 import type { Person } from '#shared/types/api'
 import { enumItems } from '#shared/utils/labels'
 
-type RelativeMode = 'father' | 'mother' | 'parent' | 'partner' | 'child' | 'setPartner'
+type RelativeMode = 'father' | 'mother' | 'parent' | 'partner' | 'child' | 'sibling' | 'setPartner'
 
 /**
  * Adds a relative to `person`: an existing person or a new one. `setPartner` fills the empty
@@ -32,6 +32,7 @@ const TITLES: Record<RelativeMode, string> = {
   parent: t('families.addParent'),
   partner: t('families.addPartner'),
   child: t('families.relative.addChild'),
+  sibling: t('families.addSibling'),
   setPartner: t('families.relative.setPartner')
 }
 
@@ -124,6 +125,7 @@ async function submit() {
         <UFormField
           v-if="source === 'existing'"
           :label="t('common.person')"
+          :help="props.mode === 'sibling' ? t('families.relative.siblingHint') : undefined"
         >
           <PersonPicker
             v-model="existingId"

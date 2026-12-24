@@ -80,7 +80,7 @@ const occupations = computed(() => props.view.events.filter(e =>
 
       <aside class="space-y-10 min-w-0">
         <PersonSection
-          v-if="props.view.parentFamilies.length"
+          v-if="props.view.parentFamilies.some(f => f.partner1 || f.partner2 || f.children.length > 1)"
           :title="t('people.detail.parents')"
         >
           <FamilyParents

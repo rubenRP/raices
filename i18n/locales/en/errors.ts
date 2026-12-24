@@ -39,6 +39,7 @@ export default {
   ancestorCycle: 'That link would create a loop: the person is already an ancestor of one of the parents.',
   treeCycle: 'That link would create a loop in the tree.',
   familyNotOfPerson: 'The chosen family does not belong to this person.',
+  siblingOtherParents: 'They already have different parents in the tree. Remove the wrong link first.',
   geocoderUnavailable: 'Could not reach the place search service.',
   gedcomMissing: 'The GEDCOM file is missing.',
   gedcomTooLarge: 'The file is too large (at most {max} MB).',
