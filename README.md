@@ -103,7 +103,8 @@ to keep it private:
   apps is safe to use. The one exception is what you share by link.
 - **Share links**: nothing is shared until you create a link. Whoever has it can open it and pass
   it on, so treat it like the data it shows. It gives access to the people drawn in that tree, or
-  to that person's page, and to nothing else. Settings lists every link, to withdraw it.
+  to that person's page, and to nothing else. Settings lists every link, to withdraw one or all
+  of them.
 - **Files**: photos and documents live in a private Blob store and are served only through the
   app, after the same session check or through a share link that includes them, never from public
   URLs.

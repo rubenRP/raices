@@ -7,7 +7,7 @@ import { createEvent } from './events'
 import { createMedia } from './media'
 import { addName, addRelative, createPerson, deletePerson, updatePerson } from './people'
 import { createPlace } from './places'
-import { createShareLink, deleteShareLink, getSharedMedia, getSharedView, listShareLinks } from './shares'
+import { createShareLink, deleteAllShareLinks, deleteShareLink, getSharedMedia, getSharedView, listShareLinks } from './shares'
 import { createCitation, createSource } from './sources'
 import { createTask } from './tasks'
 
@@ -187,5 +187,15 @@ describe('files', () => {
     for (const [token, name] of [[withFiles.token, 'group'], [withFiles.token, 'unrelated'], [without.token, 'portrait'], [inTree.token, 'baptism'], ['0'.repeat(32), 'portrait']] as const) {
       await expect(get(token, name)).rejects.toMatchObject({ statusCode: 404 })
     }
+  })
+})
+
+// Last: it takes the links of every other test with it.
+describe('withdrawing every link', () => {
+  it('leaves none working', async () => {
+    const made = [await share({ kind: 'tree', personId: id.ramon! }), await share({ kind: 'person', personId: id.josefa! })]
+    await deleteAllShareLinks(db)
+    expect(await listShareLinks(db, 'es')).toEqual([])
+    for (const { token } of made) await expect(getSharedView(db, token, 'es', NOW)).rejects.toMatchObject({ statusCode: 404 })
   })
 })

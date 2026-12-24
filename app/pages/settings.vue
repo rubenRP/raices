@@ -33,7 +33,21 @@ async function saveCountry() {
   }
 }
 
-const { links: shareLinks } = useShareLinks()
+const { links: shareLinks, deleteAllLinks } = useShareLinks()
+const confirm = useConfirm()
+async function withdrawAllLinks() {
+  if (!await confirm({
+    title: t('share.links.withdrawAllTitle'),
+    description: t('share.links.withdrawAllDescription', shareLinks.value.length),
+    confirmLabel: t('share.links.withdrawAll')
+  })) return
+  try {
+    await deleteAllLinks()
+    notify.success(t('share.links.allWithdrawn'))
+  } catch (error) {
+    notify.error(error, t('common.deleteFailed'))
+  }
+}
 
 const includeLiving = ref(false)
 const gedcomUrl = computed(() => `/api/gedcom/export${includeLiving.value ? '?living=1' : ''}`)
@@ -116,9 +130,24 @@ const homePersonId = computed({
 
       <UCard>
         <template #header>
-          <h2 class="text-lg font-semibold text-highlighted">
-            {{ t('share.links.title') }}
-          </h2>
+          <div class="flex items-center justify-between gap-4">
+            <h2 class="text-lg font-semibold text-highlighted">
+              {{ t('share.links.title') }}
+              <span
+                v-if="shareLinks.length"
+                class="font-mono text-sm font-normal text-muted"
+              >· {{ shareLinks.length }}</span>
+            </h2>
+            <UButton
+              v-if="shareLinks.length"
+              size="sm"
+              color="neutral"
+              variant="outline"
+              icon="i-lucide-trash-2"
+              :label="t('share.links.withdrawAll')"
+              @click="withdrawAllLinks"
+            />
+          </div>
           <p class="text-sm text-muted">
             {{ t('share.links.description') }}
           </p>

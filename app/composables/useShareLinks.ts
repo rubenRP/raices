@@ -16,5 +16,10 @@ export function useShareLinks() {
     await refresh()
   }
 
-  return { links, createLink, deleteLink }
+  async function deleteAllLinks() {
+    await api('/api/share-links', { method: 'DELETE' })
+    await refresh()
+  }
+
+  return { links, createLink, deleteLink, deleteAllLinks }
 }

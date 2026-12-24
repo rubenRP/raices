@@ -37,7 +37,11 @@ export default {
     withdraw: 'Retirar enlace',
     withdrawTitle: '¿Retirar este enlace?',
     withdrawDescription: 'Dejará de funcionar para todos los que lo tengan.',
-    withdrawn: 'Enlace retirado'
+    withdrawn: 'Enlace retirado',
+    withdrawAll: 'Retirar todos',
+    withdrawAllTitle: '¿Retirar todos los enlaces?',
+    withdrawAllDescription: 'Hay {n} enlace activo. Dejará de funcionar para todos los que lo tengan. | Hay {n} enlaces activos. Dejarán de funcionar para todos los que los tengan.',
+    allWithdrawn: 'Enlaces retirados'
   },
   page: {
     tree: 'Árbol genealógico',

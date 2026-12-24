@@ -56,6 +56,10 @@ export async function deleteShareLink(db: Db, id: string): Promise<void> {
   await db.delete(shareLinks).where(eq(shareLinks.id, id))
 }
 
+export async function deleteAllShareLinks(db: Db): Promise<void> {
+  await db.delete(shareLinks)
+}
+
 /* ------------------------------ what they show ----------------------------- */
 
 /** What a link shows right now. The error is the same whether it never existed or was withdrawn. */

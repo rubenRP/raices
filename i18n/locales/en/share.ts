@@ -38,7 +38,11 @@ export default {
     withdraw: 'Withdraw link',
     withdrawTitle: 'Withdraw this link?',
     withdrawDescription: 'It will stop working for everyone who has it.',
-    withdrawn: 'Link withdrawn'
+    withdrawn: 'Link withdrawn',
+    withdrawAll: 'Withdraw all',
+    withdrawAllTitle: 'Withdraw all links?',
+    withdrawAllDescription: 'There is {n} active link. It will stop working for everyone who has it. | There are {n} active links. They will stop working for everyone who has them.',
+    allWithdrawn: 'Links withdrawn'
   },
   page: {
     tree: 'Family tree',
