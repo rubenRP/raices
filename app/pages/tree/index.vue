@@ -16,6 +16,12 @@ const up = ref(3)
 const down = ref(2)
 const sharing = ref(false)
 
+/** Everyone in the tree (?view=full), instead of the relatives of one person. */
+const full = computed({
+  get: () => route.query.view === 'full',
+  set: value => void navigateTo({ query: { ...route.query, view: value ? 'full' : undefined } }, { replace: true })
+})
+
 function refocus(personId: string) {
   if (personId === focusId.value) return
   void navigateTo({ query: { ...route.query, person: personId } }, { replace: true })
@@ -29,9 +35,11 @@ const pickerValue = computed({
 const focusPerson = computed(() => (focusId.value ? index.value.persons.get(focusId.value) : null))
 useHead({
   title: () => t('common.pageTitle', {
-    title: focusPerson.value
-      ? t('tree.interactivePage.titleOf', { name: focusPerson.value.givenNames || t('tree.interactivePage.unnamed') })
-      : t('nav.tree')
+    title: full.value
+      ? t('tree.fullPage.title')
+      : focusPerson.value
+        ? t('tree.interactivePage.titleOf', { name: focusPerson.value.givenNames || t('tree.interactivePage.unnamed') })
+        : t('nav.tree')
   })
 })
 </script>
@@ -48,35 +56,42 @@ useHead({
           <TreeViewTabs />
         </template>
         <template #right>
+          <USwitch
+            v-model="full"
+            :label="t('tree.fullPage.title')"
+            class="shrink-0"
+          />
           <div class="w-56 shrink-0">
             <PersonPicker
               v-model="pickerValue"
               :placeholder="t('tree.interactivePage.centerOn')"
             />
           </div>
-          <USelect
-            v-model="up"
-            :items="GENERATION_ITEMS"
-            icon="i-lucide-arrow-up"
-            class="w-20 shrink-0"
-            :aria-label="t('tree.interactivePage.ancestorGenerations')"
-          />
-          <USelect
-            v-model="down"
-            :items="GENERATION_ITEMS"
-            icon="i-lucide-arrow-down"
-            class="w-20 shrink-0"
-            :aria-label="t('tree.interactivePage.descendantGenerations')"
-          />
-          <UButton
-            icon="i-lucide-share-2"
-            color="neutral"
-            variant="outline"
-            :label="t('share.action')"
-            :disabled="!focusPerson"
-            class="shrink-0"
-            @click="sharing = true"
-          />
+          <template v-if="!full">
+            <USelect
+              v-model="up"
+              :items="GENERATION_ITEMS"
+              icon="i-lucide-arrow-up"
+              class="w-20 shrink-0"
+              :aria-label="t('tree.interactivePage.ancestorGenerations')"
+            />
+            <USelect
+              v-model="down"
+              :items="GENERATION_ITEMS"
+              icon="i-lucide-arrow-down"
+              class="w-20 shrink-0"
+              :aria-label="t('tree.interactivePage.descendantGenerations')"
+            />
+            <UButton
+              icon="i-lucide-share-2"
+              color="neutral"
+              variant="outline"
+              :label="t('share.action')"
+              :disabled="!focusPerson"
+              class="shrink-0"
+              @click="sharing = true"
+            />
+          </template>
         </template>
       </UDashboardToolbar>
     </template>
@@ -92,6 +107,13 @@ useHead({
         />
       </div>
       <TreeEmpty v-else-if="!graph.persons.length" />
+      <TreeFull
+        v-else-if="focusId && full"
+        :index="index"
+        :focus-id="focusId"
+        @select="refocus"
+        @open="(personId) => navigateTo(`/people/${personId}`)"
+      />
       <TreeHourglass
         v-else-if="focusId"
         :index="index"

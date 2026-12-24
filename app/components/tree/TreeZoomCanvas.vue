@@ -111,7 +111,7 @@ function zoomBy(factor: number) {
   animateTo({ x: width / 2 - cx * next, y: height / 2 - cy * next, k: next }, 200)
 }
 
-defineExpose({ centerOn, fit, zoomBy })
+defineExpose({ centerOn, fit, zoomBy, scale: () => transform.value.k })
 </script>
 
 <template>
