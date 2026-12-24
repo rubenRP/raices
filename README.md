@@ -25,7 +25,7 @@ of ancestors, and the surnames in the tree.](site/assets/shots/en/home.webp)
 Raíces is young. It holds its author's tree every day, and you can run your own copy, but:
 
 - It is **single-user**: one tree, and whoever signs in sees and edits all of it. There are no
-  roles and no public or shared views.
+  roles. Other people can only look, at what you [share by link](#features).
 - It runs on **Vercel**, with Postgres on Neon, files in Vercel Blob and sign-in through Clerk.
   Locally it needs none of them (see [Local development](#local-development)), but other
   production setups are not supported yet.
@@ -55,6 +55,10 @@ Raíces is young. It holds its author's tree every day, and you can run your own
   occupation, a source…), the root person and their ancestors first, with a percentage for the
   whole tree. Gaps that are unknown or not worth researching can be skipped and brought back.
 - **Charts**: interactive hourglass tree, pedigree, fan chart, and a timeline with a map.
+- **Share links**: show the interactive tree around a person, or one person's page, to someone
+  without an account. The link is read-only, follows your later edits, and stops working when you
+  withdraw it. Living people, photos and documents, and notes are left out unless you include
+  them.
 - **GEDCOM** import and export (5.5.1, UTF-8), to move a tree to or from Gramps, MyHeritage,
   FamilySearch, Ancestry, Geneanet… The import shows what it would add before saving anything,
   adds everything as new records (it does not merge people), reuses places already saved, and
@@ -63,7 +67,7 @@ Raíces is young. It holds its author's tree every day, and you can run your own
   names, so photos and documents are linked only when the same file is already stored in
   Raíces. GEDCOM cannot hold everything Raíces keeps (source kinds, family kinds other than
   marriage, step-children, parishes, closed tasks), so it is not a backup.
-- **Backup**: one-click JSON export of all data.
+- **Backup**: one-click JSON export of all data, except the share links.
 - **Spanish and English**: each browser follows its own language until you pick one in
   Settings. Text the server writes (error messages, GEDCOM notes, file names) follows the
   language of the request.
@@ -96,15 +100,24 @@ to keep it private:
 
 - **Access**: every API call needs a Clerk session whose email is on the server's allowlist
   (`NUXT_ALLOWED_EMAILS`). An empty list lets nobody in, so a Clerk instance shared with other
-  apps is safe to use.
+  apps is safe to use. The one exception is what you share by link.
+- **Share links**: nothing is shared until you create a link. Whoever has it can open it and pass
+  it on, so treat it like the data it shows. It gives access to the people drawn in that tree, or
+  to that person's page, and to nothing else. Settings lists every link, to withdraw one or all
+  of them.
 - **Files**: photos and documents live in a private Blob store and are served only through the
-  app, after the same session check, never from public URLs.
+  app, after the same session check or through a share link that includes them, never from public
+  URLs.
 - **Living people** are flagged with the «Vive» ("Living") switch, which shows in place of the
   death date and stops completeness asking for their death, or for the occupation of a living
   child under 16. People are presumed dead unless flagged. The GEDCOM export writes living
   people as «Privado» / "Private" (only their sex and their place in the tree) unless asked to
   include them, and either way marks them `RESN privacy`, which reads back as the flag. The
   import also flags anyone born in the last hundred years with no death or burial on record.
+  Share links hide the living in the same way, together with the events, files and citations about
+  them, and count as living both the flagged and anyone born in the last hundred years with no
+  death or burial on record. Someone alive with neither the flag nor a birth date is shown, and so
+  is what a description or a transcription says about them, so open a link before you send it.
   Inside the app and in the JSON backup, the living are served like anyone else, which is fine
   while the app has a single user.
 - **Third parties**: only the text typed in the place search is sent to CartoCiudad and

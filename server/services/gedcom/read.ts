@@ -20,6 +20,7 @@ import {
 import type { GedcomWarning, GedcomWarningCode } from '../../../shared/types/api'
 import { fuzzyDateSortKey, fuzzyDateYear, parseGedcomDate, type FuzzyDate } from '../../../shared/utils/dates'
 import { enumLabel, enumLabelsInAllLocales } from '../../../shared/utils/labels'
+import { mayBeLiving } from '../../../shared/utils/living'
 import type { Locale } from '../../../shared/utils/locale'
 import { displayName, foldText } from '../../../shared/utils/names'
 import { resolveDefaultCountry } from '../../../shared/utils/places'
@@ -860,7 +861,7 @@ export function readGedcom(text: string, options: ReadOptions = {}): ImportPlan 
     // Raíces presumes people dead; mark as living those the file restricts for privacy and whoever
     // was born in the last century with no death or burial on record.
     const born = birthYears.get(person.id)
-    if (restricted.has(person.id) || (born !== undefined && born > now.getUTCFullYear() - 100 && !diedOrBuried.has(person.id))) person.living = true
+    if (restricted.has(person.id) || mayBeLiving(born, diedOrBuried.has(person.id), now)) person.living = true
   }
 
   plan.warnings = warnings.list()

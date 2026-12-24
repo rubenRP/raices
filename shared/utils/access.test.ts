@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isAllowed, parseAllowlist } from './access'
+import { isAllowed, isPublicApiRequest, newShareToken, parseAllowlist } from './access'
 
 describe('parseAllowlist', () => {
   it('splits on commas, semicolons and spaces and lowercases', () => {
@@ -23,5 +23,38 @@ describe('isAllowed', () => {
 
   it('fails closed when the allowlist is empty', () => {
     expect(isAllowed(['me@example.com'], [])).toBe(false)
+  })
+})
+
+describe('isPublicApiRequest', () => {
+  const token = newShareToken()
+  const id = '0b6f4f3a-5a7e-4c1e-9a4b-2f1d3c4b5a6e'
+
+  it('lets a share link read its content and its files', () => {
+    expect(isPublicApiRequest('GET', `/api/shared/${token}`)).toBe(true)
+    expect(isPublicApiRequest('GET', `/api/shared/${token}?x=1`)).toBe(true)
+    expect(isPublicApiRequest('GET', `/api/shared/${token}/media/${id}?download=1`)).toBe(true)
+  })
+
+  it.each([
+    ['POST', `/api/shared/${token}`],
+    ['GET', '/api/share-links'],
+    ['GET', '/api/persons'],
+    ['GET', '/api/shared/'],
+    ['GET', `/api/shared/${token.slice(1)}`],
+    ['GET', `/api/shared/${token}/../../persons`],
+    ['GET', `/api/shared/${token}/media/${id}/../../../../persons`],
+    ['GET', `/api/shared/${token}%2f..%2f..%2fpersons`],
+    ['GET', `/api/persons?/api/shared/${token}`]
+  ])('keeps %s %s behind the session', (method, path) => {
+    expect(isPublicApiRequest(method, path)).toBe(false)
+  })
+})
+
+describe('newShareToken', () => {
+  it('is 128 bits in hex, different each time', () => {
+    const tokens = Array.from({ length: 50 }, newShareToken)
+    expect(tokens.every(t => /^[0-9a-f]{32}$/.test(t))).toBe(true)
+    expect(new Set(tokens).size).toBe(50)
   })
 })

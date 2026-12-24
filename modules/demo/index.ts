@@ -10,7 +10,8 @@ const FILE_ROUTES = new Set([
   'media/upload.post.ts',
   'media/upload-config.get.ts',
   'media/local-upload.post.ts',
-  'media/[id]/file.get.ts'
+  'media/[id]/file.get.ts',
+  'shared/[token]/media/[id].get.ts'
 ])
 
 /** What the server code takes from Nitro's auto-imports, from the browser versions instead. */

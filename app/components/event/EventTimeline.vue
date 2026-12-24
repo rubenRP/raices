@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ParticipantRole } from '#shared/constants/domain'
-import type { EventView, FamilyView, Person } from '#shared/types/api'
+import type { EventView, FamilyView, PersonSummary } from '#shared/types/api'
 import { approximateAge, formatFuzzyDate } from '#shared/utils/dates'
 import { enumLabel } from '#shared/utils/labels'
 import { displayName } from '#shared/utils/names'
@@ -12,10 +12,12 @@ import { displayName } from '#shared/utils/names'
  */
 const props = defineProps<{
   events: EventView[]
-  person: Person
+  person: PersonSummary
   families: FamilyView[]
   /** Footnote numbers of the citations of each event, by event id. */
   footnotes?: Record<string, number[]>
+  /** Without buttons to change anything, nor links to other pages: for share links. */
+  readonly?: boolean
 }>()
 const emit = defineEmits<{ edit: [EventView], remove: [EventView], cite: [EventView] }>()
 const { t, locale } = useI18n()
@@ -92,6 +94,7 @@ const items = computed(() => props.events.map((event) => {
           {{ t('common.place') }}
         </th>
         <th
+          v-if="!props.readonly"
           scope="col"
           class="w-0 pb-1.5"
         >
@@ -129,8 +132,12 @@ const items = computed(() => props.events.map((event) => {
             v-if="item.event.place || (item.age !== null && item.age > 0)"
             class="text-muted"
           >
+            <span
+              v-if="item.event.place && props.readonly"
+              class="md:hidden"
+            >{{ item.event.place.name }}</span>
             <NuxtLink
-              v-if="item.event.place"
+              v-else-if="item.event.place"
               :to="`/places/${item.event.place.id}`"
               class="md:hidden hover:text-primary"
             >{{ item.event.place.name }}</NuxtLink>
@@ -156,7 +163,9 @@ const items = computed(() => props.events.map((event) => {
             >
               <span v-if="i > 0">; </span>
               {{ enumLabel('participantRole', p.role) }}:
+              <span v-if="props.readonly">{{ p.name }}</span>
               <NuxtLink
+                v-else
                 :to="`/people/${p.personId}`"
                 class="text-secondary hover:text-primary"
               >{{ p.name }}</NuxtLink>
@@ -174,15 +183,19 @@ const items = computed(() => props.events.map((event) => {
           </p>
         </td>
         <td class="hidden md:table-cell py-3 pr-4 text-muted">
+          <span v-if="item.event.place && props.readonly">{{ item.event.place.name }}</span>
           <NuxtLink
-            v-if="item.event.place"
+            v-else-if="item.event.place"
             :to="`/places/${item.event.place.id}`"
             class="hover:text-primary"
           >
             {{ item.event.place.name }}
           </NuxtLink>
         </td>
-        <td class="py-2 whitespace-nowrap">
+        <td
+          v-if="!props.readonly"
+          class="py-2 whitespace-nowrap"
+        >
           <div class="flex items-center gap-0.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity">
             <UButton
               size="xs"

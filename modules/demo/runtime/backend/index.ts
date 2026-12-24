@@ -14,6 +14,8 @@ export async function respond(request: Request, path: string): Promise<Response>
   try {
     // useUpload() asks here first, so no file is ever read.
     if (path === '/api/media/upload-config') throw appError(501, 'demoNoUploads')
+    // The link would lead to another copy of the database: they live in each page load.
+    if (path === '/api/share-links' && request.method === 'POST') throw appError(501, 'demoNoSharing')
     const match = matchRoute(routes, request.method, path)
     if (!match) throw appError(404, 'notAvailable')
     const headers = new Headers(request.headers)

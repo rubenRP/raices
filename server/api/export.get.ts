@@ -1,6 +1,9 @@
 import * as schema from '~~/server/db/schema'
 
-/** Full JSON backup of every table, for safekeeping. Files are not included, only their metadata. */
+/**
+ * Full JSON backup of the data, for safekeeping. Files are not included, only their metadata, and
+ * neither are the share links: whoever got hold of a copy could open them.
+ */
 export default defineEventHandler(async (event) => {
   const db = await useDb()
   const tables = {

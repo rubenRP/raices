@@ -49,5 +49,8 @@ export default {
   gedcomImportPartial: 'The import failed halfway and may have left stray data. Check the people added last.',
   databaseUrlMissing: 'DATABASE_URL is missing from the server configuration.',
   demoNoUploads: 'The demo does not store files. Host your own copy to add documents and photos.',
+  shareLinkNotFound: 'This link no longer works.',
+  shareLivingPerson: 'This person counts as living: sharing their page means showing living people.',
+  demoNoSharing: 'The demo cannot share: every visit has its own copy of the tree. Host your own to create links.',
   blobStoreMissing: 'The Vercel Blob store is not connected (BLOB_STORE_ID or BLOB_READ_WRITE_TOKEN).'
 } satisfies typeof es

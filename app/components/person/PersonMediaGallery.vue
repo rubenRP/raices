@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { MediaItem } from '#shared/types/api'
+import type { MediaItem, MediaView } from '#shared/types/api'
 import { formatFuzzyDate } from '#shared/utils/dates'
 import { formatBytes, isBrowserImage } from '#shared/utils/format'
 import { enumLabel } from '#shared/utils/labels'
@@ -8,8 +8,10 @@ import { mediaTitle } from '#shared/utils/media'
 /** Photos and documents of the person (or of their events), with a viewer and uploads. */
 const props = defineProps<{
   personId: string
-  media: MediaItem[]
+  media: MediaView[]
   photoMediaId: string | null
+  /** Without buttons to change anything, nor links to other pages: for share links. */
+  readonly?: boolean
 }>()
 const emit = defineEmits<{ changed: [] }>()
 
@@ -19,17 +21,17 @@ const confirm = useConfirm()
 const { t } = useI18n()
 
 const uploading = ref(false)
-const viewing = ref<MediaItem | null>(null)
+const viewing = ref<MediaView | null>(null)
 const viewerOpen = computed({
   get: () => viewing.value !== null,
   set: (open: boolean) => { if (!open) viewing.value = null }
 })
 
-const isImage = (m: MediaItem) => isBrowserImage(m.contentType)
-const isPdf = (m: MediaItem) => m.contentType === 'application/pdf'
-const directLink = (m: MediaItem) => m.links.find(l => l.personId === props.personId) ?? null
+const isImage = (m: MediaView) => isBrowserImage(m.contentType)
+const isPdf = (m: MediaView) => m.contentType === 'application/pdf'
+const directLink = (m: MediaView) => m.links.find(l => l.personId === props.personId) ?? null
 
-async function setProfile(m: MediaItem) {
+async function setProfile(m: MediaView) {
   try {
     await api(`/api/persons/${props.personId}`, { method: 'PATCH', body: { photoMediaId: m.id } })
     notify.success(t('people.media.profileUpdated'))
@@ -39,7 +41,7 @@ async function setProfile(m: MediaItem) {
   }
 }
 
-async function unlink(m: MediaItem) {
+async function unlink(m: MediaView) {
   const link = directLink(m)
   if (!link) return
   if (!await confirm({ title: t('people.media.unlinkTitle'), description: t('people.media.unlinkDescription'), confirmLabel: t('common.remove') })) return
@@ -101,6 +103,7 @@ defineExpose({ upload: () => (uploading.value = true) })
     </p>
 
     <MediaUploadModal
+      v-if="!props.readonly"
       v-model:open="uploading"
       :links="[{ personId: props.personId }]"
       :heading="t('people.media.uploadHeading')"
@@ -171,7 +174,7 @@ defineExpose({ upload: () => (uploading.value = true) })
           class="flex w-full flex-wrap items-center gap-2"
         >
           <UButton
-            v-if="isImage(viewing) && viewing.id !== props.photoMediaId"
+            v-if="!props.readonly && isImage(viewing) && viewing.id !== props.photoMediaId"
             icon="i-lucide-circle-user-round"
             color="neutral"
             variant="outline"
@@ -179,7 +182,7 @@ defineExpose({ upload: () => (uploading.value = true) })
             @click="setProfile(viewing)"
           />
           <UButton
-            v-if="directLink(viewing)"
+            v-if="!props.readonly && directLink(viewing)"
             icon="i-lucide-unlink"
             color="neutral"
             variant="ghost"

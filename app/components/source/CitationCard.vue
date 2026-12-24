@@ -12,7 +12,9 @@ const props = withDefaults(defineProps<{
   showSource?: boolean
   /** Footnote number, matching the call next to the fact. */
   number?: number
-}>(), { showSource: false, number: undefined })
+  /** Without buttons to change anything, nor links to other pages: for share links. */
+  readonly?: boolean
+}>(), { showSource: false, number: undefined, readonly: false })
 const emit = defineEmits<{ edit: [CitationView], delete: [CitationView] }>()
 
 const { t } = useI18n()
@@ -28,8 +30,12 @@ const open = ref(false)
     <div class="min-w-0 flex-1 space-y-1">
       <div class="flex items-start gap-2">
         <div class="min-w-0 flex-1 text-sm leading-relaxed">
+          <span
+            v-if="props.showSource && props.readonly"
+            class="font-semibold text-highlighted"
+          >{{ props.citation.sourceTitle }}</span>
           <NuxtLink
-            v-if="props.showSource"
+            v-else-if="props.showSource"
             :to="`/sources/${props.citation.sourceId}`"
             class="font-semibold text-highlighted hover:text-primary"
           >{{ props.citation.sourceTitle }}</NuxtLink>
@@ -53,7 +59,10 @@ const open = ref(false)
             class="block text-xs text-dimmed"
           >{{ t('sources.citation.about', { target: props.citation.targetLabel }) }}</span>
         </div>
-        <div class="flex shrink-0 -mr-1.5 -mt-0.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity">
+        <div
+          v-if="!props.readonly"
+          class="flex shrink-0 -mr-1.5 -mt-0.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity"
+        >
           <UButton
             icon="i-lucide-pencil"
             color="neutral"

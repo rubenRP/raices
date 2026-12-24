@@ -22,18 +22,25 @@ Only the latest commit on `main` gets security fixes. Keep your copy up to date.
 ## Security model
 
 - **Who gets in**: every `/api` request needs a Clerk session whose user has a verified email on
-  `NUXT_ALLOWED_EMAILS`. An empty list lets nobody in. The decision is cached per user for up to
-  ten minutes.
+  `NUXT_ALLOWED_EMAILS`, except the share links below. An empty list lets nobody in. The decision
+  is cached per user for up to ten minutes.
+- **Share links** are the only way in without a session. `GET /api/shared/:token` and
+  `GET /api/shared/:token/media/:id` are matched by their whole path, and the token is 128 random
+  bits. They answer with the people drawn in one tree, or with one person's page, and with the
+  files that it shows. What a link leaves out (living people, files, notes) is removed on the
+  server. A withdrawn link stops working at once, though a browser may keep a file it already
+  loaded for up to an hour. Links do not expire, and anyone who has one can pass it on.
 - **Everyone who gets in is trusted**: Raíces is single-user. Any allowed account can read,
   change and delete the whole tree; several emails on the list share one tree with equal rights.
 - **Pages** are a client-side app with no data in them. All data comes through `/api`.
 - **Files** live in a private Vercel Blob store. The browser uploads them straight to the store
   with a short-lived token that `/api` issues after the same check, for content-hash paths only.
-  They are read only through `GET /api/media/:id/file`, again after the check, and Blob URLs are
-  never sent to the browser. Images and PDFs are shown inline; any other type is forced to
+  They are read only through `GET /api/media/:id/file`, again after the check, or through a share
+  link that shows them, and Blob URLs are never sent to the browser. Images and PDFs are shown inline; any other type is forced to
   download, with `Content-Security-Policy: default-src 'none'; sandbox`, so an uploaded HTML or
   SVG file cannot run scripts in the app.
-- **Living people** are hidden from the GEDCOM export unless the user asks to include them.
+- **Living people** are hidden from the GEDCOM export and from share links unless the user asks to
+  include them.
 - **Development**: `NUXT_DEV_AUTH_BYPASS` skips the sign-in only in development builds;
   production builds ignore it.
 
@@ -45,7 +52,8 @@ Only the latest commit on `main` gets security fixes. Keep your copy up to date.
   files.
 - SQL injection, or making the server request URLs of the attacker's choice (the place search
   forwards text to CartoCiudad and Photon).
-- A GEDCOM export that leaks the data of people flagged as living when it should hide them.
+- A GEDCOM export or a share link that leaks the data of living people when it should hide them.
+- A share link that gives access to anything it does not show, or that works after it is withdrawn.
 
 ## Out of scope
 

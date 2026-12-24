@@ -25,7 +25,8 @@ export default {
     canvasLabel: 'Árbol genealógico interactivo. Arrastra para moverte y usa la rueda para acercar.',
     centerFocus: 'Centrar en la persona central',
     showAll: 'Ver todo',
-    hint: 'Clic: centrar · Doble clic o ↗: abrir ficha'
+    hint: 'Clic: centrar · Doble clic o ↗: abrir ficha',
+    hintSelect: 'Clic: centrar'
   },
   pedigreePage: {
     pickerPlaceholder: 'Pedigrí de…',
@@ -66,6 +67,7 @@ export default {
   card: {
     repeated: 'aparece más de una vez en el árbol',
     keyboardHint: 'Intro abre la ficha, espacio centra el árbol en esta persona',
+    keyboardHintSelect: 'Intro o espacio centra el árbol en esta persona',
     repeatedTitle: 'Aparece más de una vez: antepasado común por varias líneas',
     openProfileOf: 'Abrir la ficha de {name}',
     openProfile: 'Abrir ficha',

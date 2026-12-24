@@ -1,15 +1,16 @@
 import { clerkClient } from '@clerk/nuxt/server'
-import { isAllowed, parseAllowlist } from '#shared/utils/access'
+import { isAllowed, isPublicApiRequest, parseAllowlist } from '#shared/utils/access'
 
 const CACHE_MS = 10 * 60 * 1000
 const decisions = new Map<string, { allowed: boolean, expires: number }>()
 
 /**
- * Every /api route requires a Clerk session whose user has an email on NUXT_ALLOWED_EMAILS.
+ * Every /api route requires a Clerk session whose user has an email on NUXT_ALLOWED_EMAILS, except
+ * what a share link shows (/api/shared/:token), where the token in the link is the permission.
  * Pages are a client-side SPA; the data behind them is only reachable through these routes.
  */
 export default defineEventHandler(async (event) => {
-  if (!event.path.startsWith('/api/')) return
+  if (!event.path.startsWith('/api/') || isPublicApiRequest(event.method, event.path)) return
 
   const config = useRuntimeConfig(event)
   if (import.meta.dev && config.devAuthBypass) {

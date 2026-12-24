@@ -13,6 +13,7 @@ import nav from './nav'
 import people from './people'
 import places from './places'
 import settings from './settings'
+import share from './share'
 import sources from './sources'
 import tasks from './tasks'
 import timeline from './timeline'
@@ -33,6 +34,7 @@ export default {
   people,
   places,
   settings,
+  share,
   sources,
   tasks,
   timeline,

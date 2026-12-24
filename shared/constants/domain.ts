@@ -66,3 +66,10 @@ export type TaskPriority = (typeof TASK_PRIORITIES)[number]
 /** Data the home page suggests completing for each person. Order is the suggestion order. */
 export const COMPLETENESS_CHECKS = ['birth', 'birthPlace', 'father', 'mother', 'death', 'deathPlace', 'occupation', 'source'] as const
 export type CompletenessCheck = (typeof COMPLETENESS_CHECKS)[number]
+
+/** What a share link shows: the interactive tree around a person, or that person's page. */
+export const SHARE_KINDS = ['tree', 'person'] as const
+export type ShareKind = (typeof SHARE_KINDS)[number]
+
+/** Generations the interactive tree can show above, or below, its person. */
+export const MAX_TREE_GENERATIONS = 6

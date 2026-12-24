@@ -13,11 +13,12 @@ const props = withDefaults(defineProps<{
 
 const { t } = useI18n()
 const homePersonId = useHomePersonId()
+const mediaUrl = useMediaUrl()
 const sealUrl = `${useRuntimeConfig().app.baseURL}seal.svg`
 const isHome = computed(() => props.person.id === homePersonId.value)
 const sealed = computed(() => isHome.value && !props.person.photoMediaId)
 const src = computed(() => {
-  if (props.person.photoMediaId) return `/api/media/${props.person.photoMediaId}/file`
+  if (props.person.photoMediaId) return mediaUrl(props.person.photoMediaId)
   return sealed.value ? sealUrl : undefined
 })
 

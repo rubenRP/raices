@@ -8,7 +8,12 @@ import { displayName } from '#shared/utils/names'
  * Other names the person appears under: spellings that change between records ("Albarez",
  * "Albares"), the baptism name, a married name, nicknames.
  */
-const props = defineProps<{ personId: string, names: PersonName[] }>()
+const props = defineProps<{
+  personId: string
+  names: PersonName[]
+  /** Without buttons to change anything, nor links to other pages: for share links. */
+  readonly?: boolean
+}>()
 const emit = defineEmits<{ changed: [] }>()
 
 const api = useApi()
@@ -78,7 +83,10 @@ defineExpose({ start })
             class="block text-xs text-muted"
           >{{ name.note }}</span>
         </span>
-        <span class="flex opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100">
+        <span
+          v-if="!props.readonly"
+          class="flex opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100"
+        >
           <UButton
             size="xs"
             color="neutral"

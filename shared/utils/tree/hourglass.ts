@@ -6,7 +6,8 @@
  * Coordinates are node centres in an unscaled plane; row 0 is the focus row, negative rows are
  * ancestors. Subtrees are laid out in disjoint horizontal intervals, so cards never overlap.
  */
-import { ahnentafel, descendants, generationOf, type DescendantNode, type TreeIndex } from './graph'
+import type { Graph } from '../../types/api'
+import { ahnentafel, buildIndex, childrenOf, descendants, generationOf, type DescendantNode, type TreeIndex } from './graph'
 
 export interface HourglassOptions {
   /** Ancestor generations above the focus person. */
@@ -239,6 +240,32 @@ export function layoutHourglass(index: TreeIndex, focusId: string, options: Hour
 
   markRepeats(nodes)
   return { nodes, links, bounds: boundsOf(nodes, W, H), nodeWidth: W, nodeHeight: H }
+}
+
+/**
+ * The part of a graph that the chart shows, and nothing else: the people drawn and the families that
+ * join them. Laid out with the same options, it gives the same chart.
+ */
+export function hourglassSubgraph(graph: Graph, focusId: string, options: HourglassOptions): Graph {
+  const index = buildIndex(graph)
+  const shown = new Set(layoutHourglass(index, focusId, options).nodes.map(node => node.personId))
+  const ifShown = (id: string | null) => (id && shown.has(id) ? id : null)
+  const families = graph.families.map((family) => {
+    const relations = new Map(family.children.map(c => [c.childId, c.relation]))
+    return {
+      ...family,
+      partner1Id: ifShown(family.partner1Id),
+      partner2Id: ifShown(family.partner2Id),
+      // Numbered in the order drawn, which must not depend on birth dates that may be hidden later.
+      children: childrenOf(index, family)
+        .filter(id => shown.has(id))
+        .map((childId, sortOrder) => ({ childId, relation: relations.get(childId)!, sortOrder }))
+    }
+  })
+  return {
+    persons: graph.persons.filter(p => shown.has(p.id)),
+    families: families.filter(f => [f.partner1Id, f.partner2Id, ...f.children].filter(Boolean).length > 1)
+  }
 }
 
 /** Every appearance of a person after the first is marked as repeated (focus first, then ancestors, then the rest). */
