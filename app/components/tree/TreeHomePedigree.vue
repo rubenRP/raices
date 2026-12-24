@@ -176,24 +176,27 @@ function childName(cell: Cell): string {
       </div>
     </div>
 
-    <!-- How complete each generation is -->
-    <ul class="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-default pt-4 sm:grid-cols-4">
-      <li
-        v-for="c in coverage"
-        :key="c.generation"
-        :aria-label="t('tree.homePedigree.coverage', { label: c.label, found: c.found, total: c.total })"
-      >
-        <div class="flex flex-wrap items-baseline justify-between gap-x-2">
-          <span class="label-caps">{{ c.label }}</span>
-          <span class="font-mono text-xs text-muted"><span class="text-highlighted">{{ c.found }}</span>/{{ c.total }}</span>
-        </div>
-        <div class="mt-1 h-px bg-accented">
-          <div
-            class="-mt-px h-0.5 bg-primary"
-            :style="{ width: c.width }"
-          />
-        </div>
-      </li>
-    </ul>
+    <!-- How complete each generation is. Columns follow the width of their labels, to keep them on one line where they fit. -->
+    <div class="@container mt-6 border-t border-default pt-4">
+      <ul class="grid grid-cols-2 gap-x-4 gap-y-4 @xl:grid-cols-[repeat(4,auto)] @xl:gap-x-6">
+        <li
+          v-for="c in coverage"
+          :key="c.generation"
+          class="flex flex-col justify-between"
+          :aria-label="t('tree.homePedigree.coverage', { label: c.label, found: c.found, total: c.total })"
+        >
+          <div class="flex items-baseline justify-between gap-x-1">
+            <span class="label-caps">{{ c.label }}</span>
+            <span class="shrink-0 font-mono text-xs text-muted"><span class="text-highlighted">{{ c.found }}</span>/{{ c.total }}</span>
+          </div>
+          <div class="mt-1 h-px bg-accented">
+            <div
+              class="-mt-px h-0.5 bg-primary"
+              :style="{ width: c.width }"
+            />
+          </div>
+        </li>
+      </ul>
+    </div>
   </div>
 </template>
