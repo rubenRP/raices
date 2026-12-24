@@ -43,7 +43,8 @@ export interface FullTreeLayout {
   nodeHeight: number
 }
 
-const W = 176
+/** Default width of a card. */
+const WIDTH = 176
 const H = 64
 const H_GAP = 24
 /** Gap between neighbours in a row who are not siblings. */
@@ -80,6 +81,8 @@ interface Item {
   row: number
   people: string[]
   offsets: Map<string, number>
+  /** Width of the card of each person. */
+  cardWidth: number
   width: number
   x: number
   /** Position among its siblings, to settle ties. */
@@ -114,13 +117,13 @@ function getOrAdd<K, V>(map: Map<K, V>, key: K, make: () => V): V {
   return value
 }
 
-export function layoutFullTree(index: TreeIndex): FullTreeLayout {
+export function layoutFullTree(index: TreeIndex, W = WIDTH): FullTreeLayout {
   const kins = readFamilies(index)
   const groups = connectedGroups(index, kins)
-  const parts = groups.filter(g => g.people.length > 1).map(g => layoutGroup(g.people, g.kins))
+  const parts = groups.filter(g => g.people.length > 1).map(g => layoutGroup(g.people, g.kins, W))
   const alone = groups.filter(g => g.people.length === 1).map(g => g.people[0]!)
-  if (alone.length) parts.push(layoutGrid(alone))
-  return { ...pack(parts), nodeWidth: W, nodeHeight: H }
+  if (alone.length) parts.push(layoutGrid(alone, W))
+  return { ...pack(parts, W), nodeWidth: W, nodeHeight: H }
 }
 
 /* --------------------------------- reading --------------------------------- */
@@ -334,7 +337,7 @@ interface Chart {
   orderFrom: (start: string) => Item[][]
 }
 
-function buildChart(people: string[], kins: Kin[]): Chart {
+function buildChart(people: string[], kins: Kin[], W: number): Chart {
   const sets = marriageSets(kins)
   const rowOf = assignRows(people, kins, sets)
   const rowCount = Math.max(...rowOf.values()) + 1
@@ -347,7 +350,7 @@ function buildChart(people: string[], kins: Kin[]): Chart {
   }
   const itemOf = new Map<string, Item>()
   for (const [set, ids] of members) {
-    const item = newItem(rowOf.get(set)!, orderPartners(ids, kins))
+    const item = newItem(rowOf.get(set)!, orderPartners(ids, kins), W)
     for (const id of ids) itemOf.set(id, item)
   }
 
@@ -362,7 +365,7 @@ function buildChart(people: string[], kins: Kin[]): Chart {
     for (const p of drops) p.item.up.push(net)
   }
   const addWaypoint = (kin: Kin, row: number) => {
-    const item = newItem(row, [])
+    const item = newItem(row, [], W)
     getOrAdd(waypoints, kin, () => []).push(item)
     return item
   }
@@ -418,14 +421,15 @@ function buildChart(people: string[], kins: Kin[]): Chart {
   return { rows: [], gaps, unions, orderFrom: start => firstOrder([start, ...people], kins, itemOf, waypoints, rowCount) }
 }
 
-function newItem(row: number, people: string[]): Item {
-  const item: Item = { row, people, offsets: new Map(), width: 0, x: 0, rank: 0, up: [], down: [] }
+function newItem(row: number, people: string[], cardWidth: number): Item {
+  const item: Item = { row, people, offsets: new Map(), cardWidth, width: 0, x: 0, rank: 0, up: [], down: [] }
   setOffsets(item)
   return item
 }
 
 function setOffsets(item: Item) {
   const n = item.people.length
+  const W = item.cardWidth
   item.width = n ? n * W + (n - 1) * PARTNER_GAP : 0
   item.people.forEach((id, i) => item.offsets.set(id, (i - (n - 1) / 2) * (W + PARTNER_GAP)))
 }
@@ -733,7 +737,7 @@ function spreadPorts(chart: Chart) {
       }
       for (const ports of byPerson.values()) {
         ports.sort((a, b) => a.from - b.from)
-        const gap = Math.min(PORT, (W - 40) / ports.length)
+        const gap = Math.min(PORT, (item.cardWidth - 40) / ports.length)
         ports.forEach(({ port }, i) => {
           port.shift = (i - (ports.length - 1) / 2) * gap
         })
@@ -775,8 +779,8 @@ interface Part {
   linksAt: (dx: number, dy: number) => FullTreeLink[]
 }
 
-function layoutGroup(people: string[], kins: Kin[]): Part {
-  const chart = buildChart(people, kins)
+function layoutGroup(people: string[], kins: Kin[], W: number): Part {
+  const chart = buildChart(people, kins, W)
   orderRows(chart, people)
   placeItems(chart, 600)
   spreadPorts(chart)
@@ -831,14 +835,14 @@ function layoutGroup(people: string[], kins: Kin[]): Part {
 }
 
 /** People with no known relative, in a block of their own. */
-function layoutGrid(people: string[]): Part {
+function layoutGrid(people: string[], W: number): Part {
   const columns = Math.ceil(Math.sqrt(people.length * 2))
   const nodes = people.map((personId, i) => ({ personId, x: (i % columns) * (W + H_GAP), y: Math.floor(i / columns) * (H + H_GAP) }))
   return { nodes, linksAt: () => [] }
 }
 
 /** Sets the groups out on shelves, like lines of text, the largest first. */
-function pack(parts: Part[]): { nodes: FullTreeNode[], links: FullTreeLink[], bounds: Bounds } {
+function pack(parts: Part[], W: number): { nodes: FullTreeNode[], links: FullTreeLink[], bounds: Bounds } {
   const boxes = parts.map(part => ({ part, box: boundsOf(part.nodes, W, H) }))
   const area = boxes.reduce((sum, { box }) => sum + (box.width + GROUP_GAP) * (box.height + GROUP_GAP), 0)
   const shelfWidth = Math.max(Math.sqrt(area * 1.8), ...boxes.map(({ box }) => box.width))
