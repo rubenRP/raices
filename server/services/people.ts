@@ -25,10 +25,12 @@ import type {
   personPatchSchema
 } from '../../shared/utils/schemas'
 import {
+  citations,
   eventParticipants,
   events,
   families,
   familyChildren,
+  mediaLinks,
   personNames,
   persons,
   places
@@ -142,7 +144,11 @@ export async function updatePerson(db: Db, id: string, input: z.output<typeof pe
 export async function deletePerson(db: Db, id: string): Promise<void> {
   await getPersonRow(db, id)
   await db.delete(persons).where(eq(persons.id, id))
-  // Families left with nobody in them are noise; drop them.
+  await deleteEmptyFamilies(db)
+}
+
+/** Families left with nobody in them are noise. */
+async function deleteEmptyFamilies(db: Db): Promise<void> {
   const orphans = await db
     .select({ id: families.id })
     .from(families)
@@ -257,7 +263,7 @@ export async function setChild(db: Db, familyId: string, childId: string, relati
   if (family.partner1Id === childId || family.partner2Id === childId) {
     throw appError(400, 'selfChild')
   }
-  if (await isAncestorOf(db, childId, [family.partner1Id, family.partner2Id].filter((v): v is string => !!v))) {
+  if (await anyIsAncestorOf(db, [childId], [family.partner1Id, family.partner2Id].filter((v): v is string => !!v))) {
     throw appError(400, 'ancestorCycle')
   }
   const order = sortOrder ?? (await db.select({ id: familyChildren.childId }).from(familyChildren).where(eq(familyChildren.familyId, familyId))).length
@@ -271,14 +277,15 @@ export async function setChild(db: Db, familyId: string, childId: string, relati
 
 export async function removeChild(db: Db, familyId: string, childId: string): Promise<void> {
   await db.delete(familyChildren).where(and(eq(familyChildren.familyId, familyId), eq(familyChildren.childId, childId)))
+  await deleteEmptyFamilies(db)
 }
 
-/** True when `candidate` is one of `people` or an ancestor of any of them. Guards against cycles. */
-async function isAncestorOf(db: Db, candidate: string, people: string[]): Promise<boolean> {
+/** True when any of `candidates` is one of `people` or an ancestor of any of them. Guards against cycles. */
+async function anyIsAncestorOf(db: Db, candidates: string[], people: string[]): Promise<boolean> {
   const seen = new Set<string>()
   let frontier = people
   while (frontier.length) {
-    if (frontier.includes(candidate)) return true
+    if (candidates.some(c => frontier.includes(c))) return true
     frontier.forEach(p => seen.add(p))
     const parents = await db
       .select({ p1: families.partner1Id, p2: families.partner2Id })
@@ -298,6 +305,8 @@ async function isAncestorOf(db: Db, candidate: string, people: string[]): Promis
  *   (creating it if the person has none, or if the free slot is taken).
  * - partner: creates a new family with both as partners.
  * - child: adds the child to the given family, or to the person's single-parent family.
+ * - sibling: puts both as biological children of one family, which has no partners while the
+ *   parents are unknown.
  */
 export async function addRelative(db: Db, personId: string, input: z.output<typeof addRelativeSchema>): Promise<{ relativeId: string, familyId: string }> {
   const person = await getPersonRow(db, personId)
@@ -336,6 +345,10 @@ export async function addRelative(db: Db, personId: string, input: z.output<type
     return { relativeId, familyId }
   }
 
+  if (input.kind === 'sibling') {
+    return { relativeId, familyId: await linkSiblings(db, personId, relativeId) }
+  }
+
   // Parents
   const relative = await getPersonRow(db, relativeId)
   const parentLinks = await db
@@ -360,10 +373,13 @@ export async function addRelative(db: Db, personId: string, input: z.output<type
   for (const link of parentLinks) {
     const slot = slotFor(link.family)
     if (slot) {
-      if (await isAncestorOf(db, personId, [relativeId])) {
+      // The new parent is a parent of everyone in the family, not only of this person.
+      if (await anyIsAncestorOf(db, await childIdsOf(db, link.family.id), [relativeId])) {
         throw appError(400, 'treeCycle')
       }
-      await db.update(families).set({ [slot]: relativeId }).where(eq(families.id, link.family.id))
+      // Siblings of unknown parents: the union starts with its first partner.
+      const kind = hasParents(link.family) ? link.family.kind : input.familyKind
+      await db.update(families).set({ [slot]: relativeId, kind }).where(eq(families.id, link.family.id))
       return { relativeId, familyId: link.family.id }
     }
   }
@@ -375,6 +391,72 @@ export async function addRelative(db: Db, personId: string, input: z.output<type
   })
   await setChild(db, family.id, personId, input.childRelation)
   return { relativeId, familyId: family.id }
+}
+
+const hasParents = (f: FamilyRow) => !!(f.partner1Id || f.partner2Id)
+
+async function childIdsOf(db: Db, familyId: string): Promise<string[]> {
+  const rows = await db.select({ id: familyChildren.childId }).from(familyChildren).where(eq(familyChildren.familyId, familyId))
+  return rows.map(r => r.id)
+}
+
+async function biologicalFamilyOf(db: Db, personId: string): Promise<FamilyRow | null> {
+  const [row] = await db
+    .select({ family: families })
+    .from(familyChildren)
+    .innerJoin(families, eq(families.id, familyChildren.familyId))
+    .where(and(eq(familyChildren.childId, personId), eq(familyChildren.relation, 'biological')))
+    .orderBy(asc(families.createdAt))
+    .limit(1)
+  return row?.family ?? null
+}
+
+/**
+ * Makes two people children of the same family and returns its id. Whichever of them already has a
+ * family brings the other into it; if both do, they can only be joined while the parents of one
+ * are unknown.
+ */
+async function linkSiblings(db: Db, personId: string, siblingId: string): Promise<string> {
+  const own = await biologicalFamilyOf(db, personId)
+  const theirs = await biologicalFamilyOf(db, siblingId)
+  if (own && own.id === theirs?.id) return own.id
+  if (await anyIsAncestorOf(db, [personId], [siblingId]) || await anyIsAncestorOf(db, [siblingId], [personId])) {
+    throw appError(400, 'treeCycle')
+  }
+
+  if (own && theirs) {
+    if (hasParents(own) && hasParents(theirs)) throw appError(400, 'siblingOtherParents')
+    const [from, into] = hasParents(own) ? [theirs, own] : [own, theirs]
+    await mergeFamily(db, from, into)
+    return into.id
+  }
+
+  // Nothing is known about the parents' union, so it is not recorded as a marriage.
+  const familyId = own?.id ?? theirs?.id ?? (await createFamily(db, { kind: 'unknown' })).id
+  if (!own) await setChild(db, familyId, personId)
+  if (!theirs) await setChild(db, familyId, siblingId)
+  return familyId
+}
+
+/** Moves everything in `from`, a family without known parents, into `into`, and deletes `from`. */
+async function mergeFamily(db: Db, from: FamilyRow, into: FamilyRow): Promise<void> {
+  const links = await db.select().from(familyChildren).where(eq(familyChildren.familyId, from.id)).orderBy(asc(familyChildren.sortOrder))
+  const parents = [into.partner1Id, into.partner2Id].filter((v): v is string => !!v)
+  // Checked for all of them first: there are no transactions to undo a half-done merge.
+  if (await anyIsAncestorOf(db, links.map(l => l.childId), parents)) throw appError(400, 'ancestorCycle')
+
+  const present = new Set(await childIdsOf(db, into.id))
+  for (const link of links) {
+    if (!present.has(link.childId)) await setChild(db, into.id, link.childId, link.relation)
+  }
+  // An imported family can have these even without parents; deleting it would delete them too.
+  await db.update(events).set({ familyId: into.id }).where(eq(events.familyId, from.id))
+  await db.update(citations).set({ familyId: into.id }).where(eq(citations.familyId, from.id))
+  await db.update(mediaLinks).set({ familyId: into.id }).where(eq(mediaLinks.familyId, from.id))
+  if (from.notes) {
+    await db.update(families).set({ notes: [into.notes, from.notes].filter(Boolean).join('\n\n') }).where(eq(families.id, into.id))
+  }
+  await deleteFamily(db, from.id)
 }
 
 /** Partner 1 is the man when the sex is known, to keep charts consistent (father left, mother right). */

@@ -5,6 +5,7 @@ export default {
   addMother: 'Add mother',
   addParent: 'Add father or mother',
   addPartner: 'Add partner',
+  addSibling: 'Add brother or sister',
   card: {
     deleteUnion: 'Delete this union',
     unknownPartner: 'Unknown partner',
@@ -25,6 +26,7 @@ export default {
     biologicalParents: 'Biological parents',
     parentage: 'Parentage: {relation}',
     unlink: 'Remove the link with these parents',
+    unlinkSiblings: 'Remove the link with these siblings',
     otherParentage: 'Other parents (adoption, fostering…)',
     siblings: 'Siblings'
   },
@@ -34,6 +36,7 @@ export default {
     newPerson: 'New person',
     existingPerson: 'Already in the tree',
     surnamesHint: 'Surnames are prefilled following the Spanish custom; correct them if the records say otherwise.',
+    siblingHint: 'They will share both parents: if this person already has parents in the tree, they will be listed here too.',
     parentageType: 'Type of parentage',
     unionType: 'Type of union',
     added: 'Relative added'

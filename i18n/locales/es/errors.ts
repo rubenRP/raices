@@ -42,6 +42,7 @@ export default {
   ancestorCycle: 'Ese vínculo crearía un ciclo: la persona ya es antepasada de uno de los padres.',
   treeCycle: 'Ese vínculo crearía un ciclo en el árbol.',
   familyNotOfPerson: 'La familia elegida no es de esta persona.',
+  siblingOtherParents: 'Cada uno tiene ya otros padres en el árbol. Quita antes el vínculo que no sea correcto.',
   geocoderUnavailable: 'No se pudo consultar el buscador de lugares.',
   gedcomMissing: 'Falta el archivo GEDCOM.',
   gedcomTooLarge: 'El archivo es demasiado grande (máximo {max} MB).',

@@ -5,7 +5,7 @@ import { getCompleteness, restoreCheck, skipCheck } from './completeness'
 import type { Db } from '../utils/db'
 import { createEvent, listEvents } from './events'
 import { createMedia } from './media'
-import { addRelative, createPerson, deletePerson, getGraph, getPersonDetail, listPersons, setChild } from './people'
+import { addRelative, createPerson, deletePerson, getGraph, getPersonDetail, listPersons, removeChild, setChild } from './people'
 import { createPlace, getDefaultCountry, getSettings, getStats, importPlace, updateSettings } from './places'
 import { createCitation, createSource, listCitationsForPerson } from './sources'
 import { createTask, updateTask } from './tasks'
@@ -45,6 +45,77 @@ describe('people and families', () => {
     expect(adoptive.familyId).not.toBe(bio.familyId)
     const detail = await getPersonDetail(db, child.id, 'es')
     expect(detail.parentFamilies.map(f => f.relation).sort()).toEqual(['adopted', 'biological'])
+  })
+
+  describe('siblings of unknown parents', () => {
+    const childNames = async (id: string) => {
+      const { parentFamilies } = await getPersonDetail(db, id, 'es')
+      return parentFamilies.map(f => f.children.map(c => c.person.givenNames))
+    }
+    const family = async (id: string) => (await getGraph(db)).families.find(f => f.id === id)
+
+    it('shares a family without parents, which the parents fill later for all', async () => {
+      const ana = await person({ givenNames: 'Ana' })
+      const luis = await relative(ana.id, { kind: 'sibling', newPerson: { givenNames: 'Luis' } })
+      const eva = await relative(luis.relativeId, { kind: 'sibling', newPerson: { givenNames: 'Eva' } })
+      expect(eva.familyId).toBe(luis.familyId)
+      expect(await childNames(ana.id)).toEqual([['Ana', 'Luis', 'Eva']])
+      expect(await family(luis.familyId)).toMatchObject({ kind: 'unknown', partner1Id: null, partner2Id: null })
+
+      const again = await relative(ana.id, { kind: 'sibling', existingPersonId: eva.relativeId })
+      expect(again.familyId).toBe(luis.familyId)
+
+      const father = await relative(eva.relativeId, { kind: 'father', newPerson: { givenNames: 'Juan' } })
+      expect(father.familyId).toBe(luis.familyId)
+      expect(await family(luis.familyId)).toMatchObject({ kind: 'marriage', partner1Id: father.relativeId })
+      expect(await childNames(ana.id)).toEqual([['Ana', 'Luis', 'Eva']])
+    })
+
+    it('takes the parents of a sibling who already has them', async () => {
+      const ana = await person({ givenNames: 'Ana' })
+      const luis = await person({ givenNames: 'Luis' })
+      const father = await relative(luis.id, { kind: 'father', newPerson: { givenNames: 'Juan' } })
+      const link = await relative(ana.id, { kind: 'sibling', existingPersonId: luis.id })
+      expect(link.familyId).toBe(father.familyId)
+      expect((await getPersonDetail(db, ana.id, 'es')).parentFamilies[0]?.partner1?.givenNames).toBe('Juan')
+    })
+
+    it('joins two groups, keeping what is recorded about the family that goes', async () => {
+      const ana = await person({ givenNames: 'Ana' })
+      const group = await relative(ana.id, { kind: 'sibling', newPerson: { givenNames: 'Luis' } })
+      const source = await createSource(db, sourceInputSchema.parse({ title: 'Padrón' }))
+      const citation = await createCitation(db, citationInputSchema.parse({ sourceId: source.id, familyId: group.familyId }), 'es')
+      const eva = await person({ givenNames: 'Eva' })
+      const mother = await relative(eva.id, { kind: 'mother', newPerson: { givenNames: 'Rosa' } })
+
+      const joined = await relative(ana.id, { kind: 'sibling', existingPersonId: eva.id })
+      expect(joined.familyId).toBe(mother.familyId)
+      expect(await childNames(group.relativeId)).toEqual([['Eva', 'Ana', 'Luis']])
+      expect(await family(group.familyId)).toBeUndefined()
+      expect((await listCitationsForPerson(db, mother.relativeId, 'es')).map(c => c.id)).toContain(citation.id)
+    })
+
+    it('refuses siblings with different parents, and loops', async () => {
+      const ana = await person({ givenNames: 'Ana' })
+      const eva = await person({ givenNames: 'Eva' })
+      const father = await relative(ana.id, { kind: 'father', newPerson: { givenNames: 'Juan' } })
+      await relative(eva.id, { kind: 'father', newPerson: { givenNames: 'Pedro' } })
+      await expect(relative(ana.id, { kind: 'sibling', existingPersonId: eva.id })).rejects.toMatchObject({ data: { code: 'siblingOtherParents' } })
+      await expect(relative(father.relativeId, { kind: 'sibling', existingPersonId: ana.id })).rejects.toMatchObject({ data: { code: 'treeCycle' } })
+
+      const rosa = await person({ givenNames: 'Rosa' })
+      const sibling = await relative(rosa.id, { kind: 'sibling', newPerson: { givenNames: 'Luis' } })
+      await expect(relative(rosa.id, { kind: 'father', existingPersonId: sibling.relativeId })).rejects.toMatchObject({ data: { code: 'treeCycle' } })
+    })
+
+    it('drops the family when its last sibling leaves', async () => {
+      const ana = await person({ givenNames: 'Ana' })
+      const { relativeId, familyId } = await relative(ana.id, { kind: 'sibling', newPerson: { givenNames: 'Luis' } })
+      await removeChild(db, familyId, ana.id)
+      expect(await family(familyId)).toBeDefined()
+      await removeChild(db, familyId, relativeId)
+      expect(await family(familyId)).toBeUndefined()
+    })
   })
 
   it('supports several partners with their own children', async () => {

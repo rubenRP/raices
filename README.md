@@ -34,7 +34,7 @@ Raíces is young. It holds its author's tree every day, and you can run your own
 
 - **People** with Spanish double surnames, spelling variants and nicknames.
 - **Families** with any number of partners per person, and children linked as biological,
-  adopted, foster or step.
+  adopted, foster or step. Siblings can be linked before their parents are known.
 - **Events** (birth, baptism, marriage, death, burial, occupation, residence, census…) with
   places and participants: godparents, witnesses, officiants.
 - **Fuzzy dates** as old records give them, typed in either language: «hacia 1750», «antes de

@@ -6,7 +6,7 @@ import { numberCitations } from '#shared/utils/footnotes'
 import { enumLabel } from '#shared/utils/labels'
 import { displayName } from '#shared/utils/names'
 
-type RelativeMode = 'father' | 'mother' | 'parent' | 'partner' | 'child' | 'setPartner'
+type RelativeMode = 'father' | 'mother' | 'parent' | 'partner' | 'child' | 'sibling' | 'setPartner'
 type ParentFamily = PersonDetail['parentFamilies'][number]
 
 const route = useRoute()
@@ -137,12 +137,22 @@ function addChild(family: FamilyView) {
   })
 }
 
+function addSibling() {
+  const { surname1, surname2 } = person.value!
+  openRelative('sibling', {
+    prefill: { surname1, surname2 },
+    exclude: detail.value!.parentFamilies.flatMap(f => f.children.map(c => c.person.id))
+  })
+}
+
 async function unlinkParents(family: ParentFamily) {
   const [first, second] = [family.partner1, family.partner2].filter(x => !!x).map(x => displayName(x))
-  const parents = second ? t('people.detail.pair', { first, second }) : first ?? t('people.detail.theseParents')
+  const parents = second ? t('people.detail.pair', { first, second }) : first ?? ''
   if (!await confirm({
     title: t('people.detail.unlinkTitle'),
-    description: t('people.detail.unlinkDescription', { name: title.value, parents }),
+    description: first
+      ? t('people.detail.unlinkDescription', { name: title.value, parents })
+      : t('people.detail.unlinkSiblingsDescription', { name: title.value }),
     confirmLabel: t('people.detail.unlinkConfirm')
   })) return
   await mutate(() => api(`/api/families/${family.id}/children/${id.value}`, { method: 'DELETE' }), t('people.detail.unlinkFailed'))
@@ -527,6 +537,7 @@ watch([detail, () => route.query.complete], async ([loaded, check]) => {
               :families="detail.parentFamilies"
               @add-parent="addParent"
               @add-origin="openRelative('parent', { childRelation: 'adopted' })"
+              @add-sibling="addSibling"
               @unlink="unlinkParents"
             />
           </PersonSection>
