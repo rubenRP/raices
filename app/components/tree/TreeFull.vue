@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { layoutFullTree } from '#shared/utils/tree/full'
 import type { TreeIndex } from '#shared/utils/tree/graph'
+import { cardWidth } from '#shared/utils/tree/view'
 
 /**
  * The whole tree on a canvas to pan and zoom: everyone once, with all their families. The place of
@@ -18,7 +19,7 @@ const emit = defineEmits<{ select: [personId: string], open: [personId: string] 
 const { t } = useI18n()
 const homePersonId = useHomePersonId()
 
-const layout = computed(() => layoutFullTree(props.index, props.avatars ? 176 : 152))
+const layout = computed(() => layoutFullTree(props.index, cardWidth(props.avatars)))
 const W = computed(() => layout.value.nodeWidth)
 const H = computed(() => layout.value.nodeHeight)
 const focusNode = computed(() => layout.value.nodes.find(n => n.personId === props.focusId) ?? null)

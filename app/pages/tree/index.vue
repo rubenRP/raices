@@ -19,8 +19,15 @@ const sharing = ref(false)
 /** Everyone in the tree, instead of the relatives of one person. */
 const full = useStoredFlag('tree-full')
 
-/** Photos and initials in the full tree, left out by default to save room. */
-const avatars = useStoredFlag('tree-avatars')
+/** Photos and initials on the cards. Each view remembers its own: the full tree starts without them, to save room. */
+const fullAvatars = useStoredFlag('tree-avatars')
+const personAvatars = useStoredFlag('tree-avatars-person', true)
+const avatars = computed({
+  get: () => (full.value ? fullAvatars : personAvatars).value,
+  set: (value) => {
+    (full.value ? fullAvatars : personAvatars).value = value
+  }
+})
 
 function refocus(personId: string) {
   if (personId === focusId.value) return
@@ -62,12 +69,11 @@ useHead({
             class="shrink-0"
           />
           <USwitch
-            v-if="full"
             v-model="avatars"
-            :label="t('tree.fullPage.avatars')"
+            :label="t('tree.avatars')"
             class="shrink-0"
           />
-          <div class="w-56 shrink-0">
+          <div class="w-56 min-w-36">
             <PersonPicker
               v-model="pickerValue"
               :placeholder="t('tree.interactivePage.centerOn')"
@@ -93,8 +99,11 @@ useHead({
               color="neutral"
               variant="outline"
               :label="t('share.action')"
+              :aria-label="t('share.action')"
+              :title="t('share.action')"
               :disabled="!focusPerson"
               class="shrink-0"
+              :ui="{ label: 'hidden min-[90rem]:inline' }"
               @click="sharing = true"
             />
           </template>
@@ -127,6 +136,7 @@ useHead({
         :focus-id="focusId"
         :up="up"
         :down="down"
+        :avatars="avatars"
         @select="refocus"
         @open="(personId) => navigateTo(`/people/${personId}`)"
       />

@@ -3,6 +3,11 @@ import { getDisplayLocale, type Locale } from '../locale'
 import { displayName, surnames, type NameParts } from '../names'
 import type { TreeIndex } from './graph'
 
+/** Width of a compact card, with or without the circle of the photo or the initials. */
+export function cardWidth(avatars: boolean): number {
+  return avatars ? 176 : 152
+}
+
 /** Person to centre a chart on: the requested one, else the home person, else the first person. */
 export function resolveFocus(index: TreeIndex, requested: unknown, homePersonId: string | null | undefined): string | null {
   if (typeof requested === 'string' && index.persons.has(requested)) return requested
