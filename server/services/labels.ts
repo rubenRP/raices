@@ -27,3 +27,8 @@ export function coupleTargetLabel(names: string[], locale: Locale): string {
 export function fallbackTargetLabel(kind: TargetKind, locale: Locale): string {
   return WORDS[locale].fallback[kind]
 }
+
+/** Name shown instead of a living person's, in GEDCOM files and share links. */
+export function hiddenPersonName(locale: Locale): string {
+  return locale === 'es' ? 'Privado' : 'Private'
+}

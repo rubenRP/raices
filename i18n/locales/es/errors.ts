@@ -52,5 +52,8 @@ export default {
   gedcomImportPartial: 'La importación ha fallado a medias y puede haber dejado datos sueltos. Revisa las últimas personas añadidas.',
   databaseUrlMissing: 'Falta DATABASE_URL en la configuración del servidor.',
   demoNoUploads: 'La demo no guarda archivos. Instala tu propia copia para añadir documentos y fotos.',
+  shareLinkNotFound: 'Este enlace ya no funciona.',
+  shareLivingPerson: 'Esta persona cuenta como viva: para compartir su ficha hay que mostrar a las personas vivas.',
+  demoNoSharing: 'En la demo no se puede compartir: cada visita tiene su propia copia del árbol. Instala la tuya para crear enlaces.',
   blobStoreMissing: 'Falta conectar el almacén de Vercel Blob (BLOB_STORE_ID o BLOB_READ_WRITE_TOKEN).'
 }

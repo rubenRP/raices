@@ -18,6 +18,7 @@ import { enumLabel } from '../../../shared/utils/labels'
 import type { Locale } from '../../../shared/utils/locale'
 import { compareByName } from '../../../shared/utils/names'
 import type * as schema from '../../db/schema'
+import { hiddenPersonName } from '../labels'
 import { GedcomWriter } from './lines'
 
 export interface GedcomSnapshot {
@@ -45,9 +46,9 @@ export interface GedcomExportOptions {
   now?: Date
 }
 
-const FILE_WORDS: Record<Locale, { language: string, private: string, callNumber: string, years: string, web: string }> = {
-  es: { language: 'Spanish', private: 'Privado', callNumber: 'Signatura', years: 'Años', web: 'Web' },
-  en: { language: 'English', private: 'Private', callNumber: 'Call number', years: 'Years', web: 'Web' }
+const FILE_WORDS: Record<Locale, { language: string, callNumber: string, years: string, web: string }> = {
+  es: { language: 'Spanish', callNumber: 'Signatura', years: 'Años', web: 'Web' },
+  en: { language: 'English', callNumber: 'Call number', years: 'Years', web: 'Web' }
 }
 
 /** GEDCOM tag for each event type. Types without a tag of their own are written as EVEN + TYPE. */
@@ -293,7 +294,7 @@ export function writeGedcom(data: GedcomSnapshot, options: GedcomExportOptions):
     const hidden = redacted.has(person.id)
 
     if (hidden) {
-      out.raw(1, 'NAME', `${words.private} //`)
+      out.raw(1, 'NAME', `${hiddenPersonName(locale)} //`)
     } else {
       const surnames = [person.surname1, person.surname2].map(s => s.trim()).filter(Boolean)
       out.text(1, 'NAME', `${person.givenNames.trim()} /${surnames.join(' ')}/`.trim(), true)

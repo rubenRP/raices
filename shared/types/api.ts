@@ -9,6 +9,7 @@ import type {
   NameKind,
   ParticipantRole,
   Sex,
+  ShareKind,
   SourceKind,
   TaskPriority,
   TaskStatus
@@ -199,21 +200,25 @@ export interface MediaLink {
   label: string
 }
 
-export interface MediaItem {
+/** A file as the screens show it. */
+export interface MediaView {
   id: string
   kind: MediaKind
   title: string
   description: string | null
-  pathname: string
   contentType: string
   size: number
   date: FuzzyDate | null
   placeId: string | null
   placeName: string | null
   createdAt: string
-  /** Same-origin URL that streams the file after checking the session. */
+  /** Same-origin URL that streams the file after checking the session, or the share link. */
   url: string
   links: MediaLink[]
+}
+
+export interface MediaItem extends MediaView {
+  pathname: string
 }
 
 export interface ResearchTask {
@@ -299,6 +304,43 @@ export interface AppSettings {
   /** Country of places entered without one; null until set (see `resolveDefaultCountry`). */
   defaultCountry: string | null
 }
+
+/** A link that shows a tree or a person's page without signing in. */
+export interface ShareLink {
+  id: string
+  /** Secret part of the URL, /share/<token>. */
+  token: string
+  kind: ShareKind
+  personId: string
+  personName: string
+  /** Generations above and below the person; null unless it is a tree. */
+  up: number | null
+  down: number | null
+  includeLiving: boolean
+  includeMedia: boolean
+  includeNotes: boolean
+  createdAt: string
+}
+
+/** What a share link shows of a tree: only the people drawn in it. */
+export interface SharedTree {
+  kind: 'tree'
+  personId: string
+  /** Null when the person at the centre is hidden for being alive. */
+  personName: string | null
+  up: number
+  down: number
+  graph: Graph
+}
+
+/** What a share link shows of a person's page: the same as the page, less the research tasks. */
+export interface SharedPerson extends Omit<PersonDetail, 'person' | 'media' | 'tasks'> {
+  kind: 'person'
+  person: PersonSummary & { notes: string | null }
+  media: MediaView[]
+}
+
+export type SharedView = SharedTree | SharedPerson
 
 /** What a GEDCOM import added, or would add on a dry run. */
 export interface GedcomImportSummary {

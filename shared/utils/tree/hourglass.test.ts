@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Graph } from '../../types/api'
 import { buildIndex } from './graph'
-import { layoutHourglass, type HourglassLayout } from './hourglass'
+import { hourglassSubgraph, layoutHourglass, type HourglassLayout } from './hourglass'
 import { collapseGraph, family, graph, person } from './test-graph'
 
 const W = 176
@@ -135,5 +135,26 @@ describe('layoutHourglass', () => {
   it('returns an empty layout for an unknown focus', () => {
     const layout = layoutHourglass(buildIndex(collapseGraph()), 'nobody', { up: 3, down: 3 })
     expect(layout.nodes).toEqual([])
+  })
+})
+
+describe('hourglassSubgraph', () => {
+  const options = { up: 1, down: 1 }
+
+  it('keeps only the people drawn and the families between them', () => {
+    const part = hourglassSubgraph(collapseGraph(), 'dad', options)
+    expect(part.persons.map(p => p.id).sort()).toEqual(['dad', 'gf1', 'gm1', 'me', 'mom', 'wife'])
+    // Mom's own parents are not drawn, and neither are the children of "me".
+    expect(part.families.map(f => [f.id, f.children.map(c => c.childId)])).toEqual([['f-me', []], ['f-parents', ['me']], ['f-pat', ['dad']]])
+  })
+
+  it('gives the same chart, even without birth dates to sort by', () => {
+    const whole = graph(
+      [person('pa', 'male'), person('ma', 'female'), person('young', 'male', 1950), person('old', 'female', 1940), person('other')],
+      [{ ...family('f', 'pa', 'ma', ['young', 'old']), children: ['young', 'old'].map(childId => ({ childId, relation: 'biological', sortOrder: 0 })) }]
+    )
+    const part = hourglassSubgraph(whole, 'pa', options)
+    const undated = { ...part, persons: part.persons.map(p => ({ ...p, birth: null })) }
+    expect(layoutHourglass(buildIndex(undated), 'pa', options)).toEqual(layoutHourglass(buildIndex(whole), 'pa', options))
   })
 })

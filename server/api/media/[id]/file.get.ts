@@ -1,30 +1,7 @@
-import { mediaFileName } from '#shared/utils/media'
 import { getMedia } from '~~/server/services/media'
-
-const INLINE_TYPES = /^(image\/(png|jpe?g|gif|webp|avif|bmp|tiff)|application\/pdf)$/i
 
 /** Streams a stored file after the session check in server/middleware/02.access.ts. */
 export default defineEventHandler(async (event) => {
   const locale = requestLocale(event)
-  const row = await getMedia(await useDb(), requireIdParam(event), locale)
-  const file = await readStoredFile(row.pathname)
-  if (!file) throw appError(404, 'fileNotInStorage')
-
-  const fileName = mediaFileName(row, locale)
-  // Images (except SVG) and PDFs can be shown inline. Anything else is forced to download and
-  // sandboxed, so an uploaded HTML or SVG file can never run scripts on this origin. (A sandboxed
-  // response would also stop Chrome from rendering PDFs, hence no CSP on the inline types.)
-  const inlineSafe = INLINE_TYPES.test(row.contentType)
-  const disposition = inlineSafe && !getQuery(event).download ? 'inline' : 'attachment'
-  setResponseHeaders(event, {
-    'content-type': row.contentType,
-    'content-disposition': `${disposition}; filename*=UTF-8''${encodeURIComponent(fileName)}`,
-    'cache-control': 'private, max-age=3600',
-    'x-content-type-options': 'nosniff'
-  })
-  if (!inlineSafe) {
-    setResponseHeader(event, 'content-security-policy', 'default-src \'none\'; sandbox')
-  }
-  if (file.size !== null) setResponseHeader(event, 'content-length', file.size)
-  return sendStream(event, file.stream)
+  return sendMediaFile(event, await getMedia(await useDb(), requireIdParam(event), locale), locale)
 })

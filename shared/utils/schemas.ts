@@ -10,10 +10,12 @@ import {
   COMPLETENESS_CHECKS,
   EVENT_TYPES,
   FAMILY_KINDS,
+  MAX_TREE_GENERATIONS,
   MEDIA_KINDS,
   NAME_KINDS,
   PARTICIPANT_ROLES,
   SEXES,
+  SHARE_KINDS,
   SOURCE_KINDS,
   TASK_PRIORITIES,
   TASK_STATUSES
@@ -259,3 +261,18 @@ export const skipCheckSchema = z.object({
   personId: id,
   check: z.enum(COMPLETENESS_CHECKS)
 })
+
+const generations = z.number().int().min(1).max(MAX_TREE_GENERATIONS)
+
+/** A new share link. Whatever it leaves out (living people, files, notes) stays private. */
+export const shareLinkInputSchema = z.object({
+  kind: z.enum(SHARE_KINDS),
+  personId: id,
+  /** Only for trees. */
+  up: generations.default(3),
+  down: generations.default(2),
+  includeLiving: z.boolean().default(false),
+  includeMedia: z.boolean().default(false),
+  includeNotes: z.boolean().default(false)
+})
+export type ShareLinkInput = z.input<typeof shareLinkInputSchema>

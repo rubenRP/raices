@@ -31,6 +31,7 @@ import {
   NAME_KINDS,
   PARTICIPANT_ROLES,
   SEXES,
+  SHARE_KINDS,
   SOURCE_KINDS,
   TASK_PRIORITIES,
   TASK_STATUSES
@@ -48,6 +49,7 @@ export const citationQualityEnum = pgEnum('citation_quality', CITATION_QUALITIES
 export const mediaKindEnum = pgEnum('media_kind', MEDIA_KINDS)
 export const taskStatusEnum = pgEnum('task_status', TASK_STATUSES)
 export const taskPriorityEnum = pgEnum('task_priority', TASK_PRIORITIES)
+export const shareKindEnum = pgEnum('share_kind', SHARE_KINDS)
 
 const timestamps = {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -61,8 +63,8 @@ export const persons = pgTable('persons', {
   surname2: text('surname2').notNull().default(''),
   nickname: text('nickname'),
   sex: sexEnum('sex').notNull().default('unknown'),
-  // Display, completeness and the GEDCOM export's redaction for now; see «Living people» in the
-  // README before sharing data beyond the single user.
+  // Display, completeness, and whom the GEDCOM export and the share links hide; see «Living people»
+  // in the README before sharing data in any other way.
   living: boolean('living').notNull().default(false),
   notes: text('notes'),
   photoMediaId: uuid('photo_media_id').references((): AnyPgColumn => media.id, { onDelete: 'set null' }),
@@ -255,6 +257,26 @@ export const skippedChecks = pgTable('skipped_checks', {
   check: text('check_name').notNull(),
   createdAt: timestamps.createdAt
 }, t => [primaryKey({ columns: [t.personId, t.check] })])
+
+/**
+ * Links that show a tree or a person's page, read-only, to whoever has them, without signing in.
+ * What they show is worked out on every visit (server/services/shares.ts), so it follows later edits.
+ */
+export const shareLinks = pgTable('share_links', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  /** Secret part of the URL: whoever has it gets in. */
+  token: text('token').notNull(),
+  kind: shareKindEnum('kind').notNull(),
+  /** The person at the centre of the tree, or whose page it is. */
+  personId: uuid('person_id').notNull().references(() => persons.id, { onDelete: 'cascade' }),
+  /** Generations above and below the person. Only for trees. */
+  up: integer('up'),
+  down: integer('down'),
+  includeLiving: boolean('include_living').notNull().default(false),
+  includeMedia: boolean('include_media').notNull().default(false),
+  includeNotes: boolean('include_notes').notNull().default(false),
+  createdAt: timestamps.createdAt
+}, t => [uniqueIndex('share_links_token_idx').on(t.token)])
 
 export const personsRelations = relations(persons, ({ many, one }) => ({
   names: many(personNames),
