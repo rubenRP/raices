@@ -4,7 +4,7 @@ import { layoutFullTree, type FullTreeLayout } from './full'
 import { buildIndex } from './graph'
 import { collapseGraph, family, graph, person } from './test-graph'
 
-const layoutOf = (g: Graph) => layoutFullTree(buildIndex(g))
+const layoutOf = (g: Graph, width?: number) => layoutFullTree(buildIndex(g), width)
 
 function at(layout: FullTreeLayout, id: string) {
   const found = layout.nodes.find(n => n.personId === id)
@@ -182,6 +182,15 @@ describe('layoutFullTree', () => {
       expectSound(g, layout)
       expectAllJoined(g, layout)
     }
+  })
+
+  it('holds for narrower cards', () => {
+    const g = randomGraph(1, 90)
+    const layout = layoutOf(g, 152)
+    expect(layout.nodeWidth).toBe(152)
+    expect(layout.bounds.width).toBeLessThan(layoutOf(g).bounds.width)
+    expectSound(g, layout)
+    expectAllJoined(g, layout)
   })
 })
 
