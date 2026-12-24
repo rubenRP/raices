@@ -13,6 +13,8 @@ type Mode = 'father' | 'mother' | 'parent'
 const props = defineProps<{
   personId: string
   families: ParentFamily[]
+  /** Without buttons to change anything, nor links to other pages: for share links. */
+  readonly?: boolean
 }>()
 const emit = defineEmits<{
   'add-parent': [mode: Mode, relation: ChildRelation]
@@ -48,7 +50,7 @@ const siblings = computed(() => {
 <template>
   <div class="space-y-4">
     <div
-      v-if="!props.families.length"
+      v-if="!props.readonly && !props.families.length"
       class="flex flex-wrap gap-2"
     >
       <UButton
@@ -94,9 +96,10 @@ const siblings = computed(() => {
             <PersonChip
               v-if="family[slot]"
               :person="family[slot]!"
+              :link="!props.readonly"
             />
             <UButton
-              v-else
+              v-else-if="!props.readonly"
               icon="i-lucide-plus"
               color="neutral"
               variant="ghost"
@@ -108,6 +111,7 @@ const siblings = computed(() => {
           </template>
         </div>
         <UDropdownMenu
+          v-if="!props.readonly"
           :items="[{ label: t('families.parents.unlink'), icon: 'i-lucide-unlink', color: 'error', onSelect: () => emit('unlink', family) }]"
           :content="{ align: 'end' }"
         >
@@ -123,7 +127,7 @@ const siblings = computed(() => {
     </div>
 
     <UButton
-      v-if="props.families.length"
+      v-if="!props.readonly && props.families.length"
       icon="i-lucide-plus"
       color="neutral"
       variant="link"
@@ -147,6 +151,7 @@ const siblings = computed(() => {
         >
           <PersonChip
             :person="s.person"
+            :link="!props.readonly"
             size="sm"
             :detail="s.note ?? undefined"
           />

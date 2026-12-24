@@ -37,6 +37,7 @@ async function changed() {
 /* --------------------------------- header -------------------------------- */
 
 const editing = ref(false)
+const sharing = ref(false)
 
 async function saved(_person: Person) {
   editing.value = false
@@ -290,6 +291,13 @@ watch([detail, () => route.query.complete], async ([loaded, check]) => {
   >
     <template #actions>
       <template v-if="person">
+        <UButton
+          icon="i-lucide-share-2"
+          color="neutral"
+          variant="ghost"
+          :aria-label="t('share.action')"
+          @click="sharing = true"
+        />
         <UButton
           icon="i-lucide-pencil"
           color="neutral"
@@ -644,6 +652,13 @@ watch([detail, () => route.query.complete], async ([loaded, check]) => {
         />
       </template>
     </UModal>
+
+    <ShareModal
+      v-if="person"
+      v-model:open="sharing"
+      kind="person"
+      :person="person"
+    />
 
     <FamilyRelativeModal
       v-if="person"

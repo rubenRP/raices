@@ -9,6 +9,8 @@ const props = defineProps<{
   family: FamilyView
   personId: string
   events: EventView[]
+  /** Without buttons to change anything, nor links to other pages: for share links. */
+  readonly?: boolean
 }>()
 const emit = defineEmits<{
   'set-partner': [slot: 'partner1Id' | 'partner2Id']
@@ -38,6 +40,10 @@ const marriageText = computed(() => {
   return t('families.card.married')
 })
 
+function editEvent(event: EventView) {
+  if (!props.readonly) emit('edit-event', event)
+}
+
 const menu = computed(() => [
   FAMILY_KINDS.map(kind => ({
     label: enumLabel('familyKind', kind),
@@ -56,6 +62,7 @@ const menu = computed(() => [
         <PersonChip
           v-if="partner"
           :person="partner"
+          :link="!props.readonly"
         />
         <div
           v-else
@@ -63,6 +70,7 @@ const menu = computed(() => [
         >
           <span class="text-sm text-muted italic">{{ t('families.card.unknownPartner') }}</span>
           <UButton
+            v-if="!props.readonly"
             size="xs"
             color="neutral"
             variant="outline"
@@ -79,6 +87,7 @@ const menu = computed(() => [
         :label="enumLabel('familyKind', props.family.kind)"
       />
       <UDropdownMenu
+        v-if="!props.readonly"
         :items="menu"
         :content="{ align: 'end' }"
       >
@@ -93,17 +102,19 @@ const menu = computed(() => [
     </div>
 
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-      <button
+      <component
+        :is="props.readonly ? 'span' : 'button'"
         v-if="marriage"
-        type="button"
-        class="inline-flex items-center gap-1.5 text-toned hover:text-primary"
-        @click="emit('edit-event', marriage)"
+        :type="props.readonly ? undefined : 'button'"
+        class="inline-flex items-center gap-1.5 text-toned"
+        :class="{ 'hover:text-primary': !props.readonly }"
+        @click="editEvent(marriage)"
       >
         <span class="size-1.5 rotate-45 bg-primary" />
         {{ marriageText }}
-      </button>
+      </component>
       <UButton
-        v-else-if="props.family.kind !== 'partnership'"
+        v-else-if="!props.readonly && props.family.kind !== 'partnership'"
         size="xs"
         color="neutral"
         variant="link"
@@ -112,15 +123,17 @@ const menu = computed(() => [
         :label="t('families.card.addMarriage')"
         @click="emit('add-marriage')"
       />
-      <button
+      <component
+        :is="props.readonly ? 'span' : 'button'"
         v-for="e in otherCoupleEvents"
         :key="e.id"
-        type="button"
-        class="text-xs text-muted hover:text-primary"
-        @click="emit('edit-event', e)"
+        :type="props.readonly ? undefined : 'button'"
+        class="text-xs text-muted"
+        :class="{ 'hover:text-primary': !props.readonly }"
+        @click="editEvent(e)"
       >
         {{ t(e.type === 'divorce' ? 'families.card.separation' : 'families.card.banns', { date: formatFuzzyDate(e.date) }).trim() }}
-      </button>
+      </component>
     </div>
 
     <div>
@@ -129,6 +142,7 @@ const menu = computed(() => [
           {{ t('families.card.children') }} <span class="font-mono tracking-normal">{{ props.family.children.length || '' }}</span>
         </h3>
         <UButton
+          v-if="!props.readonly"
           size="xs"
           color="primary"
           variant="link"
@@ -148,6 +162,7 @@ const menu = computed(() => [
         >
           <PersonChip
             :person="child.person"
+            :link="!props.readonly"
             size="sm"
             class="flex-1"
           />
@@ -159,6 +174,7 @@ const menu = computed(() => [
             :label="enumLabel('childRelation', child.relation)"
           />
           <UButton
+            v-if="!props.readonly"
             size="xs"
             color="neutral"
             variant="ghost"

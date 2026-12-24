@@ -1,8 +1,8 @@
 const PUBLIC_PATHS = ['/login', '/no-access']
 
-/** Sends signed-out users to /login. The real gate is on /api (server/middleware/02.access.ts). */
+/** Sends signed-out users to /login, unless they open a share link. The real gate is on /api (server/middleware/02.access.ts). */
 export default defineNuxtRouteMiddleware(async (to) => {
-  if (PUBLIC_PATHS.includes(to.path)) return
+  if (PUBLIC_PATHS.includes(to.path) || to.path.startsWith('/share/')) return
   if (import.meta.dev && useRuntimeConfig().public.devAuthBypass) return
 
   const { isLoaded, isSignedIn } = useAuth()

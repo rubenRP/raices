@@ -35,8 +35,8 @@ Project → **Storage → Create → Blob**, choose **Private** access, and conn
 Newer stores set only `BLOB_STORE_ID` and authenticate with the function's OIDC token (keep
 **Settings → Security → Secure backend access with OIDC federation** on); older ones set
 `BLOB_READ_WRITE_TOKEN`. Either works. Files are uploaded straight from the browser (so scans
-larger than the 4.5 MB function limit work) and are only served through `/api/media/:id/file`
-after the session check.
+larger than the 4.5 MB function limit work) and are only served through the app, after the session
+check or through a share link that includes them.
 
 ## 4. Sign-in (Clerk)
 
@@ -78,5 +78,5 @@ for your places in Settings.
 
 ## Backups
 
-**Settings → Download backup (JSON)** exports every table. Neon also keeps point-in-time
+**Settings → Download backup (JSON)** exports every table but the share links. Neon also keeps point-in-time
 history (the window depends on the plan). Files stay in the Blob store.

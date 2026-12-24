@@ -8,7 +8,7 @@ below); code, comments, commits and docs are English. Read [README.md](README.md
 ```
 app/                    # Nuxt client (SPA, ssr: false)
   pages/                # Screens (English routes: /people, /tree, /sources…; old Spanish ones redirect)
-  components/           # By domain: person/, event/, family/, source/, media/, task/, place/, tree/, timeline/
+  components/           # By domain: person/, event/, family/, source/, media/, task/, place/, tree/, timeline/, share/
   composables/          # useApi/useApiData, usePersons/useGraph, useUpload, useConfirm…
   middleware/           # Client route guard (redirect to /login)
 server/
@@ -33,6 +33,11 @@ i18n/locales/{es,en}/   # Message catalogs, one file per area; en files `satisfi
 - **Auth**: every `/api` route is protected by `server/middleware/02.access.ts` (Clerk session +
   `NUXT_ALLOWED_EMAILS`, fails closed). The Clerk instance is shared with other apps, so never
   relax the allowlist. Pages are client-only; never put data in pages without going through `/api`.
+- **Share links** (`/share/:token`): the one exception to the session, for `GET /api/shared/:token`
+  and its files (`isPublicApiRequest()` in `shared/utils/access.ts`). `server/services/shares.ts`
+  decides what gets out: a field added to a person, an event, a citation or a file reaches these
+  pages only if it should, so check there and in its test. Components shown on them take
+  `readonly` (no edits, no links to other pages) and build file URLs with `useMediaUrl()`.
 - **Schema changes**: edit `server/db/schema.ts`, run `npm run db:generate`, commit the migration.
   Vercel runs `npm run db:migrate` before each build.
 - **Validation**: request bodies use the Zod schemas in `shared/utils/schemas.ts`. PATCH schemas
@@ -41,8 +46,8 @@ i18n/locales/{es,en}/   # Message catalogs, one file per area; en files `satisfi
   only through `shared/utils/dates.ts`.
 - **Services** (`server/services/*`) take `db: Db` and import `createError` from `h3` explicitly;
   routes do `useDb()` and pass it in.
-- **Files**: private Blob store. Serve only through `GET /api/media/:id/file` (session-checked,
-  sandboxed CSP). Never expose Blob URLs.
+- **Files**: private Blob store. Serve only with `sendMediaFile()` (sandboxed CSP), from
+  `GET /api/media/:id/file` (session-checked) or a share link. Never expose Blob URLs.
 - **UI**: Nuxt UI components; page frame `AppPage`; mutations show errors with `useNotify()` and
   call `invalidateTree()` when people, families or events change.
   A screen with nothing in it yet uses `AppEmpty`; errors and searches without matches, `UEmpty`

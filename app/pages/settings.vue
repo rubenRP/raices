@@ -33,6 +33,8 @@ async function saveCountry() {
   }
 }
 
+const { links: shareLinks } = useShareLinks()
+
 const includeLiving = ref(false)
 const gedcomUrl = computed(() => `/api/gedcom/export${includeLiving.value ? '?living=1' : ''}`)
 const importOpen = ref(false)
@@ -110,6 +112,28 @@ const homePersonId = computed({
             variant="outline"
           />
         </form>
+      </UCard>
+
+      <UCard>
+        <template #header>
+          <h2 class="text-lg font-semibold text-highlighted">
+            {{ t('share.links.title') }}
+          </h2>
+          <p class="text-sm text-muted">
+            {{ t('share.links.description') }}
+          </p>
+        </template>
+        <ShareLinkList
+          v-if="shareLinks.length"
+          :links="shareLinks"
+          named
+        />
+        <p
+          v-else
+          class="text-sm text-dimmed"
+        >
+          {{ t('share.links.empty') }}
+        </p>
       </UCard>
 
       <UCard>

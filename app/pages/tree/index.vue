@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { MAX_TREE_GENERATIONS } from '#shared/constants/domain'
 import { buildIndex } from '#shared/utils/tree/graph'
 import { resolveFocus } from '#shared/utils/tree/view'
 
@@ -10,9 +11,10 @@ const { settings } = useAppSettings()
 const index = computed(() => buildIndex(graph.value))
 const focusId = computed(() => resolveFocus(index.value, route.query.person, settings.value.homePersonId))
 
-const GENERATION_ITEMS = [1, 2, 3, 4, 5, 6].map(n => ({ label: String(n), value: n }))
+const GENERATION_ITEMS = Array.from({ length: MAX_TREE_GENERATIONS }, (_, i) => ({ label: String(i + 1), value: i + 1 }))
 const up = ref(3)
 const down = ref(2)
+const sharing = ref(false)
 
 function refocus(personId: string) {
   if (personId === focusId.value) return
@@ -66,6 +68,15 @@ useHead({
             class="w-20 shrink-0"
             :aria-label="t('tree.interactivePage.descendantGenerations')"
           />
+          <UButton
+            icon="i-lucide-share-2"
+            color="neutral"
+            variant="outline"
+            :label="t('share.action')"
+            :disabled="!focusPerson"
+            class="shrink-0"
+            @click="sharing = true"
+          />
         </template>
       </UDashboardToolbar>
     </template>
@@ -91,5 +102,14 @@ useHead({
         @open="(personId) => navigateTo(`/people/${personId}`)"
       />
     </div>
+
+    <ShareModal
+      v-if="focusPerson"
+      v-model:open="sharing"
+      kind="tree"
+      :person="focusPerson"
+      :up="up"
+      :down="down"
+    />
   </AppPage>
 </template>

@@ -8,13 +8,15 @@ import { ancestorLabel, descendantLabel } from '#shared/utils/tree/view'
  * The interactive tree: one person with their ancestors above and their descendants below, on a
  * canvas to pan and zoom. It fills its parent, which has to be positioned.
  */
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   index: TreeIndex
   focusId: string
   /** Generations above and below the focus person. */
   up: number
   down: number
-}>()
+  /** The cards lead to each person's page. */
+  openable?: boolean
+}>(), { openable: true })
 const emit = defineEmits<{ select: [personId: string], open: [personId: string] }>()
 
 const { t } = useI18n()
@@ -100,6 +102,7 @@ watch([focusNode, canvas], async ([focus, c]) => {
           :focus="node.role === 'focus'"
           :repeated="node.repeated"
           :relation="relation(node)"
+          :openable="props.openable"
           @select="emit('select', node.personId)"
           @open="emit('open', node.personId)"
         />
@@ -154,7 +157,7 @@ watch([focusNode, canvas], async ([focus, c]) => {
         alt=""
         class="size-4"
       >{{ t('people.detail.homePerson') }}</span>
-      <span class="hidden sm:inline">{{ t('tree.interactivePage.hint') }}</span>
+      <span class="hidden sm:inline">{{ t(props.openable ? 'tree.interactivePage.hint' : 'tree.interactivePage.hintSelect') }}</span>
     </div>
   </div>
 </template>

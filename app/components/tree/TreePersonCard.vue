@@ -7,7 +7,8 @@ import { fitMeasured, fitName } from '#shared/utils/tree/view'
 
 /**
  * A person as an SVG card, drawn with its top-left corner at (0, 0). Click or Space selects
- * (e.g. re-centres the tree); the corner button, double click or Enter opens the person's page.
+ * (e.g. re-centres the tree); the corner button, double click or Enter opens the person's page,
+ * unless the card is not `openable`.
  */
 const props = withDefaults(defineProps<{
   person: PersonSummary
@@ -19,13 +20,15 @@ const props = withDefaults(defineProps<{
   repeated?: boolean
   /** Extra text for screen readers, e.g. "abuelo paterno" / "paternal grandfather". */
   relation?: string
-}>(), { variant: 'compact', focus: false, repeated: false, relation: undefined })
+  openable?: boolean
+}>(), { variant: 'compact', focus: false, repeated: false, relation: undefined, openable: true })
 
 const emit = defineEmits<{ select: [], open: [] }>()
 const { t } = useI18n()
 
 const homePersonId = useHomePersonId()
 const isHome = computed(() => props.person.id === homePersonId.value)
+const mediaUrl = useMediaUrl()
 
 const measure = useTextWidth()
 const clipId = useId()
@@ -105,13 +108,14 @@ const ariaLabel = computed(() => [
   props.relation,
   lifeSpan(props.person),
   props.repeated ? t('tree.card.repeated') : '',
-  t('tree.card.keyboardHint')
+  t(props.openable ? 'tree.card.keyboardHint' : 'tree.card.keyboardHintSelect')
 ].filter(Boolean).join('. '))
 
 function onKey(event: KeyboardEvent) {
   if (event.key === 'Enter') {
     event.preventDefault()
-    emit('open')
+    if (props.openable) emit('open')
+    else emit('select')
   } else if (event.key === ' ') {
     event.preventDefault()
     emit('select')
@@ -127,7 +131,7 @@ function onKey(event: KeyboardEvent) {
     tabindex="0"
     :aria-label="ariaLabel"
     @click="emit('select')"
-    @dblclick.stop="emit('open')"
+    @dblclick.stop="props.openable && emit('open')"
     @keydown="onKey"
   >
     <title>{{ displayName(props.person) }}</title>
@@ -165,7 +169,7 @@ function onKey(event: KeyboardEvent) {
         />
       </clipPath>
       <image
-        :href="`/api/media/${props.person.photoMediaId}/file`"
+        :href="mediaUrl(props.person.photoMediaId)"
         :x="avatarCx - avatarR"
         :y="props.height / 2 - avatarR"
         :width="avatarR * 2"
@@ -221,7 +225,7 @@ function onKey(event: KeyboardEvent) {
       </text>
     </g>
     <g
-      v-if="props.variant === 'compact'"
+      v-if="props.openable && props.variant === 'compact'"
       class="tree-open"
       :transform="`translate(${props.width - 14}, 14)`"
       role="link"

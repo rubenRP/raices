@@ -26,7 +26,8 @@ export default {
     canvasLabel: 'Interactive family tree. Drag to move around and use the wheel to zoom.',
     centerFocus: 'Center on the central person',
     showAll: 'Show everything',
-    hint: 'Click: center · Double-click or ↗: open profile'
+    hint: 'Click: center · Double-click or ↗: open profile',
+    hintSelect: 'Click: center'
   },
   pedigreePage: {
     pickerPlaceholder: 'Pedigree of…',
@@ -67,6 +68,7 @@ export default {
   card: {
     repeated: 'appears more than once in the tree',
     keyboardHint: 'Enter opens the profile, space centers the tree on this person',
+    keyboardHintSelect: 'Enter or space centers the tree on this person',
     repeatedTitle: 'Appears more than once: common ancestor through several lines',
     openProfileOf: 'Open the profile of {name}',
     openProfile: 'Open profile',
