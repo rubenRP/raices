@@ -16,11 +16,11 @@ const up = ref(3)
 const down = ref(2)
 const sharing = ref(false)
 
-/** Everyone in the tree (?view=full), instead of the relatives of one person. */
-const full = computed({
-  get: () => route.query.view === 'full',
-  set: value => void navigateTo({ query: { ...route.query, view: value ? 'full' : undefined } }, { replace: true })
-})
+/** Everyone in the tree, instead of the relatives of one person. */
+const full = useStoredFlag('tree-full')
+
+/** Photos and initials in the full tree, left out by default to save room. */
+const avatars = useStoredFlag('tree-avatars')
 
 function refocus(personId: string) {
   if (personId === focusId.value) return
@@ -59,6 +59,12 @@ useHead({
           <USwitch
             v-model="full"
             :label="t('tree.fullPage.title')"
+            class="shrink-0"
+          />
+          <USwitch
+            v-if="full"
+            v-model="avatars"
+            :label="t('tree.fullPage.avatars')"
             class="shrink-0"
           />
           <div class="w-56 shrink-0">
@@ -111,6 +117,7 @@ useHead({
         v-else-if="focusId && full"
         :index="index"
         :focus-id="focusId"
+        :avatars="avatars"
         @select="refocus"
         @open="(personId) => navigateTo(`/people/${personId}`)"
       />

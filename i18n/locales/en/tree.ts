@@ -32,6 +32,7 @@ export default {
   },
   fullPage: {
     title: 'Full tree',
+    avatars: 'Photos and initials',
     canvasLabel: 'Full family tree, with everyone and all their families. Drag to move around and use the wheel to zoom.'
   },
   pedigreePage: {

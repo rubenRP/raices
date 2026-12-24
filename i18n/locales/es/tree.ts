@@ -31,6 +31,7 @@ export default {
   },
   fullPage: {
     title: 'Árbol completo',
+    avatars: 'Fotos e iniciales',
     canvasLabel: 'Árbol completo, con todas las personas y familias. Arrastra para moverte y usa la rueda para acercar.'
   },
   pedigreePage: {

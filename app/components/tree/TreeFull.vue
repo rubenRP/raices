@@ -7,13 +7,18 @@ import type { TreeIndex } from '#shared/utils/tree/graph'
  * each person does not depend on `focusId`, which only marks them and the lines to their relatives.
  * It fills its parent, which has to be positioned.
  */
-const props = defineProps<{ index: TreeIndex, focusId: string }>()
+const props = defineProps<{
+  index: TreeIndex
+  focusId: string
+  /** Shows the circle with the photo or the initials, on wider cards. */
+  avatars?: boolean
+}>()
 const emit = defineEmits<{ select: [personId: string], open: [personId: string] }>()
 
 const { t } = useI18n()
 const homePersonId = useHomePersonId()
 
-const layout = computed(() => layoutFullTree(props.index))
+const layout = computed(() => layoutFullTree(props.index, props.avatars ? 176 : 152))
 const W = computed(() => layout.value.nodeWidth)
 const H = computed(() => layout.value.nodeHeight)
 const focusNode = computed(() => layout.value.nodes.find(n => n.personId === props.focusId) ?? null)
@@ -47,6 +52,11 @@ function showAll(animate = true) {
 
 onMounted(() => nextTick(() => showAll(false)))
 watch(() => props.focusId, center)
+// The cards move when their width changes: keep the focus person in view, or everyone.
+watch(() => props.avatars, () => {
+  if ((canvas.value?.scale() ?? 0) >= READABLE) center()
+  else showAll()
+}, { flush: 'post' })
 </script>
 
 <template>
@@ -75,6 +85,7 @@ watch(() => props.focusId, center)
             :person="props.index.persons.get(node.personId)!"
             :width="W"
             :height="H"
+            :avatar="props.avatars"
             :focus="node.personId === props.focusId"
             :relation="node.personId === props.focusId ? t('tree.focusPerson') : undefined"
             @select="node.personId === props.focusId ? center() : emit('select', node.personId)"
