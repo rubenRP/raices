@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { TreeIndex } from '#shared/utils/tree/graph'
 import { layoutHourglass, type HourglassNode } from '#shared/utils/tree/hourglass'
-import { ancestorLabel, descendantLabel } from '#shared/utils/tree/view'
+import { ancestorLabel, cardWidth, descendantLabel } from '#shared/utils/tree/view'
 
 /**
  * The interactive tree: one person with their ancestors above and their descendants below, on a
@@ -13,15 +13,17 @@ const props = withDefaults(defineProps<{
   /** Generations above and below the focus person. */
   up: number
   down: number
+  /** Shows the circle with the photo or the initials, on wider cards. */
+  avatars?: boolean
   /** The cards lead to each person's page. */
   openable?: boolean
-}>(), { openable: true })
+}>(), { avatars: true, openable: true })
 const emit = defineEmits<{ select: [personId: string], open: [personId: string] }>()
 
 const { t } = useI18n()
 const homePersonId = useHomePersonId()
 
-const layout = computed(() => layoutHourglass(props.index, props.focusId, { up: props.up, down: props.down }))
+const layout = computed(() => layoutHourglass(props.index, props.focusId, { up: props.up, down: props.down, nodeWidth: cardWidth(props.avatars) }))
 const W = computed(() => layout.value.nodeWidth)
 const H = computed(() => layout.value.nodeHeight)
 
@@ -78,7 +80,7 @@ watch([focusNode, canvas], async ([focus, c]) => {
       :label="t('tree.interactivePage.canvasLabel')"
     >
       <g
-        :key="`links-${props.focusId}-${props.up}-${props.down}`"
+        :key="`links-${props.focusId}-${props.up}-${props.down}-${props.avatars}`"
         class="tree-links"
       >
         <path
@@ -98,6 +100,7 @@ watch([focusNode, canvas], async ([focus, c]) => {
           :person="node.person"
           :width="W"
           :height="H"
+          :avatar="props.avatars"
           :focus="node.role === 'focus'"
           :repeated="node.repeated"
           :relation="relation(node)"

@@ -2,12 +2,13 @@
  * An on/off display preference kept in this browser's local storage. Where storage is blocked or
  * full it still works, for as long as the page is open.
  */
-export function useStoredFlag(key: string) {
+export function useStoredFlag(key: string, initial = false) {
   const name = `raices:${key}`
-  const flag = ref(false)
+  const flag = ref(initial)
   try {
-    flag.value = localStorage.getItem(name) === '1'
-  } catch { /* Storage is blocked: start switched off. */ }
+    const stored = localStorage.getItem(name)
+    if (stored !== null) flag.value = stored === '1'
+  } catch { /* Storage is blocked: start from the initial value. */ }
 
   watch(flag, (value) => {
     try {

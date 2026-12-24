@@ -11,6 +11,7 @@ export default {
   generationsCount: '{n} generaciones',
   unspecifiedSex: 'Sin indicar',
   repeated: 'Aparece más de una vez',
+  avatars: 'Fotos e iniciales',
   notBiological: 'No biológico',
   empty: {
     title: 'Todavía no hay nadie en el árbol',
@@ -31,7 +32,6 @@ export default {
   },
   fullPage: {
     title: 'Árbol completo',
-    avatars: 'Fotos e iniciales',
     canvasLabel: 'Árbol completo, con todas las personas y familias. Arrastra para moverte y usa la rueda para acercar.'
   },
   pedigreePage: {
