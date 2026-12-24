@@ -2,9 +2,9 @@
 import { COMPLETENESS_CHECKS, EVENT_TYPE_ICONS, type ChildRelation, type CompletenessCheck, type EventType, type FamilyKind, type Sex } from '#shared/constants/domain'
 import type { ChildLink, EventView, FamilyView, Person, PersonDetail } from '#shared/types/api'
 import { formatFuzzyDate } from '#shared/utils/dates'
-import { lifeSpan, vitalLine } from '#shared/utils/format'
+import { numberCitations } from '#shared/utils/footnotes'
 import { enumLabel } from '#shared/utils/labels'
-import { displayName, surnames } from '#shared/utils/names'
+import { displayName } from '#shared/utils/names'
 
 type RelativeMode = 'father' | 'mother' | 'parent' | 'partner' | 'child' | 'setPartner'
 type ParentFamily = PersonDetail['parentFamilies'][number]
@@ -28,15 +28,6 @@ const person = computed(() => detail.value?.person ?? null)
 const loadError = computed(() => (error.value ? toErrorText(error.value) : ''))
 const isHome = computed(() => settings.value.homePersonId === id.value)
 const title = computed(() => (person.value ? displayName(person.value) : t('common.person')))
-/** The heading sets both surnames in italics, after the given names in roman. */
-const nameParts = computed(() => {
-  const p = person.value
-  if (!p) return { main: '', last: '' }
-  const main = p.givenNames.trim()
-  const last = surnames(p)
-  if (!main && !last) return { main: title.value, last: '' }
-  return { main, last: main && last ? ` ${last}` : last }
-})
 
 /** Refetch this person and the shared lists (charts, pickers) after any change. */
 async function changed() {
@@ -51,22 +42,6 @@ async function saved(_person: Person) {
   editing.value = false
   await changed()
 }
-
-/** «Bautizada 12 mar 1890, Astorga»: the verb agrees with the person's sex in Spanish. */
-function vitalText(verb: 'baptized' | 'born' | 'buried' | 'died', sex: Sex, vital: string) {
-  return t(`people.detail.${verb}.${sex}`, { vital }).trim()
-}
-
-const birthLine = computed(() => {
-  const p = person.value
-  if (!p?.birth) return null
-  return { icon: EVENT_TYPE_ICONS[p.birth.type], text: vitalText(p.birth.type === 'baptism' ? 'baptized' : 'born', p.sex, vitalLine(p.birth)) }
-})
-const deathLine = computed(() => {
-  const p = person.value
-  if (!p?.death) return null
-  return { icon: EVENT_TYPE_ICONS[p.death.type], text: vitalText(p.death.type === 'burial' ? 'buried' : 'died', p.sex, vitalLine(p.death)) }
-})
 
 async function toggleHome() {
   try {
@@ -265,24 +240,7 @@ const occupations = computed(() => (detail.value?.events ?? []).filter(e =>
 
 /* --------------------------- citations and media -------------------------- */
 
-/**
- * Footnote numbering: citations of events in ledger order first, then those about the person or a
- * union. Each fact shows the numbers of its citations; the sources list uses the same numbers.
- */
-const footnotes = computed(() => {
-  const d = detail.value
-  const empty = { ordered: [] as PersonDetail['citations'], byEvent: {} as Record<string, number[]>, byCitation: {} as Record<string, number> }
-  if (!d) return empty
-  const eventOrder = new Map(d.events.map((e, i) => [e.id, i]))
-  const rank = (c: PersonDetail['citations'][number]) =>
-    c.eventId && eventOrder.has(c.eventId) ? eventOrder.get(c.eventId)! : c.personId ? 100_000 : 200_000
-  const ordered = [...d.citations].sort((a, b) => rank(a) - rank(b))
-  ordered.forEach((c, i) => {
-    empty.byCitation[c.id] = i + 1
-    if (c.eventId) (empty.byEvent[c.eventId] ??= []).push(i + 1)
-  })
-  return { ...empty, ordered }
-})
+const footnotes = computed(() => numberCitations(detail.value?.citations ?? [], detail.value?.events ?? []))
 
 const citationsRef = ref<{ start: (eventId?: string) => void } | null>(null)
 const namesRef = ref<{ start: (name: null) => void } | null>(null)
@@ -385,60 +343,10 @@ watch([detail, () => route.query.complete], async ([loaded, check]) => {
       v-else
       class="mx-auto w-full max-w-6xl space-y-8 pb-8"
     >
-      <!-- Header -->
-      <header class="flex flex-col sm:flex-row gap-6 sm:items-end border-b-[3px] border-double border-accented pb-6">
-        <PersonAvatar
-          v-if="person.photoMediaId"
-          :person="person"
-          size="3xl"
-          class="shrink-0"
-        />
-        <div class="min-w-0 flex-1 space-y-2">
-          <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <span class="label-caps text-primary!">{{ t('common.person') }}</span>
-            <span
-              v-if="isHome"
-              class="label-caps inline-flex items-center gap-1.5"
-            >
-              <img
-                src="/seal.svg"
-                alt=""
-                class="size-5"
-              >{{ t('people.detail.homePerson') }}
-            </span>
-          </div>
-          <h1 class="text-4xl sm:text-5xl font-medium leading-[1.05] tracking-tight text-highlighted">
-            {{ nameParts.main }}<em
-              v-if="nameParts.last"
-              class="font-normal"
-            >{{ nameParts.last }}</em>
-          </h1>
-          <p class="font-mono text-[0.9375rem] text-highlighted">
-            {{ lifeSpan(person) || t('people.detail.unknownDates') }}
-          </p>
-          <p class="text-muted">
-            <span
-              v-if="person.nickname"
-              class="italic"
-            >{{ t('people.detail.quotedNickname', { nickname: person.nickname }) }} · </span>
-            <span>{{ enumLabel('sex', person.sex) }}</span>
-            <template v-if="person.occupation">
-              · {{ person.occupation }}
-            </template>
-            <template v-if="person.living">
-              · <span class="text-secondary font-medium">{{ t('people.living') }}</span>
-            </template>
-          </p>
-          <p
-            v-if="birthLine || deathLine"
-            class="text-sm text-toned"
-          >
-            <span v-if="birthLine">{{ birthLine.text }}</span>
-            <span v-if="birthLine && deathLine"> &nbsp;—&nbsp; </span>
-            <span v-if="deathLine">{{ deathLine.text }}</span>
-          </p>
-        </div>
-      </header>
+      <PersonHeader
+        :person="person"
+        :home="isHome"
+      />
 
       <div class="grid lg:grid-cols-[minmax(0,1fr)_20rem] gap-x-12 gap-y-10 items-start">
         <!-- Main column -->
