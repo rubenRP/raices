@@ -20,10 +20,12 @@ const props = withDefaults(defineProps<{
   avatar?: boolean
   focus?: boolean
   repeated?: boolean
-  /** Extra text for screen readers, e.g. "abuelo paterno" / "paternal grandfather". */
+  /** Below 1 the card is set back, so that others stand out. */
+  opacity?: number
+  /** Extra text for the tooltip and screen readers, e.g. "abuelo paterno" / "paternal grandfather". */
   relation?: string
   openable?: boolean
-}>(), { variant: 'compact', avatar: true, focus: false, repeated: false, relation: undefined, openable: true })
+}>(), { variant: 'compact', avatar: true, focus: false, repeated: false, opacity: 1, relation: undefined, openable: true })
 
 const emit = defineEmits<{ select: [], open: [] }>()
 const { t } = useI18n()
@@ -130,6 +132,7 @@ function onKey(event: KeyboardEvent) {
   <g
     class="tree-card"
     :class="{ 'is-focus': props.focus }"
+    :style="{ '--card-opacity': props.opacity }"
     role="button"
     tabindex="0"
     :aria-label="ariaLabel"
@@ -137,7 +140,7 @@ function onKey(event: KeyboardEvent) {
     @dblclick.stop="props.openable && emit('open')"
     @keydown="onKey"
   >
-    <title>{{ displayName(props.person) }}</title>
+    <title>{{ [displayName(props.person), props.relation].filter(Boolean).join(' · ') }}</title>
     <rect
       class="tree-card-bg"
       :width="props.width"
@@ -255,6 +258,11 @@ function onKey(event: KeyboardEvent) {
 .tree-card {
   cursor: pointer;
   outline: none;
+  transition: opacity 150ms;
+}
+
+.tree-card:not(:hover, :focus-visible) {
+  opacity: var(--card-opacity);
 }
 
 .tree-card-bg {

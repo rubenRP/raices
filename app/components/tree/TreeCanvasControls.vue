@@ -11,6 +11,8 @@ const props = defineProps<{
   repeats?: boolean
   /** The chart has dashed lines, to children who are not biological. */
   dashed?: boolean
+  /** Some cards are set back, so that the chosen ones stand out. */
+  faded?: boolean
 }>()
 const emit = defineEmits<{ zoom: [factor: number], center: [], showAll: [] }>()
 const { t } = useI18n()
@@ -68,6 +70,13 @@ const { t } = useI18n()
         aria-hidden="true"
         class="w-4 border-t-2 border-dashed border-[var(--tree-line)]"
       />{{ t('tree.notBiological') }}</span>
+      <span
+        v-if="props.faded"
+        class="inline-flex items-center gap-1.5"
+      ><span
+        aria-hidden="true"
+        class="legend-swatch bg-[var(--tree-unknown)] opacity-35"
+      />{{ t('tree.kin.faded') }}</span>
       <span
         v-if="props.home"
         class="inline-flex items-center gap-1.5"

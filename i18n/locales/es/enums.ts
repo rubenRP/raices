@@ -1,5 +1,5 @@
 import type {
-  ChildRelation, CitationQuality, CompletenessCheck, EventType, FamilyKind, MediaKind, NameKind,
+  ChildRelation, CitationQuality, CompletenessCheck, EventType, FamilyKind, KinGroup, KinSection, MediaKind, NameKind,
   ParticipantRole, Sex, SourceKind, TaskPriority, TaskStatus
 } from '../../../shared/constants/domain'
 import type { PlaceSuggestionKind } from '../../../shared/types/api'
@@ -120,5 +120,36 @@ export default {
     region: 'Región',
     country: 'País',
     place: 'Lugar'
-  } satisfies Record<PlaceSuggestionKind, string>
+  } satisfies Record<PlaceSuggestionKind, string>,
+  kinSection: {
+    first: '1.er grado',
+    second: '2.º grado',
+    third: '3.er grado',
+    fourth: '4.º grado',
+    distant: 'Más lejanos',
+    marriage: 'Pareja y familia política'
+  } satisfies Record<KinSection, string>,
+  kinGroup: {
+    parents: 'Padres',
+    children: 'Hijos',
+    siblings: 'Hermanos',
+    grandparents: 'Abuelos',
+    grandchildren: 'Nietos',
+    unclesAunts: 'Tíos',
+    niecesNephews: 'Sobrinos',
+    greatGrandparents: 'Bisabuelos',
+    greatGrandchildren: 'Bisnietos',
+    cousins: 'Primos',
+    greatUnclesAunts: 'Tíos abuelos',
+    greatNiecesNephews: 'Sobrinos nietos',
+    greatGreatGrandparents: 'Tatarabuelos',
+    greatGreatGrandchildren: 'Tataranietos',
+    parentsCousins: 'Tíos segundos',
+    cousinsChildren: 'Sobrinos segundos',
+    secondCousins: 'Primos segundos',
+    partners: 'Parejas',
+    parentsInLaw: 'Suegros',
+    siblingsInLaw: 'Cuñados',
+    childrenInLaw: 'Yernos y nueras'
+  } satisfies Record<KinGroup, string>
 }

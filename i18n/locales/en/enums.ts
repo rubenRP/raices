@@ -110,5 +110,36 @@ export default {
     region: 'Region',
     country: 'Country',
     place: 'Place'
+  },
+  kinSection: {
+    first: '1st degree',
+    second: '2nd degree',
+    third: '3rd degree',
+    fourth: '4th degree',
+    distant: 'More distant',
+    marriage: 'Partners and in-laws'
+  },
+  kinGroup: {
+    parents: 'Parents',
+    children: 'Children',
+    siblings: 'Siblings',
+    grandparents: 'Grandparents',
+    grandchildren: 'Grandchildren',
+    unclesAunts: 'Uncles and aunts',
+    niecesNephews: 'Nieces and nephews',
+    greatGrandparents: 'Great-grandparents',
+    greatGrandchildren: 'Great-grandchildren',
+    cousins: 'First cousins',
+    greatUnclesAunts: 'Great-uncles and aunts',
+    greatNiecesNephews: 'Great-nieces and nephews',
+    greatGreatGrandparents: '2nd great-grandparents',
+    greatGreatGrandchildren: '2nd great-grandchildren',
+    parentsCousins: 'Parents’ first cousins',
+    cousinsChildren: 'First cousins’ children',
+    secondCousins: 'Second cousins',
+    partners: 'Partners',
+    parentsInLaw: 'Parents-in-law',
+    siblingsInLaw: 'Siblings-in-law',
+    childrenInLaw: 'Children-in-law'
   }
 } satisfies typeof es

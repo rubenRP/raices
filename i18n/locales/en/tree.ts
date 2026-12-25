@@ -71,6 +71,15 @@ export default {
     generationN: 'Generation {n}',
     repeatedShort: 'repeated'
   },
+  kin: {
+    action: 'Relatives',
+    actionCount: 'Relatives: {n}',
+    hintShow: 'The tree shows only the ones you choose and whoever links them to {name}.',
+    hintHighlight: 'The ones you choose stand out from the rest of the tree.',
+    clear: 'Clear the filter',
+    faded: 'Faded: not chosen',
+    none: 'None of the chosen relatives of {name} are in the tree.'
+  },
   card: {
     repeated: 'appears more than once in the tree',
     keyboardHint: 'Enter opens the profile, space centers the tree on this person',
