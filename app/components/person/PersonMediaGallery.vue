@@ -115,15 +115,19 @@ defineExpose({ upload: () => (uploading.value = true) })
           v-if="viewing"
           class="space-y-4"
         >
-          <div class="rounded-md bg-muted overflow-hidden grid place-items-center">
-            <img
-              v-if="isImage(viewing)"
-              :src="viewing.url"
-              :alt="mediaTitle(viewing)"
-              class="max-h-[70vh] w-auto object-contain"
-            >
+          <MediaPhoto
+            v-if="isImage(viewing)"
+            :item="viewing"
+            :person-id="props.personId"
+            :readonly="props.readonly"
+            @changed="emit('changed')"
+          />
+          <div
+            v-else
+            class="rounded-md bg-muted overflow-hidden grid place-items-center"
+          >
             <iframe
-              v-else-if="isPdf(viewing)"
+              v-if="isPdf(viewing)"
               :src="viewing.url"
               :title="mediaTitle(viewing)"
               class="w-full h-[70vh] bg-white"

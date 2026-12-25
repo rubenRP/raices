@@ -76,6 +76,11 @@ async function reload() {
   emit('changed', fresh)
 }
 
+/** After a change to a person's link: their profile photo shows the square kept in it. */
+async function reloadWithPeople() {
+  await Promise.all([reload(), invalidateTree()])
+}
+
 async function save() {
   if (!current.value || !dateValid.value) return
   saving.value = true
@@ -133,7 +138,7 @@ async function addLink() {
 async function removeLink(link: MediaLink) {
   try {
     await api(`/api/media-links/${link.id}`, { method: 'DELETE' })
-    await reload()
+    await reloadWithPeople()
   } catch (error) {
     notify.error(error, t('media.detail.removeLinkFailed'))
   }
@@ -181,22 +186,17 @@ async function remove() {
     <template #body>
       <template v-if="current">
         <!-- Preview -->
-        <div class="rounded-lg overflow-hidden bg-muted ring-1 ring-default">
-          <a
-            v-if="isImage"
-            :href="current.url"
-            target="_blank"
-            rel="noopener"
-            :title="t('media.detail.openFullSize')"
-          >
-            <img
-              :src="current.url"
-              :alt="displayTitle"
-              class="w-full max-h-[60vh] object-contain"
-            >
-          </a>
+        <MediaPhoto
+          v-if="isImage"
+          :item="current"
+          @changed="reloadWithPeople"
+        />
+        <div
+          v-else
+          class="rounded-lg overflow-hidden bg-muted ring-1 ring-default"
+        >
           <iframe
-            v-else-if="isPdf"
+            v-if="isPdf"
             :src="current.url"
             :title="displayTitle"
             class="w-full h-[60vh] bg-white"

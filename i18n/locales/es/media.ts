@@ -25,7 +25,6 @@ export default {
     file: 'Archivo',
     pdf: 'PDF',
     image: 'Imagen {format}',
-    openFullSize: 'Abrir a tamaño completo',
     noPreview: 'No hay vista previa para este tipo de archivo.',
     saved: 'Cambios guardados',
     linkedWith: 'Enlazado con',
@@ -41,5 +40,14 @@ export default {
     deleteDescription: 'Se borrará el archivo y sus enlaces. Esta acción no se puede deshacer.',
     deleted: 'Archivo eliminado',
     deleteFile: 'Eliminar archivo'
+  },
+  tags: {
+    start: 'Etiquetar personas',
+    hint: 'Arrastra un cuadrado sobre la cara de una persona, o pulsa un recuadro para cambiarlo. Si es su foto de perfil, solo se verá ese recuadro.',
+    surface: 'Foto para etiquetar. Intro pone un recuadro, las flechas lo mueven, y más y menos cambian su tamaño.',
+    who: '¿Quién es?',
+    edit: 'Cambiar el recuadro de {name}',
+    remove: 'Quitar recuadro',
+    done: 'Terminar'
   }
 }

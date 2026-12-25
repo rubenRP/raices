@@ -152,6 +152,8 @@ async function redaction(db: Db, link: ShareRow, people: PersonSummary[], locale
   const hidden = new Set(link.includeLiving ? [] : people.filter(p => countsAsLiving(p, now)).map(p => p.id))
   const hiddenMedia = link.includeMedia && hidden.size ? await mediaAbout(db, hidden, people) : new Set<string>()
 
+  const showsPhoto = (p: PersonSummary) => link.includeMedia && !!p.photoMediaId && !hiddenMedia.has(p.photoMediaId)
+
   /** Field by field, so that nothing else a caller's object carries gets out. */
   const summary = (p: PersonSummary): PersonSummary => hidden.has(p.id)
     ? {
@@ -163,6 +165,7 @@ async function redaction(db: Db, link: ShareRow, people: PersonSummary[], locale
         sex: p.sex,
         living: true,
         photoMediaId: null,
+        photoRegion: null,
         birth: null,
         death: null,
         occupation: null
@@ -175,7 +178,8 @@ async function redaction(db: Db, link: ShareRow, people: PersonSummary[], locale
         nickname: p.nickname,
         sex: p.sex,
         living: p.living,
-        photoMediaId: link.includeMedia && p.photoMediaId && !hiddenMedia.has(p.photoMediaId) ? p.photoMediaId : null,
+        photoMediaId: showsPhoto(p) ? p.photoMediaId : null,
+        photoRegion: showsPhoto(p) ? p.photoRegion : null,
         birth: p.birth,
         death: p.death,
         occupation: p.occupation

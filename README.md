@@ -49,7 +49,8 @@ Raíces is young. It holds its author's tree every day, and you can run your own
   details.
 - **Documents and photos** in private storage, linked to people, events and sources. Files are
   stored under their SHA-256, so the same file is never stored twice, and download with a name
-  built from their date and title.
+  built from their date and title. In a photo of several people, a square can mark who is who; a
+  profile photo is only ever one you choose, and it shows just that person's square.
 - **Research tasks**: certificates to request, archives to visit, books to check.
 - **Completeness** on the home page: what each person still lacks (birth, parents, death,
   occupation, a source…), the root person and their ancestors first, with a percentage for the
@@ -68,7 +69,8 @@ Raíces is young. It holds its author's tree every day, and you can run your own
   into notes, and what it cannot keep is listed as a warning. GEDCOM files carry only file
   names, so photos and documents are linked only when the same file is already stored in
   Raíces. GEDCOM cannot hold everything Raíces keeps (source kinds, family kinds other than
-  marriage, step-children, parishes, closed tasks), so it is not a backup.
+  marriage, step-children, parishes, closed tasks, who is who in a photo), so it is not a
+  backup.
 - **Backup**: one-click JSON export of all data, except the share links.
 - **Spanish and English**: each browser follows its own language until you pick one in
   Settings. Text the server writes (error messages, GEDCOM notes, file names) follows the

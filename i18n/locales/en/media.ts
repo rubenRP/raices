@@ -26,7 +26,6 @@ export default {
     file: 'File',
     pdf: 'PDF',
     image: '{format} image',
-    openFullSize: 'Open full size',
     noPreview: 'There is no preview for this type of file.',
     saved: 'Changes saved',
     linkedWith: 'Linked to',
@@ -42,5 +41,14 @@ export default {
     deleteDescription: 'The file and its links will be deleted. This cannot be undone.',
     deleted: 'File deleted',
     deleteFile: 'Delete file'
+  },
+  tags: {
+    start: 'Tag people',
+    hint: 'Drag a square over someone’s face, or click a square to change it. If this is their profile photo, only that square will show.',
+    surface: 'Photo to tag. Enter places a square, the arrows move it, and plus and minus change its size.',
+    who: 'Who is it?',
+    edit: 'Change the square of {name}',
+    remove: 'Remove square',
+    done: 'Done'
   }
 } satisfies typeof es

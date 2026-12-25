@@ -15,6 +15,7 @@ import type {
   TaskStatus
 } from '../constants/domain'
 import type { FuzzyDate } from '../utils/dates'
+import type { MediaRegion } from '../utils/regions'
 
 export interface VitalSummary {
   type: EventType
@@ -31,6 +32,8 @@ export interface PersonSummary {
   sex: Sex
   living: boolean
   photoMediaId: string | null
+  /** The square of the profile photo that shows the person, if it is marked. */
+  photoRegion: MediaRegion | null
   /** Birth, or baptism when there is no birth. */
   birth: VitalSummary | null
   /** Death, or burial when there is no death. */
@@ -198,6 +201,8 @@ export interface MediaLink {
   sourceId: string | null
   citationId: string | null
   label: string
+  /** For a person: the square of the photo that shows them, if it is marked. */
+  region: MediaRegion | null
 }
 
 /** A file as the screens show it. */
