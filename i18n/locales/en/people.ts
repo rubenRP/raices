@@ -117,6 +117,7 @@ export default {
   },
   media: {
     profileUpdated: 'Profile photo updated',
+    profileRemoved: 'Profile photo removed',
     unlinkTitle: 'Remove this file from the person?',
     unlinkDescription: 'The file is not deleted; it stays in Documents and photos.',
     view: 'View {title}',
@@ -124,6 +125,7 @@ export default {
     uploadHeading: 'Upload to this person',
     noPreview: 'This type of file cannot be previewed.',
     useAsProfile: 'Use as profile photo',
+    removeProfile: 'Stop using as profile photo',
     removeFromPerson: 'Remove from this person'
   },
   tasks: {
