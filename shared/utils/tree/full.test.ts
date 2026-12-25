@@ -129,6 +129,26 @@ describe('layoutFullTree', () => {
     expect(at(layout, 'brother').y).toBeLessThan(at(layout, 'uncle').y)
   })
 
+  it('knows which stretch of each line leads to each child, through the rows in between', () => {
+    // "low" married a niece, so he is two rows below his parents.
+    const layout = layoutOf(graph(
+      ['dad', 'mom', 'high', 'low', 'niece'].map(id => person(id)),
+      [family('f', 'dad', 'mom', ['high', 'low']), family('f-high', 'high', null, ['niece']), family('f-low', 'low', 'niece')]
+    ))
+    const { nodeHeight: H } = layout
+    const rowOf = (id: string) => at(layout, id).y
+    expect(rowOf('low')).toBeGreaterThan(rowOf('high'))
+    const branches = (childId: string) => layout.links.filter(link => link.familyId === 'f')
+      .flatMap(link => link.branches.filter(b => b.childIds.includes(childId)).map(b => ({ ...link, d: b.d })))
+    for (const [child, sibling] of [['high', 'low'], ['low', 'high']] as const) {
+      const lines = segments({ ...layout, links: branches(child) })
+      const reaches = (id: string) => lines.some(s => Math.abs(s.x1 - at(layout, id).x) < 1 && s.x1 === s.x2 && Math.abs(s.y2 - (rowOf(id) - H / 2)) < 1)
+      expect(Math.min(...lines.map(s => s.y1))).toBeCloseTo(rowOf('dad'), 0)
+      expect(reaches(child), child).toBe(true)
+      expect(reaches(sibling), sibling).toBe(false)
+    }
+  })
+
   it('leaves in two rows a couple that one row cannot hold', () => {
     // Father and son married to a daughter and her mother.
     const g = graph(

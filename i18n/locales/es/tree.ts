@@ -70,6 +70,15 @@ export default {
     generationN: 'Generación {n}',
     repeatedShort: 'repetido'
   },
+  kin: {
+    action: 'Parientes',
+    actionCount: 'Parientes: {n}',
+    hintShow: 'El árbol muestra solo a los que elijas y a quienes los unen con {name}.',
+    hintHighlight: 'Los que elijas destacan sobre el resto del árbol.',
+    clear: 'Quitar el filtro',
+    faded: 'Atenuado: no elegido',
+    none: 'En el árbol no hay ninguno de los parientes elegidos de {name}.'
+  },
   card: {
     repeated: 'aparece más de una vez en el árbol',
     keyboardHint: 'Intro abre la ficha, espacio centra el árbol en esta persona',

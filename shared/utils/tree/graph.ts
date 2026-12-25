@@ -103,6 +103,27 @@ export function childrenOf(index: TreeIndex, family: GraphFamily): string[] {
     .map(c => c.id)
 }
 
+/** The graph with only the people in `shown`, and the families that join two or more of them. */
+export function subgraph(index: TreeIndex, shown: ReadonlySet<string>): Graph {
+  const ifShown = (id: string | null) => (id && shown.has(id) ? id : null)
+  const families = [...index.families.values()].map((family) => {
+    const relations = new Map(family.children.map(c => [c.childId, c.relation]))
+    return {
+      ...family,
+      partner1Id: ifShown(family.partner1Id),
+      partner2Id: ifShown(family.partner2Id),
+      // Numbered in the order drawn, which must not depend on birth dates that may be hidden later.
+      children: childrenOf(index, family)
+        .filter(id => shown.has(id))
+        .map((childId, sortOrder) => ({ childId, relation: relations.get(childId)!, sortOrder }))
+    }
+  })
+  return {
+    persons: [...index.persons.values()].filter(p => shown.has(p.id)),
+    families: families.filter(f => [f.partner1Id, f.partner2Id, ...f.children].filter(Boolean).length > 1)
+  }
+}
+
 export function generationOf(ahnentafelNumber: number): number {
   return Math.floor(Math.log2(ahnentafelNumber)) + 1
 }

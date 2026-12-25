@@ -55,7 +55,8 @@ Raíces is young. It holds its author's tree every day, and you can run your own
   occupation, a source…), the root person and their ancestors first, with a percentage for the
   whole tree. Gaps that are unknown or not worth researching can be skipped and brought back.
 - **Charts**: interactive tree (around one person, or everyone at once), pedigree, fan chart, and
-  a timeline with a map.
+  a timeline with a map. The interactive tree can pick out relatives by degree or by kind:
+  siblings, great-uncles, second cousins, in-laws…
 - **Share links**: show the interactive tree around a person, or one person's page, to someone
   without an account. The link is read-only, follows your later edits, and stops working when you
   withdraw it. Living people, photos and documents, and notes are left out unless you include

@@ -1,4 +1,5 @@
 /** Small view helpers shared by the tree charts. */
+import type { KinGroup } from '../../constants/domain'
 import { getDisplayLocale, type Locale } from '../locale'
 import { displayName, surnames, type NameParts } from '../names'
 import type { TreeIndex } from './graph'
@@ -165,4 +166,60 @@ export function descendantLabel(depth: number, sex: Sex, locale: Locale = getDis
   const term = terms[depth - 1]
   if (!term) return `descendiente (${depth}.ª generación)`
   return word(sex, term[0], term[1])
+}
+
+/** Terms for a man, a woman and someone whose sex is not known. */
+type KinTerms = Record<KinGroup, [string, string, string]>
+const KIN_TERMS: Record<Locale, KinTerms> = {
+  es: {
+    parents: ['padre', 'madre', 'padre o madre'],
+    children: ['hijo', 'hija', 'hijo/a'],
+    siblings: ['hermano', 'hermana', 'hermano/a'],
+    grandparents: ['abuelo', 'abuela', 'abuelo/a'],
+    grandchildren: ['nieto', 'nieta', 'nieto/a'],
+    unclesAunts: ['tío', 'tía', 'tío/a'],
+    niecesNephews: ['sobrino', 'sobrina', 'sobrino/a'],
+    greatGrandparents: ['bisabuelo', 'bisabuela', 'bisabuelo/a'],
+    greatGrandchildren: ['bisnieto', 'bisnieta', 'bisnieto/a'],
+    cousins: ['primo', 'prima', 'primo/a'],
+    greatUnclesAunts: ['tío abuelo', 'tía abuela', 'tío/a abuelo/a'],
+    greatNiecesNephews: ['sobrino nieto', 'sobrina nieta', 'sobrino/a nieto/a'],
+    greatGreatGrandparents: ['tatarabuelo', 'tatarabuela', 'tatarabuelo/a'],
+    greatGreatGrandchildren: ['tataranieto', 'tataranieta', 'tataranieto/a'],
+    parentsCousins: ['tío segundo', 'tía segunda', 'tío/a segundo/a'],
+    cousinsChildren: ['sobrino segundo', 'sobrina segunda', 'sobrino/a segundo/a'],
+    secondCousins: ['primo segundo', 'prima segunda', 'primo/a segundo/a'],
+    partners: ['pareja', 'pareja', 'pareja'],
+    parentsInLaw: ['suegro', 'suegra', 'suegro/a'],
+    siblingsInLaw: ['cuñado', 'cuñada', 'cuñado/a'],
+    childrenInLaw: ['yerno', 'nuera', 'yerno o nuera']
+  },
+  en: {
+    parents: ['father', 'mother', 'parent'],
+    children: ['son', 'daughter', 'child'],
+    siblings: ['brother', 'sister', 'sibling'],
+    grandparents: ['grandfather', 'grandmother', 'grandparent'],
+    grandchildren: ['grandson', 'granddaughter', 'grandchild'],
+    unclesAunts: ['uncle', 'aunt', 'uncle or aunt'],
+    niecesNephews: ['nephew', 'niece', 'niece or nephew'],
+    greatGrandparents: ['great-grandfather', 'great-grandmother', 'great-grandparent'],
+    greatGrandchildren: ['great-grandson', 'great-granddaughter', 'great-grandchild'],
+    cousins: ['first cousin', 'first cousin', 'first cousin'],
+    greatUnclesAunts: ['great-uncle', 'great-aunt', 'great-uncle or great-aunt'],
+    greatNiecesNephews: ['great-nephew', 'great-niece', 'great-niece or great-nephew'],
+    greatGreatGrandparents: ['2nd great-grandfather', '2nd great-grandmother', '2nd great-grandparent'],
+    greatGreatGrandchildren: ['2nd great-grandson', '2nd great-granddaughter', '2nd great-grandchild'],
+    parentsCousins: ['parent’s first cousin', 'parent’s first cousin', 'parent’s first cousin'],
+    cousinsChildren: ['first cousin’s son', 'first cousin’s daughter', 'first cousin’s child'],
+    secondCousins: ['second cousin', 'second cousin', 'second cousin'],
+    partners: ['partner', 'partner', 'partner'],
+    parentsInLaw: ['father-in-law', 'mother-in-law', 'parent-in-law'],
+    siblingsInLaw: ['brother-in-law', 'sister-in-law', 'sibling-in-law'],
+    childrenInLaw: ['son-in-law', 'daughter-in-law', 'child-in-law']
+  }
+}
+
+/** What someone is to the focus person, in every way they are related: «tía abuela», «pareja, prima»… */
+export function kinLabel(groups: readonly KinGroup[], sex: Sex, locale: Locale = getDisplayLocale()): string {
+  return groups.map(group => word(sex, ...KIN_TERMS[locale][group])).join(', ')
 }

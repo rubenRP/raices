@@ -33,6 +33,8 @@ export interface FullTreeLink {
   kind: 'union' | 'descent'
   /** The child is adopted, fostered or a stepchild. */
   dashed: boolean
+  /** The stretch of a descent that leads to each child, or to several further down. */
+  branches: Array<{ childIds: string[], d: string }>
 }
 
 export interface FullTreeLayout {
@@ -803,29 +805,39 @@ function layoutGroup(people: string[], kins: Kin[], W: number): Part {
     const links: FullTreeLink[] = []
     for (const { familyId, item, partners } of chart.unions) {
       const [left, right] = partners.map(id => item.x + item.offsets.get(id)!).sort((a, b) => a - b) as [number, number]
-      links.push({ key: `u:${familyId}`, familyId, kind: 'union', dashed: false, d: `M${X(left + W / 2)},${Y(rowY[item.row]!)}H${X(right - W / 2)}` })
+      links.push({ key: `u:${familyId}`, familyId, kind: 'union', dashed: false, branches: [], d: `M${X(left + W / 2)},${Y(rowY[item.row]!)}H${X(right - W / 2)}` })
     }
     chart.gaps.forEach((gap, row) => gap.forEach((net, i) => {
       const y = laneY[row]!(net.lane)
-      const { min, max } = spanOf(net)
-      const add = (key: string, d: string, dashed = false) => links.push({ key: `${key}:${net.familyId}:${row}:${i}`, familyId: net.familyId, kind: 'descent', dashed, d })
+      const span = spanOf(net)
+      const add = (key: string, d: string, branches: FullTreeLink['branches'], dashed = false) => links.push({ key: `${key}:${net.familyId}:${row}:${i}`, familyId: net.familyId, kind: 'descent', dashed, d, branches })
       const vertical = (port: Port, from: number, to: number) => `M${X(portX(port))},${Y(from)}V${Y(to)}`
       const stems = net.stems.map((port) => {
         // From between two partners, from under one, or from a waypoint.
         const from = rowY[port.item.row]! + (port.people.length === 1 ? H / 2 : 0)
         return vertical(port, from, y)
       })
-      const drops = net.drops.map(port => ({ port, d: vertical(port, y, rowY[port.item.row]! - (port.people.length ? H / 2 : 0)) }))
-      const bar = max > min ? `M${X(min)},${Y(y)}H${X(max)}` : ''
-      add('d', [...stems, bar, ...drops.filter(d => !d.port.dashed).map(d => d.d)].join(''))
-      for (const { port, d } of drops) if (port.dashed) add(`d:${port.people[0]}`, d, true)
+      const drops = net.drops.map(port => ({
+        port,
+        // A waypoint leads to the children in the rows below.
+        childIds: port.people.length ? port.people : chart.gaps.slice(row + 1).flat().filter(n => n.familyId === net.familyId).flatMap(n => n.drops.flatMap(p => p.people)),
+        d: vertical(port, y, rowY[port.item.row]! - (port.people.length ? H / 2 : 0))
+      }))
+      const bar = (min: number, max: number) => (max > min ? `M${X(min)},${Y(y)}H${X(max)}` : '')
+      const branches = drops.map(({ port, childIds, d }) => {
+        const xs = [...span.stems, portX(port)]
+        return { childIds, d: [...stems, bar(Math.min(...xs), Math.max(...xs)), port.dashed ? '' : d].join('') }
+      })
+      add('d', [...stems, bar(span.min, span.max), ...drops.filter(d => !d.port.dashed).map(d => d.d)].join(''), branches)
+      for (const { port, childIds, d } of drops) if (port.dashed) add(`d:${port.people[0]}`, d, [{ childIds, d }], true)
     }))
     for (const kin of kins) {
       for (const child of kin.loose) {
         const to = position.get(child)!
         for (const id of kin.partners) {
           const from = position.get(id)!
-          links.push({ key: `l:${kin.id}:${id}:${child}`, familyId: kin.id, kind: 'descent', dashed: true, d: `M${X(from.x)},${Y(from.y)}L${X(to.x)},${Y(to.y)}` })
+          const d = `M${X(from.x)},${Y(from.y)}L${X(to.x)},${Y(to.y)}`
+          links.push({ key: `l:${kin.id}:${id}:${child}`, familyId: kin.id, kind: 'descent', dashed: true, d, branches: [{ childIds: [child], d }] })
         }
       }
     }

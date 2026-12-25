@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { MAX_TREE_GENERATIONS } from '#shared/constants/domain'
-import { buildIndex } from '#shared/utils/tree/graph'
+import { MAX_TREE_GENERATIONS, type KinGroup } from '#shared/constants/domain'
+import { buildIndex, subgraph } from '#shared/utils/tree/graph'
+import { kinGroups, kinPaths, parseKinGroups, selectKin } from '#shared/utils/tree/kin'
 import { resolveFocus } from '#shared/utils/tree/view'
 
 const route = useRoute()
@@ -29,6 +30,24 @@ const avatars = computed({
   }
 })
 
+/** Kinds of relatives to pick out, kept in the URL so that going back to the tree finds them. */
+const relatives = computed<KinGroup[]>({
+  get: () => parseKinGroups(route.query.relatives),
+  set: (groups) => {
+    void navigateTo({ query: { ...route.query, relatives: groups.length ? groups.join(',') : undefined } }, { replace: true })
+  }
+})
+const paths = computed(() => (focusId.value ? kinPaths(index.value, focusId.value) : []))
+const relations = computed(() => kinGroups(paths.value))
+const relativeCounts = computed(() => {
+  const counts = new Map<KinGroup, number>()
+  for (const group of [...relations.value.values()].flat()) counts.set(group, (counts.get(group) ?? 0) + 1)
+  return counts
+})
+const kin = computed(() => (focusId.value && relatives.value.length ? selectKin(index.value, focusId.value, paths.value, relatives.value) : null))
+/** With everyone on show the relatives stand out; otherwise the tree is only them and whoever links them. */
+const kinIndex = computed(() => (kin.value && !full.value ? buildIndex(subgraph(index.value, kin.value.people)) : index.value))
+
 function refocus(personId: string) {
   if (personId === focusId.value) return
   void navigateTo({ query: { ...route.query, person: personId } }, { replace: true })
@@ -40,12 +59,13 @@ const pickerValue = computed({
 })
 
 const focusPerson = computed(() => (focusId.value ? index.value.persons.get(focusId.value) : null))
+const focusName = computed(() => focusPerson.value?.givenNames || t('tree.interactivePage.unnamed'))
 useHead({
   title: () => t('common.pageTitle', {
     title: full.value
       ? t('tree.fullPage.title')
       : focusPerson.value
-        ? t('tree.interactivePage.titleOf', { name: focusPerson.value.givenNames || t('tree.interactivePage.unnamed') })
+        ? t('tree.interactivePage.titleOf', { name: focusName.value })
         : t('nav.tree')
   })
 })
@@ -73,13 +93,21 @@ useHead({
             :label="t('tree.avatars')"
             class="shrink-0"
           />
-          <div class="w-56 min-w-36">
+          <div class="w-56 min-w-28">
             <PersonPicker
               v-model="pickerValue"
               :placeholder="t('tree.interactivePage.centerOn')"
             />
           </div>
-          <template v-if="!full">
+          <TreeKinFilter
+            v-if="focusPerson"
+            v-model="relatives"
+            :counts="relativeCounts"
+            :total="kin?.chosen.size ?? 0"
+            :compact="!full && !kin"
+            :hint="full ? t('tree.kin.hintHighlight') : t('tree.kin.hintShow', { name: focusName })"
+          />
+          <template v-if="!full && !kin">
             <USelect
               v-model="up"
               :items="GENERATION_ITEMS"
@@ -103,7 +131,7 @@ useHead({
               :title="t('share.action')"
               :disabled="!focusPerson"
               class="shrink-0"
-              :ui="{ label: 'hidden min-[90rem]:inline' }"
+              :ui="{ label: 'hidden min-[100rem]:inline' }"
               @click="sharing = true"
             />
           </template>
@@ -123,9 +151,13 @@ useHead({
       </div>
       <TreeEmpty v-else-if="!graph.persons.length" />
       <TreeFull
-        v-else-if="focusId && full"
-        :index="index"
+        v-else-if="focusId && (full || kin)"
+        :key="full ? 'full' : 'kin'"
+        :index="kinIndex"
         :focus-id="focusId"
+        :label="t(full ? 'tree.fullPage.canvasLabel' : 'tree.interactivePage.canvasLabel')"
+        :relations="relations"
+        :kin="kin"
         :avatars="avatars"
         @select="refocus"
         @open="(personId) => navigateTo(`/people/${personId}`)"
@@ -140,6 +172,13 @@ useHead({
         @select="refocus"
         @open="(personId) => navigateTo(`/people/${personId}`)"
       />
+      <p
+        v-if="kin && !kin.chosen.size"
+        role="status"
+        class="absolute top-3 inset-x-3 mx-auto w-fit rounded-md bg-default/90 ring-1 ring-default px-3 py-2 text-sm text-muted"
+      >
+        {{ t('tree.kin.none', { name: focusName }) }}
+      </p>
     </div>
 
     <ShareModal

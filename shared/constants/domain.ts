@@ -73,3 +73,20 @@ export type ShareKind = (typeof SHARE_KINDS)[number]
 
 /** Generations the interactive tree can show above, or below, its person. */
 export const MAX_TREE_GENERATIONS = 6
+
+/**
+ * Relatives the interactive tree can pick out, in sections. The first four are the degrees of
+ * kinship of civil law: the steps up to the shared ancestor plus the steps down from it.
+ */
+export const KIN_SECTIONS = {
+  first: ['parents', 'children'],
+  second: ['siblings', 'grandparents', 'grandchildren'],
+  third: ['unclesAunts', 'niecesNephews', 'greatGrandparents', 'greatGrandchildren'],
+  fourth: ['cousins', 'greatUnclesAunts', 'greatNiecesNephews', 'greatGreatGrandparents', 'greatGreatGrandchildren'],
+  distant: ['parentsCousins', 'cousinsChildren', 'secondCousins'],
+  marriage: ['partners', 'parentsInLaw', 'siblingsInLaw', 'childrenInLaw']
+} as const
+export type KinSection = keyof typeof KIN_SECTIONS
+export type KinGroup = (typeof KIN_SECTIONS)[KinSection][number]
+/** Every group, the closest first. */
+export const KIN_GROUPS: readonly KinGroup[] = Object.values(KIN_SECTIONS).flat()
