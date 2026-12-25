@@ -37,6 +37,7 @@ import {
   TASK_STATUSES
 } from '../../shared/constants/domain'
 import type { FuzzyDate } from '../../shared/utils/dates'
+import type { MediaRegion } from '../../shared/utils/regions'
 
 export const sexEnum = pgEnum('sex', SEXES)
 export const nameKindEnum = pgEnum('name_kind', NAME_KINDS)
@@ -67,6 +68,7 @@ export const persons = pgTable('persons', {
   // in the README before sharing data in any other way.
   living: boolean('living').notNull().default(false),
   notes: text('notes'),
+  /** Profile photo. Only ever set by hand: most old photos show several people. */
   photoMediaId: uuid('photo_media_id').references((): AnyPgColumn => media.id, { onDelete: 'set null' }),
   ...timestamps
 }, t => [index('persons_surname_idx').on(t.surname1, t.surname2)])
@@ -218,11 +220,14 @@ export const mediaLinks = pgTable('media_links', {
   familyId: uuid('family_id').references(() => families.id, { onDelete: 'cascade' }),
   sourceId: uuid('source_id').references(() => sources.id, { onDelete: 'cascade' }),
   citationId: uuid('citation_id').references(() => citations.id, { onDelete: 'cascade' }),
+  /** For a person: the square of the photo that shows them. */
+  region: jsonb('region').$type<MediaRegion>(),
   createdAt: timestamps.createdAt
 }, t => [
   index('media_links_media_idx').on(t.mediaId),
   index('media_links_person_idx').on(t.personId),
-  check('media_links_one_target', sql`num_nonnulls(${t.personId}, ${t.eventId}, ${t.familyId}, ${t.sourceId}, ${t.citationId}) = 1`)
+  check('media_links_one_target', sql`num_nonnulls(${t.personId}, ${t.eventId}, ${t.familyId}, ${t.sourceId}, ${t.citationId}) = 1`),
+  check('media_links_region_of_person', sql`${t.region} is null or ${t.personId} is not null`)
 ])
 
 export const researchTasks = pgTable('research_tasks', {

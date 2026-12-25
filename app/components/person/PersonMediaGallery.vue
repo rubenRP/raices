@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { MediaItem, MediaView } from '#shared/types/api'
+import type { MediaView } from '#shared/types/api'
 import { formatFuzzyDate } from '#shared/utils/dates'
 import { formatBytes, isBrowserImage } from '#shared/utils/format'
 import { enumLabel } from '#shared/utils/labels'
@@ -21,20 +21,21 @@ const confirm = useConfirm()
 const { t } = useI18n()
 
 const uploading = ref(false)
-const viewing = ref<MediaView | null>(null)
+const viewingId = ref<string | null>(null)
+const viewing = computed(() => props.media.find(m => m.id === viewingId.value) ?? null)
 const viewerOpen = computed({
   get: () => viewing.value !== null,
-  set: (open: boolean) => { if (!open) viewing.value = null }
+  set: (open: boolean) => { if (!open) viewingId.value = null }
 })
 
 const isImage = (m: MediaView) => isBrowserImage(m.contentType)
 const isPdf = (m: MediaView) => m.contentType === 'application/pdf'
 const directLink = (m: MediaView) => m.links.find(l => l.personId === props.personId) ?? null
 
-async function setProfile(m: MediaView) {
+async function setProfile(m: MediaView | null) {
   try {
-    await api(`/api/persons/${props.personId}`, { method: 'PATCH', body: { photoMediaId: m.id } })
-    notify.success(t('people.media.profileUpdated'))
+    await api(`/api/persons/${props.personId}`, { method: 'PATCH', body: { photoMediaId: m?.id ?? null } })
+    notify.success(t(m ? 'people.media.profileUpdated' : 'people.media.profileRemoved'))
     emit('changed')
   } catch (error) {
     notify.error(error)
@@ -50,18 +51,11 @@ async function unlink(m: MediaView) {
     if (props.photoMediaId === m.id) {
       await api(`/api/persons/${props.personId}`, { method: 'PATCH', body: { photoMediaId: null } })
     }
-    viewing.value = null
+    viewingId.value = null
     emit('changed')
   } catch (error) {
     notify.error(error, t('people.removeFailed'))
   }
-}
-
-function uploaded(items: MediaItem[]) {
-  // The first photo uploaded to someone without a profile picture becomes it.
-  const firstImage = items.find(isImage)
-  if (!props.photoMediaId && firstImage) void setProfile(firstImage)
-  else emit('changed')
 }
 
 defineExpose({ upload: () => (uploading.value = true) })
@@ -79,7 +73,7 @@ defineExpose({ upload: () => (uploading.value = true) })
         type="button"
         class="group relative text-left"
         :aria-label="t('people.media.view', { title: mediaTitle(m) })"
-        @click="viewing = m"
+        @click="viewingId = m.id"
       >
         <MediaThumb
           :item="m"
@@ -107,7 +101,7 @@ defineExpose({ upload: () => (uploading.value = true) })
       v-model:open="uploading"
       :links="[{ personId: props.personId }]"
       :heading="t('people.media.uploadHeading')"
-      @uploaded="uploaded"
+      @uploaded="emit('changed')"
     />
 
     <UModal
@@ -121,15 +115,19 @@ defineExpose({ upload: () => (uploading.value = true) })
           v-if="viewing"
           class="space-y-4"
         >
-          <div class="rounded-md bg-muted overflow-hidden grid place-items-center">
-            <img
-              v-if="isImage(viewing)"
-              :src="viewing.url"
-              :alt="mediaTitle(viewing)"
-              class="max-h-[70vh] w-auto object-contain"
-            >
+          <MediaPhoto
+            v-if="isImage(viewing)"
+            :item="viewing"
+            :person-id="props.personId"
+            :readonly="props.readonly"
+            @changed="emit('changed')"
+          />
+          <div
+            v-else
+            class="rounded-md bg-muted overflow-hidden grid place-items-center"
+          >
             <iframe
-              v-else-if="isPdf(viewing)"
+              v-if="isPdf(viewing)"
               :src="viewing.url"
               :title="mediaTitle(viewing)"
               class="w-full h-[70vh] bg-white"
@@ -174,12 +172,12 @@ defineExpose({ upload: () => (uploading.value = true) })
           class="flex w-full flex-wrap items-center gap-2"
         >
           <UButton
-            v-if="!props.readonly && isImage(viewing) && viewing.id !== props.photoMediaId"
+            v-if="!props.readonly && isImage(viewing)"
             icon="i-lucide-circle-user-round"
             color="neutral"
             variant="outline"
-            :label="t('people.media.useAsProfile')"
-            @click="setProfile(viewing)"
+            :label="t(viewing.id === props.photoMediaId ? 'people.media.removeProfile' : 'people.media.useAsProfile')"
+            @click="setProfile(viewing.id === props.photoMediaId ? null : viewing)"
           />
           <UButton
             v-if="!props.readonly && directLink(viewing)"

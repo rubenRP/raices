@@ -12,6 +12,7 @@ export function person(id: string, sex: Sex = 'unknown', birthYear?: number): Pe
     sex,
     living: false,
     photoMediaId: null,
+    photoRegion: null,
     birth: birthYear ? { type: 'birth', date: { qualifier: 'exact', start: { year: birthYear } }, placeName: null } : null,
     death: null,
     occupation: null

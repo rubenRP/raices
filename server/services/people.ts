@@ -2,7 +2,7 @@
  * People, names and family links. Services take the database as an argument and use explicit
  * imports (no Nitro auto-imports) so they can be tested against an in-memory PGlite database.
  */
-import { and, asc, desc, eq, inArray, isNull, or } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm'
 import type { ChildRelation, EventType, FamilyKind } from '../../shared/constants/domain'
 import type {
   ChildLink,
@@ -51,11 +51,12 @@ export function iso(date: Date | string | null): string {
   return typeof date === 'string' ? date : date.toISOString()
 }
 
-/** Builds summaries (with birth/death and occupation) for the given people, or for everybody. */
+/** Builds summaries (with birth/death, occupation and photo) for the given people, or for everybody. */
 export async function summarize(db: Db, rows: PersonRow[]): Promise<PersonSummary[]> {
   if (rows.length === 0) return []
   const ids = rows.map(r => r.id)
-  const vitals = await db
+  const among = (column: typeof eventParticipants.personId | typeof mediaLinks.personId) => ids.length > 500 ? undefined : inArray(column, ids)
+  const vitalsQuery = db
     .select({
       personId: eventParticipants.personId,
       type: events.type,
@@ -70,8 +71,16 @@ export async function summarize(db: Db, rows: PersonRow[]): Promise<PersonSummar
     .where(and(
       eq(eventParticipants.role, 'principal'),
       inArray(events.type, VITAL_TYPES),
-      ids.length > 500 ? undefined : inArray(eventParticipants.personId, ids)
+      among(eventParticipants.personId)
     ))
+  /** Where each person is in their profile photo. */
+  const regionsQuery = db
+    .select({ personId: persons.id, region: mediaLinks.region })
+    .from(mediaLinks)
+    .innerJoin(persons, and(eq(persons.id, mediaLinks.personId), eq(persons.photoMediaId, mediaLinks.mediaId)))
+    .where(and(isNotNull(mediaLinks.region), among(mediaLinks.personId)))
+  const [vitals, regions] = await Promise.all([vitalsQuery, rows.some(r => r.photoMediaId) ? regionsQuery : []])
+  const regionOf = new Map(regions.map(r => [r.personId, r.region]))
 
   const byPerson = new Map<string, typeof vitals>()
   for (const v of vitals) {
@@ -99,6 +108,7 @@ export async function summarize(db: Db, rows: PersonRow[]): Promise<PersonSummar
       sex: row.sex,
       living: row.living,
       photoMediaId: row.photoMediaId,
+      photoRegion: regionOf.get(row.id) ?? null,
       birth: pick(list, 'birth', 'baptism'),
       death: pick(list, 'death', 'burial'),
       occupation: occupations[0]?.value ?? null

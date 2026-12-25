@@ -169,15 +169,26 @@ export const citationInputSchema = z.object({
   path: ['personId']
 })
 
+const fraction = z.number().min(0, 'invalidRegion').max(1, 'invalidRegion')
+/** See MediaRegion. The margin is for rounding. */
+export const mediaRegionSchema = z.object({
+  x: fraction,
+  y: fraction,
+  width: fraction.positive('invalidRegion'),
+  height: fraction.positive('invalidRegion')
+}).refine(r => r.x + r.width <= 1.0001 && r.y + r.height <= 1.0001, { message: 'invalidRegion' })
+
 export const mediaLinkTargetSchema = z.object({
   personId: optionalId,
   eventId: optionalId,
   familyId: optionalId,
   sourceId: optionalId,
-  citationId: optionalId
+  citationId: optionalId,
+  /** Marks where the person is in the photo; null removes the mark, absent leaves it as it is. */
+  region: mediaRegionSchema.nullable().optional()
 }).refine(l => [l.personId, l.eventId, l.familyId, l.sourceId, l.citationId].filter(Boolean).length === 1, {
   message: 'linkSingleTarget'
-})
+}).refine(l => !l.region || !!l.personId, { message: 'invalidRegion', path: ['region'] })
 export type MediaLinkTarget = z.input<typeof mediaLinkTargetSchema>
 
 export const mediaInputSchema = z.object({

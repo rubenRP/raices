@@ -1,11 +1,11 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { addRelativeSchema, citationInputSchema, eventInputSchema, mediaInputSchema, personInputSchema, placeImportSchema, placeInputSchema, sourceInputSchema, taskInputSchema } from '../../shared/utils/schemas'
+import { addRelativeSchema, citationInputSchema, eventInputSchema, mediaInputSchema, mediaLinkTargetSchema, personInputSchema, personPatchSchema, placeImportSchema, placeInputSchema, sourceInputSchema, taskInputSchema } from '../../shared/utils/schemas'
 import { createLocalDb } from '../db/local'
 import { getCompleteness, restoreCheck, skipCheck } from './completeness'
 import type { Db } from '../utils/db'
 import { createEvent, listEvents } from './events'
-import { createMedia } from './media'
-import { addRelative, createPerson, deletePerson, getGraph, getPersonDetail, listPersons, removeChild, setChild } from './people'
+import { addMediaLink, createMedia, getMedia } from './media'
+import { addRelative, createPerson, deletePerson, getGraph, getPersonDetail, listPersons, removeChild, setChild, updatePerson } from './people'
 import { createPlace, getDefaultCountry, getSettings, getStats, importPlace, updateSettings } from './places'
 import { createCitation, createSource, listCitationsForPerson } from './sources'
 import { createTask, updateTask } from './tasks'
@@ -326,6 +326,30 @@ describe('media', () => {
     expect(second.id).toBe(first.id)
     expect(second.title).toBe('Retrato')
     expect(second.links.map(l => l.personId).sort()).toEqual([a.id, b.id].sort())
+  })
+
+  it('marks where a person is in a photo, and crops their profile photo to it', async () => {
+    const a = await person({ givenNames: 'Delfina', surname1: 'Media' })
+    const b = await person({ givenNames: 'Eladio', surname1: 'Media' })
+    const face = { x: 0.1, y: 0.2, width: 0.1, height: 0.15 }
+    const group = await createMedia(db, mediaInputSchema.parse({
+      pathname: `media/${'e'.repeat(64)}.jpg`, contentType: 'image/jpeg', size: 10, links: [{ personId: a.id }]
+    }), 'es')
+    // Nobody gets a profile photo just for being in one.
+    expect((await getPersonDetail(db, a.id, 'es')).person).toMatchObject({ photoMediaId: null, photoRegion: null })
+
+    const link = async (personId: string, region?: typeof face | null) => addMediaLink(db, group.id, mediaLinkTargetSchema.parse({ personId, region }), 'es')
+    expect(await link(a.id, face)).toMatchObject({ id: group.links[0]!.id, region: face })
+    expect((await link(b.id, { ...face, x: 0.5 })).label).toBe('Eladio Media')
+    // Linking again without a square keeps the one there is.
+    expect((await link(a.id)).region).toEqual(face)
+    expect((await getMedia(db, group.id, 'es')).links.map(l => l.region?.x).sort()).toEqual([0.1, 0.5])
+
+    const region = async () => (await updatePerson(db, a.id, personPatchSchema.parse({ photoMediaId: group.id }))).photoRegion
+    expect(await region()).toEqual(face)
+    await link(a.id, null)
+    expect(await region()).toBeNull()
+    expect((await getMedia(db, group.id, 'es')).links).toHaveLength(2)
   })
 
   it('only accepts content-hash pathnames', () => {

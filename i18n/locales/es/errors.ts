@@ -21,6 +21,7 @@ export default {
   duplicateParticipant: 'Hay una persona repetida con el mismo papel.',
   citationTargetRequired: 'La cita debe apuntar a una persona, un evento o una familia.',
   linkSingleTarget: 'El enlace debe apuntar a un único elemento.',
+  invalidRegion: 'El recuadro de la foto no es válido.',
   signInRequired: 'Inicia sesión para continuar.',
   noAccess: 'Esta cuenta no tiene acceso a Raíces.',
   notAvailable: 'No disponible.',

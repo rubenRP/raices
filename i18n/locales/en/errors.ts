@@ -18,6 +18,7 @@ export default {
   duplicateParticipant: 'The same person appears twice with the same role.',
   citationTargetRequired: 'The citation must point to a person, an event or a family.',
   linkSingleTarget: 'The link must point to a single item.',
+  invalidRegion: 'The square on the photo is not valid.',
   signInRequired: 'Sign in to continue.',
   noAccess: 'This account has no access to Raíces.',
   notAvailable: 'Not available.',

@@ -82,7 +82,8 @@ async function hydrate(db: Db, rows: Array<{ media: typeof media.$inferSelect, p
       familyId: l.familyId,
       sourceId: l.sourceId,
       citationId: l.citationId,
-      label: labels.get(l.id) ?? ''
+      label: labels.get(l.id) ?? '',
+      region: l.region
     }))
   }))
 }
@@ -170,6 +171,7 @@ export async function deleteMedia(db: Db, id: string): Promise<string> {
   return row.pathname
 }
 
+/** Links a file, or finds the link it already has, and marks where the person is if `region` says so. */
 export async function addMediaLink(db: Db, mediaId: string, target: MediaLinkTarget, locale: Locale): Promise<MediaLink> {
   const values = {
     mediaId,
@@ -185,7 +187,12 @@ export async function addMediaLink(db: Db, mediaId: string, target: MediaLinkTar
       .filter(k => values[k])
       .map(k => eq(mediaLinks[k], values[k]!))
   ))
-  const [row] = existing.length ? existing : await db.insert(mediaLinks).values(values).returning()
+  const { region } = target
+  const [row] = !existing.length
+    ? await db.insert(mediaLinks).values({ ...values, region }).returning()
+    : region === undefined
+      ? existing
+      : await db.update(mediaLinks).set({ region }).where(eq(mediaLinks.id, existing[0]!.id)).returning()
   const labels = await linkLabels(db, [row!], locale)
   return {
     id: row!.id,
@@ -194,7 +201,8 @@ export async function addMediaLink(db: Db, mediaId: string, target: MediaLinkTar
     familyId: row!.familyId,
     sourceId: row!.sourceId,
     citationId: row!.citationId,
-    label: labels.get(row!.id) ?? ''
+    label: labels.get(row!.id) ?? '',
+    region: row!.region
   }
 }
 

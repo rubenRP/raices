@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addRelativeSchema, eventInputSchema, personInputSchema, placePatchSchema } from './schemas'
+import { addRelativeSchema, eventInputSchema, mediaLinkTargetSchema, personInputSchema, placePatchSchema } from './schemas'
 
 const uuid = '0b6f4f3a-5a7e-4c1e-9a4b-2f1d3c4b5a6e'
 
@@ -49,5 +49,18 @@ describe('taskPatchSchema', () => {
   it('does not reset status or priority', async () => {
     const { taskPatchSchema } = await import('./schemas')
     expect(taskPatchSchema.parse({ title: 'Pedir partida' })).toEqual({ title: 'Pedir partida' })
+  })
+})
+
+describe('mediaLinkTargetSchema', () => {
+  const region = { x: 0.5, y: 0.5, width: 0.5, height: 0.25 }
+  const problem = (input: unknown) => mediaLinkTargetSchema.safeParse(input).error?.issues[0]?.message
+
+  it('takes a square inside the photo, for a person', () => {
+    expect(problem({ personId: uuid, region })).toBeUndefined()
+    expect(problem({ personId: uuid, region: null })).toBeUndefined()
+    expect(problem({ personId: uuid, region: { ...region, x: 0.6 } })).toBe('invalidRegion')
+    expect(problem({ personId: uuid, region: { ...region, width: 0 } })).toBe('invalidRegion')
+    expect(problem({ eventId: uuid, region })).toBe('invalidRegion')
   })
 })

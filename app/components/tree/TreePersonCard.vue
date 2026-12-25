@@ -3,6 +3,7 @@ import type { PersonSummary } from '#shared/types/api'
 import { formatFuzzyDate } from '#shared/utils/dates'
 import { lifeSpan } from '#shared/utils/format'
 import { displayName, initials, surnames } from '#shared/utils/names'
+import { regionCrop } from '#shared/utils/regions'
 import { fitMeasured, fitName } from '#shared/utils/tree/view'
 
 /**
@@ -44,6 +45,17 @@ const LEADING = 1.2
 
 const avatarR = computed(() => (props.variant === 'wide' ? 16 : 18))
 const avatarCx = computed(() => 10 + avatarR.value)
+/** The photo fills the circle, or stretches past it until the square that shows the person does. */
+const photoBox = computed(() => {
+  const side = avatarR.value * 2
+  const crop = props.person.photoRegion ? regionCrop(props.person.photoRegion) : { x: 0, y: 0, width: 1, height: 1 }
+  return {
+    x: avatarCx.value - avatarR.value + crop.x * side,
+    y: props.height / 2 - avatarR.value + crop.y * side,
+    width: crop.width * side,
+    height: crop.height * side
+  }
+})
 /** Seal of the root person: over the whole avatar, on the lower right of the photo, or in the corner. */
 const seal = computed(() => {
   if (!props.avatar) return { x: props.width - 22, y: props.height - 22, size: 16 }
@@ -177,11 +189,8 @@ function onKey(event: KeyboardEvent) {
         </clipPath>
         <image
           :href="mediaUrl(props.person.photoMediaId)"
-          :x="avatarCx - avatarR"
-          :y="props.height / 2 - avatarR"
-          :width="avatarR * 2"
-          :height="avatarR * 2"
-          preserveAspectRatio="xMidYMid slice"
+          v-bind="photoBox"
+          :preserveAspectRatio="props.person.photoRegion ? 'none' : 'xMidYMid slice'"
           :clip-path="`url(#${clipId})`"
         />
       </template>

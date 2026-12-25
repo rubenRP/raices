@@ -1,0 +1,2 @@
+ALTER TABLE "media_links" ADD COLUMN "region" jsonb;--> statement-breakpoint
+ALTER TABLE "media_links" ADD CONSTRAINT "media_links_region_of_person" CHECK ("media_links"."region" is null or "media_links"."person_id" is not null);

@@ -116,6 +116,7 @@ export default {
   },
   media: {
     profileUpdated: 'Foto de perfil actualizada',
+    profileRemoved: 'Ya no tiene foto de perfil',
     unlinkTitle: '¿Quitar este archivo de la persona?',
     unlinkDescription: 'El archivo no se borra; sigue en Documentos y fotos.',
     view: 'Ver {title}',
@@ -123,6 +124,7 @@ export default {
     uploadHeading: 'Subir a esta persona',
     noPreview: 'Este tipo de archivo no se puede previsualizar.',
     useAsProfile: 'Usar como foto de perfil',
+    removeProfile: 'Quitar como foto de perfil',
     removeFromPerson: 'Quitar de esta persona'
   },
   tasks: {

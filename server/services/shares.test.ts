@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
+import type { z } from 'zod'
 import type { SharedPerson, SharedTree } from '../../shared/types/api'
-import { addRelativeSchema, citationInputSchema, eventInputSchema, mediaInputSchema, personInputSchema, personNameInputSchema, personPatchSchema, placeInputSchema, shareLinkInputSchema, sourceInputSchema, taskInputSchema, type ShareLinkInput } from '../../shared/utils/schemas'
+import { addRelativeSchema, citationInputSchema, eventInputSchema, mediaInputSchema, type mediaLinkTargetSchema, personInputSchema, personNameInputSchema, personPatchSchema, placeInputSchema, shareLinkInputSchema, sourceInputSchema, taskInputSchema, type ShareLinkInput } from '../../shared/utils/schemas'
 import { createLocalDb } from '../db/local'
 import type { Db } from '../utils/db'
 import { createEvent } from './events'
@@ -26,8 +27,11 @@ const share = (input: ShareLinkInput) => createShareLink(db, shareLinkInputSchem
 const tree = async (token: string) => await getSharedView(db, token, 'es', NOW) as SharedTree
 const page = async (token: string) => await getSharedView(db, token, 'es', NOW) as SharedPerson
 
+/** Where Ramón is in his portrait. */
+const FACE = { x: 0.4, y: 0.1, width: 0.2, height: 0.3 }
+
 let files = 0
-async function file(name: string, links: Array<Record<string, string>>) {
+async function file(name: string, links: Array<z.input<typeof mediaLinkTargetSchema>>) {
   const pathname = `media/${(++files).toString(16).padStart(64, '0')}.jpg`
   const item = await createMedia(db, mediaInputSchema.parse({ pathname, contentType: 'image/jpeg', size: 1, links }), 'es')
   media[name] = item.id
@@ -63,7 +67,7 @@ beforeAll(async () => {
   await addName(db, id.ramon, personNameInputSchema.parse({ givenNames: 'Raimundo', note: 'En el padrón' }))
   await createTask(db, taskInputSchema.parse({ title: 'Pedir la partida', personId: id.ramon }))
 
-  await file('portrait', [{ personId: id.ramon }])
+  await file('portrait', [{ personId: id.ramon, region: FACE }])
   await file('group', [{ personId: id.ramon }, { personId: id.manuel }])
   await file('baptism', [{ eventId: baptism.id }])
   await file('unrelated', [{ personId: id.stranger }])
@@ -100,7 +104,7 @@ describe('a shared tree', () => {
     expect(view.personName).toBe('Ramón Varela')
     expect(byId.get(id.manuel!)).toEqual({
       id: id.manuel, givenNames: 'Privado', surname1: '', surname2: '', nickname: null, sex: 'male',
-      living: true, photoMediaId: null, birth: null, death: null, occupation: null
+      living: true, photoMediaId: null, photoRegion: null, birth: null, death: null, occupation: null
     })
     // Born 99 years before, no death on record.
     expect(byId.get(id.elena!)?.givenNames).toBe('Privado')
@@ -118,7 +122,7 @@ describe('a shared tree', () => {
     const { token } = await share({ kind: 'tree', personId: id.ramon!, includeLiving: true, includeMedia: true })
     const people = (await tree(token)).graph.persons
     expect(people.map(p => p.givenNames).sort()).toEqual(['Carmen', 'Elena', 'Josefa', 'Lucía', 'Manuel', 'Ramón'])
-    expect(people.find(p => p.id === id.ramon)?.photoMediaId).toBe(media.portrait)
+    expect(people.find(p => p.id === id.ramon)).toMatchObject({ photoMediaId: media.portrait, photoRegion: FACE })
   })
 })
 
@@ -126,7 +130,7 @@ describe('a shared page', () => {
   it('leaves out notes, files, tasks and what is about the living', async () => {
     const { token } = await share({ kind: 'person', personId: id.ramon! })
     const view = await page(token)
-    expect(view.person).toMatchObject({ givenNames: 'Ramón', notes: null, photoMediaId: null })
+    expect(view.person).toMatchObject({ givenNames: 'Ramón', notes: null, photoMediaId: null, photoRegion: null })
     expect(view.media).toEqual([])
     expect(view.names).toMatchObject([{ givenNames: 'Raimundo', note: null }])
     expect(view.families[0]!.children.map(c => c.person.givenNames)).toEqual(['Privado', 'Privado'])
