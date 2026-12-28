@@ -14,8 +14,8 @@ export interface UploadMeta {
 }
 
 /**
- * Uploads a file and registers it as media. In production the browser sends the file straight to
- * the private Vercel Blob store (no 4.5 MB function body limit); locally it goes to .data/uploads.
+ * Uploads a file and registers it as media. With a Vercel Blob store the browser sends the file
+ * straight to it (no 4.5 MB function body limit); otherwise it goes to the server's uploads folder.
  * Files are stored as media/<sha256>.<ext>; uploading a file that is already there links the
  * existing item instead (`duplicate: true`).
  */

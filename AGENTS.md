@@ -22,6 +22,7 @@ shared/                 # Code used by both sides; no Vue/Nuxt imports
   utils/                # dates (fuzzy dates), names, format, schemas (Zod), access, tree/ (chart layouts)
   types/api.ts          # API response shapes
 drizzle/                # Generated SQL migrations
+Dockerfile, compose.yaml # The app on a server of your own, with its Postgres (docs/docker.md)
 examples/               # varela-family.ged, a fictional tree for trying the app (the demo and a GEDCOM test import it)
 modules/demo/           # Public demo: the app as a static site, with server/ running in the browser. Off in normal builds
 site/                   # Static landing page, English and es/; published to GitHub Pages by .github/workflows/pages.yml
@@ -40,6 +41,10 @@ i18n/locales/{es,en}/   # Message catalogs, one file per area; en files `satisfi
   `readonly` (no edits, no links to other pages) and build file URLs with `useMediaUrl()`.
 - **Schema changes**: edit `server/db/schema.ts`, run `npm run db:generate`, commit the migration.
   Vercel runs `npm run db:migrate` before each build.
+- **Hosting**: everything has to work both on Vercel (Neon over HTTP, Blob store, nothing kept between
+  requests) and on a server of your own (any Postgres through `pg`, files in `NUXT_UPLOADS_DIR`).
+  `useDb()` picks the driver from `DATABASE_URL`, and `storageMode()` where files go: never use a
+  driver or `@vercel/blob` directly elsewhere. Off Vercel, the app runs the migrations when it starts.
 - **Validation**: request bodies use the Zod schemas in `shared/utils/schemas.ts`. PATCH schemas
   are built with `patchOf()` so absent fields never reset to defaults.
 - **Dates**: store `FuzzyDate` JSON plus its `dateSort` (`fuzzyDateSortKey`). Parse and format

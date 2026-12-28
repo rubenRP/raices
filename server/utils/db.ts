@@ -1,5 +1,6 @@
 import type { PgDatabase, PgQueryResultHKT, PgTransactionConfig } from 'drizzle-orm/pg-core'
 import * as schema from '../db/schema'
+import { isNeonUrl } from '../db/url'
 
 export type Db = PgDatabase<PgQueryResultHKT, typeof schema>
 type Transaction = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -7,9 +8,10 @@ type Transaction = Parameters<Parameters<Db['transaction']>[0]>[0]
 let dbPromise: Promise<Db> | null = null
 
 /**
- * Returns the database. In production this is Neon (`DATABASE_URL`): over HTTP, except for
- * transactions, which need a WebSocket. In local development without `DATABASE_URL` it is an
- * embedded PGlite database under `.data/pglite`, migrated on first use.
+ * Returns the database in `DATABASE_URL`. Neon is reached over HTTP, except for transactions, which
+ * need a WebSocket; any other Postgres, over ordinary connections. In local development without
+ * `DATABASE_URL` it is an embedded PGlite database under `.data/pglite`. The last two are migrated
+ * on first use.
  */
 export function useDb(): Promise<Db> {
   dbPromise ??= createDb().catch((error) => {
@@ -21,6 +23,10 @@ export function useDb(): Promise<Db> {
 
 async function createDb(): Promise<Db> {
   const url = databaseUrl()
+  if (url && !isNeonUrl(url)) {
+    const { createPostgresDb } = await import('../db/postgres')
+    return createPostgresDb(url)
+  }
   if (url) {
     const { neon } = await import('@neondatabase/serverless')
     const { drizzle } = await import('drizzle-orm/neon-http')

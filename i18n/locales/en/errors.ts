@@ -34,6 +34,7 @@ export default {
   mediaNotFound: 'The document does not exist.',
   fileNotInStorage: 'The file is not in storage.',
   fileMissing: 'The file is missing.',
+  fileTooLarge: 'The file is too large (at most {max} MB).',
   selfPartner: 'A person cannot be their own partner.',
   selfChild: 'A person cannot be a child of their own family.',
   selfRelation: 'You cannot relate a person to themselves.',
@@ -54,5 +55,5 @@ export default {
   shareLinkNotFound: 'This link no longer works.',
   shareLivingPerson: 'This person counts as living: sharing their page means showing living people.',
   demoNoSharing: 'The demo cannot share: every visit has its own copy of the tree. Host your own to create links.',
-  blobStoreMissing: 'The Vercel Blob store is not connected (BLOB_STORE_ID or BLOB_READ_WRITE_TOKEN).'
+  storageMissing: 'The server has nowhere to keep files: set a folder (NUXT_UPLOADS_DIR) or connect a Vercel Blob store (BLOB_STORE_ID or BLOB_READ_WRITE_TOKEN).'
 } satisfies typeof es

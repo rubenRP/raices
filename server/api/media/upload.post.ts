@@ -1,8 +1,8 @@
 import { handleUploadPresigned, type HandleUploadPresignedBody } from '@vercel/blob/client'
 import { issueSignedToken } from '@vercel/blob'
-import { MEDIA_PATHNAME } from '#shared/utils/media'
+import { MAX_UPLOAD_MB, MEDIA_PATHNAME } from '#shared/utils/media'
 
-const MAX_BYTES = 100 * 1024 * 1024
+const MAX_BYTES = MAX_UPLOAD_MB * 1024 * 1024
 
 /**
  * Issues a short-lived presigned URL so the browser uploads straight to the private Blob store

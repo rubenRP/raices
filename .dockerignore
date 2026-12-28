@@ -1,0 +1,17 @@
+# What the image does not need, and what must never be in it: keys and local data.
+.git
+.github
+.clerk
+.data
+.env*
+.nuxt
+.output
+.vercel
+node_modules
+docs
+examples
+site
+*.md
+*.log
+Dockerfile
+compose*.yaml

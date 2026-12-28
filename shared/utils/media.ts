@@ -11,6 +11,9 @@ import { getDisplayLocale, type Locale } from './locale'
  */
 export const MEDIA_PATHNAME = /^media\/[0-9a-f]{64}\.[a-z0-9]{1,10}$/
 
+/** Largest file accepted, in MB. */
+export const MAX_UPLOAD_MB = 100
+
 const TYPE_EXTENSIONS: Record<string, string> = {
   'image/jpeg': 'jpg',
   'image/png': 'png',

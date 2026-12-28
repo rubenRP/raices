@@ -37,6 +37,7 @@ export default {
   mediaNotFound: 'El documento no existe.',
   fileNotInStorage: 'El archivo no está en el almacenamiento.',
   fileMissing: 'Falta el archivo.',
+  fileTooLarge: 'El archivo es demasiado grande (máximo {max} MB).',
   selfPartner: 'Una persona no puede ser pareja de sí misma.',
   selfChild: 'Una persona no puede ser hija de su propia familia.',
   selfRelation: 'No puedes relacionar a una persona consigo misma.',
@@ -57,5 +58,5 @@ export default {
   shareLinkNotFound: 'Este enlace ya no funciona.',
   shareLivingPerson: 'Esta persona cuenta como viva: para compartir su ficha hay que mostrar a las personas vivas.',
   demoNoSharing: 'En la demo no se puede compartir: cada visita tiene su propia copia del árbol. Instala la tuya para crear enlaces.',
-  blobStoreMissing: 'Falta conectar el almacén de Vercel Blob (BLOB_STORE_ID o BLOB_READ_WRITE_TOKEN).'
+  storageMissing: 'Falta indicar dónde guardar los archivos: una carpeta (NUXT_UPLOADS_DIR) o un almacén de Vercel Blob (BLOB_STORE_ID o BLOB_READ_WRITE_TOKEN).'
 }

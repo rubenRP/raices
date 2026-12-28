@@ -26,9 +26,9 @@ Raíces is young. It holds its author's tree every day, and you can run your own
 
 - It is **single-user**: one tree, and whoever signs in sees and edits all of it. There are no
   roles. Other people can only look, at what you [share by link](#features).
-- It runs on **Vercel**, with Postgres on Neon, files in Vercel Blob and sign-in through Clerk.
-  Locally it needs none of them (see [Local development](#local-development)), but other
-  production setups are not supported yet.
+- It runs with **Docker** on your own server, database and files included, or on **Vercel**, with
+  Postgres on Neon and files in Vercel Blob. Either way, sign-in goes through Clerk. The author's
+  copy runs on Vercel; Docker support is newer.
 
 ## Features
 
@@ -117,9 +117,9 @@ to keep it private:
   it on, so treat it like the data it shows. It gives access to the people drawn in that tree, or
   to that person's page, and to nothing else. Settings lists every link, to withdraw one or all
   of them.
-- **Files**: photos and documents live in a private Blob store and are served only through the
-  app, after the same session check or through a share link that includes them, never from public
-  URLs.
+- **Files**: photos and documents live in a private Blob store, or in a folder of your server, and
+  are served only through the app, after the same session check or through a share link that
+  includes them, never from public URLs.
 - **Living people** are flagged with the «Vive» ("Living") switch, which shows in place of the
   death date and stops completeness asking for their death, or for the occupation of a living
   child under 16. People are presumed dead unless flagged. The GEDCOM export writes living
@@ -151,12 +151,29 @@ marriage, research tasks and a living person.
 
 ## Self-hosting
 
-You need accounts on [Vercel](https://vercel.com), [Neon](https://neon.tech) (Postgres) and
-[Clerk](https://clerk.com) (sign-in).
+There are two ways, and both need a [Clerk](https://clerk.com) account for the sign-in. Create an
+application there with email code sign-in, and keep its keys at hand.
+
+### Docker
+
+On a server of your own, with the database and the files on it:
+
+```bash
+git clone https://github.com/rubenRP/raices.git && cd raices
+cp .env.example .env   # add the Clerk keys, your email and a database password
+docker compose up -d --build
+```
+
+Then open <http://localhost:3000>. [docs/docker.md](docs/docker.md) explains the settings, how to
+put it on your domain with HTTPS, updates and backups.
+
+### Vercel
+
+You also need accounts on [Vercel](https://vercel.com) and [Neon](https://neon.tech) (Postgres).
 
 1. Fork this repository and import it as a Vercel project.
 2. Add a Neon database and a **private** Vercel Blob store to the project.
-3. Create a Clerk application with email code sign-in, and add its keys.
+3. Add the keys of your Clerk application.
 4. Set `NUXT_ALLOWED_EMAILS` to your email.
 5. Deploy. Migrations run before every build.
 
@@ -199,11 +216,11 @@ npm run db:migrate   # apply migrations (to DATABASE_URL, or to local PGlite)
 |-------|------------|
 | App | Nuxt 4 (client-side SPA + Nitro API), Vue 3, Nuxt UI 4, Tailwind 4, @nuxtjs/i18n |
 | Auth | Clerk (email code), plus an email allowlist checked on every API call |
-| Data | Postgres on Neon via Drizzle ORM; embedded PGlite for local development and tests |
-| Files | Vercel Blob, private store, direct browser uploads |
+| Data | Postgres, on Neon or your own, via Drizzle ORM; embedded PGlite for local development and tests |
+| Files | Vercel Blob (private store, direct browser uploads), or a folder of the server |
 | Charts | Custom SVG layouts, d3-zoom, Leaflet with OpenStreetMap tiles |
 | Places | CartoCiudad geocoder (Spain) and Photon (rest of the world), no API keys |
-| Hosting | Vercel |
+| Hosting | Docker or Vercel |
 
 ## Contributing
 
