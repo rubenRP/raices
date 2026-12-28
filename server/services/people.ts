@@ -2,7 +2,8 @@
  * People, names and family links. Services take the database as an argument and use explicit
  * imports (no Nitro auto-imports) so they can be tested against an in-memory PGlite database.
  */
-import { and, asc, desc, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, or } from 'drizzle-orm'
+import { alias } from 'drizzle-orm/pg-core'
 import type { ChildRelation, EventType, FamilyKind } from '../../shared/constants/domain'
 import type {
   ChildLink,
@@ -153,8 +154,30 @@ export async function updatePerson(db: Db, id: string, input: z.output<typeof pe
 
 export async function deletePerson(db: Db, id: string): Promise<void> {
   await getPersonRow(db, id)
-  await db.delete(persons).where(eq(persons.id, id))
-  await deleteEmptyFamilies(db)
+  await db.transaction(async (tx) => {
+    await deleteOwnEvents(tx, id)
+    await tx.delete(persons).where(eq(persons.id, id))
+    await deleteEmptyFamilies(tx)
+  })
+}
+
+/**
+ * Deletes the events about this person and nobody else, with their citations. The ones shared with
+ * another principal, or of a couple, stay for the rest.
+ */
+async function deleteOwnEvents(db: Db, personId: string): Promise<void> {
+  const others = alias(eventParticipants, 'others')
+  const own = await db
+    .select({ id: events.id })
+    .from(events)
+    .innerJoin(eventParticipants, and(
+      eq(eventParticipants.eventId, events.id),
+      eq(eventParticipants.personId, personId),
+      eq(eventParticipants.role, 'principal')
+    ))
+    .leftJoin(others, and(eq(others.eventId, events.id), eq(others.role, 'principal'), ne(others.personId, personId)))
+    .where(and(isNull(events.familyId), isNull(others.id)))
+  if (own.length) await db.delete(events).where(inArray(events.id, own.map(e => e.id)))
 }
 
 /** Families left with nobody in them are noise. */
@@ -317,8 +340,17 @@ async function anyIsAncestorOf(db: Db, candidates: string[], people: string[]): 
  * - child: adds the child to the given family, or to the person's single-parent family.
  * - sibling: puts both as biological children of one family, which has no partners while the
  *   parents are unknown.
+ *
+ * If they cannot be linked, nothing is saved: not the new person either.
  */
-export async function addRelative(db: Db, personId: string, input: z.output<typeof addRelativeSchema>): Promise<{ relativeId: string, familyId: string }> {
+export async function addRelative(db: Db, personId: string, input: AddRelative): Promise<RelativeLink> {
+  return db.transaction(tx => linkRelative(tx, personId, input))
+}
+
+type AddRelative = z.output<typeof addRelativeSchema>
+type RelativeLink = { relativeId: string, familyId: string }
+
+async function linkRelative(db: Db, personId: string, input: AddRelative): Promise<RelativeLink> {
   const person = await getPersonRow(db, personId)
   let relativeId: string
   if (input.existingPersonId) {
@@ -452,7 +484,6 @@ async function linkSiblings(db: Db, personId: string, siblingId: string): Promis
 async function mergeFamily(db: Db, from: FamilyRow, into: FamilyRow): Promise<void> {
   const links = await db.select().from(familyChildren).where(eq(familyChildren.familyId, from.id)).orderBy(asc(familyChildren.sortOrder))
   const parents = [into.partner1Id, into.partner2Id].filter((v): v is string => !!v)
-  // Checked for all of them first: there are no transactions to undo a half-done merge.
   if (await anyIsAncestorOf(db, links.map(l => l.childId), parents)) throw appError(400, 'ancestorCycle')
 
   const present = new Set(await childIdsOf(db, into.id))
