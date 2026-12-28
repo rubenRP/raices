@@ -1,20 +1,28 @@
-/** Research tasks: the task board, the task card and the task form. */
+/** Research tasks: the task list and the task form. */
 export default {
   title: 'Tareas de investigación',
   newTask: 'Nueva tarea',
   editTask: 'Editar tarea',
-  anyPriority: 'Cualquier prioridad',
   anyPerson: 'Cualquier persona',
   searchPlaceholder: 'Busca en las tareas…',
   clearFilters: 'Quitar filtros',
-  overdue: 'Tienes una tarea vencida | Tienes {n} tareas vencidas',
-  noMatches: 'Ninguna coincide.',
-  activeHints: {
-    todo: 'Nada en marcha.',
-    in_progress: 'Nada en curso.',
-    waiting: 'No esperas respuesta de nadie.'
+  important: 'Importante',
+  overdue: '1 vencida | {n} vencidas',
+  noMatches: 'Ninguna tarea pendiente coincide.',
+  noneOpen: 'No tienes tareas pendientes.',
+  groups: {
+    todo: 'Por hacer',
+    waiting: 'Esperando respuesta',
+    closed: 'Cerradas ({n})'
   },
-  markedAs: 'Marcada como «{status}»',
+  marked: {
+    todo: 'De vuelta en «Por hacer»',
+    waiting: 'Esperando respuesta',
+    done: 'Tarea hecha',
+    cancelled: 'Tarea descartada'
+  },
+  addResult: 'Apuntar resultado',
+  undo: 'Deshacer',
   deleteTitle: '¿Eliminar esta tarea?',
   deleted: 'Tarea eliminada',
   saved: 'Tarea guardada',
@@ -37,17 +45,22 @@ export default {
       details: 'Las respuestas generales de cada pueblo están en PARES; los memoriales por familia, en el archivo histórico provincial.'
     }
   },
-  card: {
-    status: 'Estado: {status}',
+  row: {
+    markDone: 'Marcar «{title}» como hecha',
+    markTodo: 'Volver a abrir «{title}»',
+    backToTodo: 'Volver a «Por hacer»',
+    waiting: 'Esperando respuesta',
+    discard: 'Descartar',
+    discarded: 'Descartada',
+    reopen: 'Reabrir',
     overdueOn: 'Vencida: {date}'
   },
   form: {
     what: 'Qué hay que hacer',
     whatPlaceholder: 'Pedir el certificado literal de nacimiento de…',
     details: 'Detalles',
-    status: 'Estado',
-    priority: 'Prioridad',
     dueDate: 'Fecha límite',
+    more: 'Más opciones',
     noRepository: 'Ninguno',
     noRepositories: 'Añade archivos en Fuentes → Archivos',
     result: 'Resultado',

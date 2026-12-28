@@ -129,14 +129,7 @@ export default {
     removeFromPerson: 'Remove from this person'
   },
   tasks: {
-    markTodo: 'Mark as to do',
-    markDone: 'Mark as done',
-    dueBefore: 'by {date}',
-    empty: 'No pending tasks.',
-    hideDone: 'Hide the done ones',
-    showDone: 'Show the done ones ({n})',
-    placeholder: 'New task: request the record of…',
-    add: 'Add task',
-    all: 'All research tasks →'
+    empty: 'No open tasks.',
+    add: 'Add task'
   }
 } satisfies typeof es

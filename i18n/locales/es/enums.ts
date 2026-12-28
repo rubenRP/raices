@@ -1,6 +1,6 @@
 import type {
   ChildRelation, CitationQuality, CompletenessCheck, EventType, FamilyKind, KinGroup, KinSection, MediaKind, NameKind,
-  ParticipantRole, Sex, SourceKind, TaskPriority, TaskStatus
+  ParticipantRole, Sex, SourceKind
 } from '../../../shared/constants/domain'
 import type { PlaceSuggestionKind } from '../../../shared/types/api'
 import type { TimelineScope } from '../../../shared/utils/tree/timeline'
@@ -86,14 +86,6 @@ export default {
     document: 'Documento',
     other: 'Otro'
   } satisfies Record<MediaKind, string>,
-  taskStatus: {
-    todo: 'Pendiente',
-    in_progress: 'En curso',
-    waiting: 'Esperando respuesta',
-    done: 'Hecha',
-    cancelled: 'Descartada'
-  } satisfies Record<TaskStatus, string>,
-  taskPriority: { low: 'Baja', normal: 'Normal', high: 'Alta' } satisfies Record<TaskPriority, string>,
   completenessCheck: {
     birth: 'Nacimiento',
     birthPlace: 'Lugar de nacimiento',

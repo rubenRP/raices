@@ -4,18 +4,26 @@ export default {
   title: 'Research tasks',
   newTask: 'New task',
   editTask: 'Edit task',
-  anyPriority: 'Any priority',
   anyPerson: 'Any person',
   searchPlaceholder: 'Search the tasks…',
   clearFilters: 'Clear filters',
-  overdue: 'You have an overdue task | You have {n} overdue tasks',
-  noMatches: 'None match.',
-  activeHints: {
-    todo: 'Nothing lined up.',
-    in_progress: 'Nothing in progress.',
-    waiting: 'You are not waiting on anyone.'
+  important: 'Important',
+  overdue: '1 overdue | {n} overdue',
+  noMatches: 'No open task matches.',
+  noneOpen: 'You have no open tasks.',
+  groups: {
+    todo: 'To do',
+    waiting: 'Waiting for a reply',
+    closed: 'Closed ({n})'
   },
-  markedAs: 'Marked as “{status}”',
+  marked: {
+    todo: 'Back in “To do”',
+    waiting: 'Waiting for a reply',
+    done: 'Task done',
+    cancelled: 'Task dropped'
+  },
+  addResult: 'Add the result',
+  undo: 'Undo',
   deleteTitle: 'Delete this task?',
   deleted: 'Task deleted',
   saved: 'Task saved',
@@ -38,17 +46,22 @@ export default {
       details: 'Start with the most recent census they appear in and work backwards, one census at a time.'
     }
   },
-  card: {
-    status: 'Status: {status}',
+  row: {
+    markDone: 'Mark “{title}” as done',
+    markTodo: 'Reopen “{title}”',
+    backToTodo: 'Back to “To do”',
+    waiting: 'Waiting for a reply',
+    discard: 'Drop',
+    discarded: 'Dropped',
+    reopen: 'Reopen',
     overdueOn: 'Overdue: {date}'
   },
   form: {
     what: 'What needs doing',
     whatPlaceholder: 'Order the birth certificate of…',
     details: 'Details',
-    status: 'Status',
-    priority: 'Priority',
     dueDate: 'Due date',
+    more: 'More options',
     noRepository: 'None',
     noRepositories: 'Add archives in Sources → Archives',
     result: 'Result',

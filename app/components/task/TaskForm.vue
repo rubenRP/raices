@@ -1,17 +1,16 @@
 <script setup lang="ts">
-import {
-  TASK_PRIORITIES,
-  TASK_STATUSES,
-  type TaskPriority,
-  type TaskStatus
-} from '#shared/constants/domain'
 import type { ResearchTask } from '#shared/types/api'
-import { enumItems } from '#shared/utils/labels'
 
-/** Create or edit a research task. `defaults` pre-fills a new task (e.g. the person it is about). */
+/**
+ * Create or edit a research task. A new one only asks for what is known when noting it down; the
+ * result appears once the task is closed. The status changes in the list, not here.
+ */
 const props = defineProps<{
   task?: ResearchTask | null
-  defaults?: { personId?: string | null, sourceId?: string | null, repositoryId?: string | null }
+  /** Person a new task is about. */
+  personId?: string | null
+  /** Start on the result, to note what came of a task just closed. */
+  focusResult?: boolean
 }>()
 const emit = defineEmits<{ saved: [ResearchTask], cancel: [] }>()
 
@@ -23,33 +22,33 @@ const { repositories } = useRepositories()
 const state = reactive({
   title: props.task?.title ?? '',
   details: props.task?.details ?? '',
-  status: (props.task?.status ?? 'todo') as TaskStatus,
-  priority: (props.task?.priority ?? 'normal') as TaskPriority,
-  personId: props.task?.personId ?? props.defaults?.personId ?? null as string | null,
-  repositoryId: props.task?.repositoryId ?? props.defaults?.repositoryId ?? undefined as string | undefined,
-  sourceId: props.task?.sourceId ?? props.defaults?.sourceId ?? null as string | null,
+  important: props.task?.priority === 'high',
+  personId: (props.task ? props.task.personId : props.personId) ?? null as string | null,
+  repositoryId: props.task?.repositoryId ?? undefined as string | undefined,
+  sourceId: props.task?.sourceId ?? null as string | null,
   dueDate: props.task?.dueDate ?? '',
   result: props.task?.result ?? ''
 })
 const saving = ref(false)
+const showMore = ref(!!(props.task?.repositoryId || props.task?.sourceId))
+const showResult = !!props.task && (!isTaskOpen(props.task) || !!props.task.result)
 
-const statusItems = enumItems('taskStatus', TASK_STATUSES)
-const priorityItems = enumItems('taskPriority', TASK_PRIORITIES)
 const repositoryItems = computed(() => repositories.value.map(r => ({ value: r.id, label: r.name })))
 
 async function save() {
   if (!state.title.trim()) return
   saving.value = true
   try {
+    const { important, ...fields } = state
     const body = {
-      ...state,
+      ...fields,
+      priority: important ? 'high' : 'normal',
       repositoryId: state.repositoryId ?? null,
       dueDate: state.dueDate || null
     }
     const saved = props.task
       ? await api<ResearchTask>(`/api/tasks/${props.task.id}`, { method: 'PATCH', body })
       : await api<ResearchTask>('/api/tasks', { method: 'POST', body })
-    await refreshNuxtData(['tasks', 'stats'])
     emit('saved', saved)
   } catch (error) {
     notify.error(error)
@@ -72,7 +71,20 @@ async function save() {
         v-model="state.title"
         :placeholder="t('tasks.form.whatPlaceholder')"
         class="w-full"
-        autofocus
+        :autofocus="!props.focusResult"
+      />
+    </UFormField>
+    <UFormField
+      v-if="showResult"
+      :label="t('tasks.form.result')"
+      :help="t('tasks.form.resultHelp')"
+    >
+      <UTextarea
+        v-model="state.result"
+        :rows="2"
+        autoresize
+        class="w-full"
+        :autofocus="props.focusResult"
       />
     </UFormField>
     <UFormField :label="t('tasks.form.details')">
@@ -83,65 +95,54 @@ async function save() {
         class="w-full"
       />
     </UFormField>
-    <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
-      <UFormField :label="t('tasks.form.status')">
-        <USelect
-          v-model="state.status"
-          :items="statusItems"
-          class="w-full"
-        />
-      </UFormField>
-      <UFormField :label="t('tasks.form.priority')">
-        <USelect
-          v-model="state.priority"
-          :items="priorityItems"
-          class="w-full"
-        />
-      </UFormField>
-      <UFormField
-        :label="t('tasks.form.dueDate')"
-        class="col-span-2 sm:col-span-1"
-      >
+    <UFormField :label="t('common.person')">
+      <PersonPicker v-model="state.personId" />
+    </UFormField>
+    <div class="grid sm:grid-cols-2 gap-4 items-end">
+      <UFormField :label="t('tasks.form.dueDate')">
         <UInput
           v-model="state.dueDate"
           type="date"
           class="w-full"
         />
       </UFormField>
-    </div>
-    <UFormField :label="t('common.person')">
-      <PersonPicker v-model="state.personId" />
-    </UFormField>
-    <div class="grid sm:grid-cols-2 gap-4">
-      <UFormField :label="t('sources.fields.repository')">
-        <USelectMenu
-          v-model="state.repositoryId"
-          :items="repositoryItems"
-          value-key="value"
-          clear
-          :placeholder="t('tasks.form.noRepository')"
-          class="w-full"
-        >
-          <template #empty>
-            {{ t('tasks.form.noRepositories') }}
-          </template>
-        </USelectMenu>
-      </UFormField>
-      <UFormField :label="t('common.source')">
-        <SourcePicker v-model="state.sourceId" />
-      </UFormField>
-    </div>
-    <UFormField
-      :label="t('tasks.form.result')"
-      :help="t('tasks.form.resultHelp')"
-    >
-      <UTextarea
-        v-model="state.result"
-        :rows="2"
-        autoresize
-        class="w-full"
+      <UCheckbox
+        v-model="state.important"
+        :label="t('tasks.important')"
+        class="sm:pb-1.5"
       />
-    </UFormField>
+    </div>
+    <UCollapsible v-model:open="showMore">
+      <UButton
+        :icon="showMore ? 'i-lucide-chevron-down' : 'i-lucide-chevron-right'"
+        :label="t('tasks.form.more')"
+        color="neutral"
+        variant="link"
+        size="sm"
+        class="px-0"
+      />
+      <template #content>
+        <div class="grid sm:grid-cols-2 gap-4 pt-2">
+          <UFormField :label="t('sources.fields.repository')">
+            <USelectMenu
+              v-model="state.repositoryId"
+              :items="repositoryItems"
+              value-key="value"
+              clear
+              :placeholder="t('tasks.form.noRepository')"
+              class="w-full"
+            >
+              <template #empty>
+                {{ t('tasks.form.noRepositories') }}
+              </template>
+            </USelectMenu>
+          </UFormField>
+          <UFormField :label="t('common.source')">
+            <SourcePicker v-model="state.sourceId" />
+          </UFormField>
+        </div>
+      </template>
+    </UCollapsible>
     <div class="flex justify-end gap-2">
       <UButton
         color="neutral"

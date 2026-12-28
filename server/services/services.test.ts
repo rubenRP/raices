@@ -8,7 +8,7 @@ import { addMediaLink, createMedia, getMedia } from './media'
 import { addRelative, createPerson, deletePerson, getGraph, getPersonDetail, listPersons, removeChild, setChild, updatePerson } from './people'
 import { createPlace, getDefaultCountry, getSettings, getStats, importPlace, updateSettings } from './places'
 import { createCitation, createSource, listCitationsForPerson } from './sources'
-import { createTask, updateTask } from './tasks'
+import { createTask, deleteTask, listTasks, updateTask } from './tasks'
 
 let db: Db
 
@@ -188,6 +188,19 @@ describe('events, sources and summaries', () => {
     expect(done.completedAt).not.toBeNull()
     const reopened = await updateTask(db, task.id, { status: 'todo' })
     expect(reopened.completedAt).toBeNull()
+  })
+
+  it('lists important tasks first, then by due date', async () => {
+    const { id: personId } = await person({ givenNames: 'Rosa' })
+    const add = (title: string, input: object = {}) => createTask(db, taskInputSchema.parse({ title, personId, ...input }))
+    await add('undated')
+    await add('low, due soon', { priority: 'low', dueDate: '2027-01-10' })
+    await add('due later', { dueDate: '2027-02-01' })
+    await add('important', { priority: 'high' })
+    const tasks = await listTasks(db, { personId })
+    expect(tasks.map(task => task.title)).toEqual(['important', 'low, due soon', 'due later', 'undated'])
+    for (const task of tasks) await deleteTask(db, task.id)
+    await deletePerson(db, personId)
   })
 
   it('computes stats', async () => {

@@ -76,14 +76,6 @@ export default {
     document: 'Document',
     other: 'Other'
   },
-  taskStatus: {
-    todo: 'To do',
-    in_progress: 'In progress',
-    waiting: 'Awaiting reply',
-    done: 'Done',
-    cancelled: 'Dropped'
-  },
-  taskPriority: { low: 'Low', normal: 'Normal', high: 'High' },
   completenessCheck: {
     birth: 'Birth',
     birthPlace: 'Birthplace',
