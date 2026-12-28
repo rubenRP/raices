@@ -45,7 +45,8 @@ i18n/locales/{es,en}/   # Message catalogs, one file per area; en files `satisfi
 - **Dates**: store `FuzzyDate` JSON plus its `dateSort` (`fuzzyDateSortKey`). Parse and format
   only through `shared/utils/dates.ts`.
 - **Services** (`server/services/*`) take `db: Db` and import `createError` from `h3` explicitly;
-  routes do `useDb()` and pass it in.
+  routes do `useDb()` and pass it in. Writes that only make sense together go in one
+  `db.transaction()`, using its `tx` for every query inside: with `db`, PGlite waits forever.
 - **Files**: private Blob store. Serve only with `sendMediaFile()` (sandboxed CSP), from
   `GET /api/media/:id/file` (session-checked) or a share link. Never expose Blob URLs.
 - **UI**: Nuxt UI components; page frame `AppPage`; mutations show errors with `useNotify()` and

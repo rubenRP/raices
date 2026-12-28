@@ -3,11 +3,11 @@ import { addRelativeSchema, citationInputSchema, eventInputSchema, mediaInputSch
 import { createLocalDb } from '../db/local'
 import { getCompleteness, restoreCheck, skipCheck } from './completeness'
 import type { Db } from '../utils/db'
-import { createEvent, listEvents } from './events'
+import { createEvent, getEvent, listEvents, updateEvent } from './events'
 import { addMediaLink, createMedia, getMedia } from './media'
 import { addRelative, createPerson, deletePerson, getGraph, getPersonDetail, listPersons, removeChild, setChild, updatePerson } from './people'
 import { createPlace, getDefaultCountry, getSettings, getStats, importPlace, updateSettings } from './places'
-import { createCitation, createSource, listCitationsForPerson } from './sources'
+import { createCitation, createSource, listCitations, listCitationsForPerson } from './sources'
 import { createTask, deleteTask, listTasks, updateTask } from './tasks'
 
 let db: Db
@@ -144,9 +144,54 @@ describe('people and families', () => {
     const graph = await getGraph(db)
     expect(graph.families.find(f => f.id === link.familyId)).toBeUndefined()
   })
+
+  it('deletes the events about a person alone with them, citations included', async () => {
+    const gone = await person({ givenNames: 'Borrado' })
+    const other = await person({ givenNames: 'Otro' })
+    const partner = await relative(gone.id, { kind: 'partner', newPerson: { givenNames: 'Viuda' } })
+    const event = (input: Parameters<typeof eventInputSchema.parse>[0]) => createEvent(db, eventInputSchema.parse(input))
+    const baptism = await event({ type: 'baptism', participants: [{ personId: gone.id }, { personId: other.id, role: 'godparent' }] })
+    const shared = await event({ type: 'census', participants: [{ personId: gone.id }, { personId: other.id }] })
+    const asGodparent = await event({ type: 'baptism', participants: [{ personId: other.id }, { personId: gone.id, role: 'godparent' }] })
+    const marriage = await event({ type: 'marriage', familyId: partner.familyId, participants: [{ personId: gone.id }] })
+    const source = await createSource(db, sourceInputSchema.parse({ title: 'Libro 5 de bautismos' }))
+    await createCitation(db, citationInputSchema.parse({ sourceId: source.id, eventId: baptism.id }), 'es')
+
+    await deletePerson(db, gone.id)
+
+    await expect(getEvent(db, baptism.id)).rejects.toMatchObject({ statusCode: 404 })
+    expect(await listCitations(db, { sourceId: source.id }, 'es')).toEqual([])
+    expect((await getEvent(db, shared.id)).participants.map(p => p.personId)).toEqual([other.id])
+    expect((await getEvent(db, asGodparent.id)).participants.map(p => p.personId)).toEqual([other.id])
+    expect((await getEvent(db, marriage.id)).familyPartnerIds).toEqual([partner.relativeId])
+  })
+
+  it('does not keep a new person who could not be linked', async () => {
+    const parent = await person({ givenNames: 'Padre' })
+    const stranger = await relative((await person({ givenNames: 'Ajeno' })).id, { kind: 'partner', newPerson: { givenNames: 'Ajena' } })
+    const before = await listPersons(db)
+    await expect(relative(parent.id, { kind: 'child', familyId: stranger.familyId, newPerson: { givenNames: 'Suelto' } }))
+      .rejects.toMatchObject({ statusCode: 400, data: { code: 'familyNotOfPerson' } })
+    expect(await listPersons(db)).toEqual(before)
+  })
 })
 
 describe('events, sources and summaries', () => {
+  it('leaves an event as it was when its participants cannot be saved', async () => {
+    const p = await person({ givenNames: 'Protagonista' })
+    const unknown = { personId: crypto.randomUUID(), role: 'witness' as const }
+    const input = { type: 'birth' as const, description: 'Antes', participants: [{ personId: p.id }] }
+    const event = await createEvent(db, eventInputSchema.parse(input))
+
+    const changed = eventInputSchema.parse({ ...input, description: 'Después', participants: [...input.participants, unknown] })
+    await expect(updateEvent(db, event.id, changed)).rejects.toThrow()
+    expect(await getEvent(db, event.id)).toEqual(event)
+
+    const before = await listEvents(db)
+    await expect(createEvent(db, changed)).rejects.toThrow()
+    expect(await listEvents(db)).toEqual(before)
+  })
+
   it('summarizes birth, death and occupation from events', async () => {
     const place = await createPlace(db, placeInputSchema.parse({ name: 'San Andrés de las Puentes', municipality: 'Torre del Bierzo' }))
     const p = await person({ givenNames: 'Manuel', surname1: 'García' })

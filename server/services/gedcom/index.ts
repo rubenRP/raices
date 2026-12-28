@@ -132,7 +132,7 @@ async function resolve(db: Db, plan: ImportPlan, defaultCountry: string, newId: 
  * people, families and sources are not merged with existing ones. With `dryRun` nothing is
  * written and the summary says what would be added.
  *
- * The Neon HTTP driver has no transactions, so a failed import deletes what it had written.
+ * It does not run in a transaction: a failed import deletes what it had written.
  */
 /** Notes and titles the import writes itself are in `locale`. `newId` makes the ids (random by default). */
 export async function importGedcom(db: Db, bytes: Uint8Array, options: { dryRun: boolean, locale: Locale, newId?: () => string }): Promise<GedcomImportSummary> {

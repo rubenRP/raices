@@ -125,24 +125,30 @@ function columns(input: EventInput) {
   }
 }
 
+async function addParticipants(db: Db, eventId: string, { participants }: EventInput): Promise<void> {
+  if (!participants.length) return
+  await db.insert(eventParticipants).values(participants.map(p => ({ ...p, note: p.note ?? null, eventId })))
+}
+
 export async function createEvent(db: Db, input: EventInput): Promise<EventView> {
   validate(input)
-  const [row] = await db.insert(events).values(columns(input)).returning({ id: events.id })
-  if (input.participants.length) {
-    await db.insert(eventParticipants).values(input.participants.map(p => ({ ...p, note: p.note ?? null, eventId: row!.id })))
-  }
-  return getEvent(db, row!.id)
+  const id = await db.transaction(async (tx) => {
+    const [row] = await tx.insert(events).values(columns(input)).returning({ id: events.id })
+    await addParticipants(tx, row!.id, input)
+    return row!.id
+  })
+  return getEvent(db, id)
 }
 
 /** Replaces the event, including its participant list. */
 export async function updateEvent(db: Db, id: string, input: EventInput): Promise<EventView> {
   validate(input)
-  const [row] = await db.update(events).set(columns(input)).where(eq(events.id, id)).returning({ id: events.id })
-  if (!row) throw appError(404, 'eventNotFound')
-  await db.delete(eventParticipants).where(eq(eventParticipants.eventId, id))
-  if (input.participants.length) {
-    await db.insert(eventParticipants).values(input.participants.map(p => ({ ...p, note: p.note ?? null, eventId: id })))
-  }
+  await db.transaction(async (tx) => {
+    const [row] = await tx.update(events).set(columns(input)).where(eq(events.id, id)).returning({ id: events.id })
+    if (!row) throw appError(404, 'eventNotFound')
+    await tx.delete(eventParticipants).where(eq(eventParticipants.eventId, id))
+    await addParticipants(tx, id, input)
+  })
   return getEvent(db, id)
 }
 
