@@ -111,6 +111,11 @@ describe('a shared tree', () => {
     expect(JSON.stringify(view)).not.toMatch(/Manuel|Elena|Lucía|Ajeno|1930|1927|Secreto|emigró/)
   })
 
+  it('does not carry the other names people are recorded under', async () => {
+    const { token } = await share({ kind: 'tree', personId: id.ramon! })
+    expect(JSON.stringify(await tree(token))).not.toMatch(/Raimundo|otherNames/)
+  })
+
   it('does not name a living person at its centre', async () => {
     const { token } = await share({ kind: 'tree', personId: id.manuel! })
     const view = await tree(token)

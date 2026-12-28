@@ -12,8 +12,14 @@ export default {
   media: 'Documents and photos',
   tasks: 'Tasks',
   settings: 'Settings',
-  searchButton: 'Find a person…',
-  searchPlaceholder: 'Search by name or surname…',
-  searchPeople: 'People',
-  goTo: 'Go to'
+  goTo: 'Go to',
+  search: {
+    button: 'Search…',
+    placeholder: 'Search people, places, sources, transcriptions…',
+    citations: 'Citations and transcriptions',
+    groupCount: '{label} · {shown} of {total}',
+    searching: 'Searching…',
+    noMatches: 'Nothing matches “{query}”.',
+    failed: 'Could not search places, sources and citations. Try again.'
+  }
 } satisfies typeof es

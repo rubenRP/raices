@@ -51,6 +51,9 @@ Raíces is young. It holds its author's tree every day, and you can run your own
   stored under their SHA-256, so the same file is never stored twice, and download with a name
   built from their date and title. In a photo of several people, a square can mark who is who; a
   profile photo is only ever one you choose, and it shows just that person's square.
+- **Search** (⌘K) in everything at once: people under any of their recorded names, places,
+  sources, and the text of citations and transcriptions, shown where the match is. Accents never
+  matter: «nunez» finds «Núñez», there and in every other search box.
 - **Research tasks**: certificates to request, archives to visit, books to check.
 - **Completeness** on the home page: what each person still lacks (birth, parents, death,
   occupation, a source…), the root person and their ancestors first, with a percentage for the

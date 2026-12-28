@@ -4,6 +4,7 @@ export default {
   living: 'Living',
   profilePhoto: 'Profile photo',
   removeFailed: 'Could not remove',
+  alsoNamed: 'also recorded as {name}',
   list: {
     newPerson: 'New person',
     searchPlaceholder: 'Search by name, surname or nickname…',

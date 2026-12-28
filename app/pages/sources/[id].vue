@@ -247,6 +247,7 @@ async function onMediaChanged() {
             v-for="citation in citations"
             :key="citation.id"
             :citation="citation"
+            :focused="route.query.citation === citation.id"
             @edit="(c: CitationView) => (citationModal = c)"
             @delete="removeCitation"
           />

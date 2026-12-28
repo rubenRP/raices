@@ -4,7 +4,7 @@ import type { MediaItem } from '#shared/types/api'
 import { formatFuzzyDate } from '#shared/utils/dates'
 import { enumLabel } from '#shared/utils/labels'
 import { mediaTitle } from '#shared/utils/media'
-import { foldText } from '#shared/utils/names'
+import { matchesText } from '#shared/utils/search'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -29,13 +29,10 @@ const tabs = computed(() => [
   ...MEDIA_KINDS.map(k => ({ value: k, label: enumLabel('mediaKind', k), badge: counts.value.get(k) || undefined }))
 ])
 
-const filtered = computed(() => {
-  const q = foldText(search.value)
-  return media.value.filter(item =>
-    (kind.value === 'all' || item.kind === kind.value)
-    && (!q || foldText([mediaTitle(item), item.description, item.placeName, ...item.links.map(l => l.label)].filter(Boolean).join(' ')).includes(q))
-  )
-})
+const filtered = computed(() => media.value.filter(item =>
+  (kind.value === 'all' || item.kind === kind.value)
+  && matchesText([mediaTitle(item), item.description, item.placeName, ...item.links.map(l => l.label)], search.value)
+))
 
 const uploading = ref(false)
 const selected = ref<MediaItem | null>(null)

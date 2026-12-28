@@ -14,15 +14,29 @@ const props = withDefaults(defineProps<{
   number?: number
   /** Without buttons to change anything, nor links to other pages: for share links. */
   readonly?: boolean
-}>(), { showSource: false, number: undefined, readonly: false })
+  /** The one a search result points to: scrolls to it and opens its transcription. */
+  focused?: boolean
+}>(), { showSource: false, number: undefined, readonly: false, focused: false })
 const emit = defineEmits<{ edit: [CitationView], delete: [CitationView] }>()
 
 const { t } = useI18n()
 const open = ref(false)
+
+const card = useTemplateRef('card')
+watch(() => props.focused, async (focused) => {
+  if (!focused) return
+  open.value = true
+  await nextTick()
+  card.value?.scrollIntoView({ block: 'start' })
+}, { immediate: true })
 </script>
 
 <template>
-  <div class="group flex gap-3 py-2.5">
+  <div
+    ref="card"
+    class="group flex gap-3 py-2.5 scroll-mt-4"
+    :class="props.focused && 'bg-primary/5 -mx-3 px-3'"
+  >
     <span
       v-if="props.number"
       class="w-5 shrink-0 text-right text-sm font-bold text-primary tabular-nums"
