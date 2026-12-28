@@ -35,12 +35,12 @@ function query(db: Db) {
     .leftJoin(sources, eq(sources.id, researchTasks.sourceId))
 }
 
-const PRIORITY_ORDER = sql`case ${researchTasks.priority} when 'high' then 0 when 'normal' then 1 else 2 end`
+const IMPORTANT_FIRST = sql`(${researchTasks.priority} = 'high') desc`
 
 export async function listTasks(db: Db, filter: { personId?: string } = {}): Promise<ResearchTask[]> {
   const rows = await query(db)
     .where(filter.personId ? eq(researchTasks.personId, filter.personId) : undefined)
-    .orderBy(PRIORITY_ORDER, sql`${researchTasks.dueDate} asc nulls last`, asc(researchTasks.createdAt))
+    .orderBy(IMPORTANT_FIRST, sql`${researchTasks.dueDate} asc nulls last`, asc(researchTasks.createdAt))
   return rows.map(toTask)
 }
 

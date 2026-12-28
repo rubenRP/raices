@@ -256,6 +256,7 @@ const footnotes = computed(() => numberCitations(detail.value?.citations ?? [], 
 const citationsRef = ref<{ start: (eventId?: string) => void } | null>(null)
 const namesRef = ref<{ start: (name: null) => void } | null>(null)
 const galleryRef = ref<{ upload: () => void } | null>(null)
+const tasksRef = ref<{ start: (task: null) => void } | null>(null)
 
 /* ------------------------ completing from the home page ----------------------- */
 
@@ -636,11 +637,24 @@ watch([detail, () => route.query.complete], async ([loaded, check]) => {
           <PersonSection
             :title="t('nav.tasks')"
             icon="i-lucide-list-checks"
-            :count="detail.tasks.filter(task => task.status !== 'done' && task.status !== 'cancelled').length"
+            :count="detail.tasks.filter(isTaskOpen).length"
           >
-            <PersonTasks
+            <template #actions>
+              <UButton
+                size="sm"
+                color="primary"
+                variant="link"
+                icon="i-lucide-plus"
+                :aria-label="t('people.tasks.add')"
+                @click="tasksRef?.start(null)"
+              />
+            </template>
+            <TaskList
+              ref="tasksRef"
               :person-id="id"
               :tasks="detail.tasks"
+              :empty="t('people.tasks.empty')"
+              hide-person
               @changed="refresh"
             />
           </PersonSection>

@@ -57,6 +57,10 @@ export type CitationQuality = (typeof CITATION_QUALITIES)[number]
 export const MEDIA_KINDS = ['photo', 'certificate', 'document', 'other'] as const
 export type MediaKind = (typeof MEDIA_KINDS)[number]
 
+/**
+ * The UI no longer offers `in_progress` nor `low`: it shows them as `todo` and `normal`. They stay
+ * valid for the tasks saved with them.
+ */
 export const TASK_STATUSES = ['todo', 'in_progress', 'waiting', 'done', 'cancelled'] as const
 export type TaskStatus = (typeof TASK_STATUSES)[number]
 

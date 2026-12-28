@@ -1,3 +1,5 @@
+import type { ButtonProps } from '@nuxt/ui'
+
 /** `$fetch` for /api routes with the 401/403 handling of plugins/api.ts. */
 export function useApi() {
   return useNuxtApp().$api
@@ -38,8 +40,9 @@ export function useNotify() {
   const { t } = useI18n()
   const errorMessage = useErrorMessage()
   return {
-    success(title: string) {
-      toast.add({ title, color: 'success', icon: 'i-lucide-check' })
+    /** Returns the id of the message, to take it down early. */
+    success(title: string, actions?: ButtonProps[]) {
+      return toast.add({ title, actions, color: 'success', icon: 'i-lucide-check' }).id
     },
     /** `title` defaults to «No se ha podido guardar» / "Could not save". */
     error(error: unknown, title?: string) {

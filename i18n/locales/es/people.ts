@@ -128,14 +128,7 @@ export default {
     removeFromPerson: 'Quitar de esta persona'
   },
   tasks: {
-    markTodo: 'Marcar como pendiente',
-    markDone: 'Marcar como hecha',
-    dueBefore: 'antes del {date}',
     empty: 'Sin tareas pendientes.',
-    hideDone: 'Ocultar las hechas',
-    showDone: 'Ver las hechas ({n})',
-    placeholder: 'Nueva tarea: pedir partida de…',
-    add: 'Añadir tarea',
-    all: 'Todas las tareas de investigación →'
+    add: 'Añadir tarea'
   }
 }
