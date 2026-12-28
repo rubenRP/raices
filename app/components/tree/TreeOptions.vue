@@ -2,20 +2,23 @@
 import { KIN_SECTIONS, type KinGroup, type KinSection } from '#shared/constants/domain'
 import { enumLabel } from '#shared/utils/labels'
 
-/** Menu of the relatives to pick out in the interactive tree, by degree of kinship. */
+/** Options of the interactive tree: what the cards show, and the relatives to pick out by degree of kinship. */
 const props = defineProps<{
   /** How many people there are in each group. */
   counts: ReadonlyMap<KinGroup, number>
   /** People in the chosen groups: someone in two of them counts once. */
   total: number
-  /** What choosing does in this view. */
+  /** What choosing relatives does in this view. */
   hint: string
   /** The button is only its icon where the toolbar is short of room. */
   compact?: boolean
 }>()
-const groups = defineModel<KinGroup[]>({ required: true })
+/** Photos and initials on the cards. */
+const avatars = defineModel<boolean>('avatars', { required: true })
+const groups = defineModel<KinGroup[]>('relatives', { required: true })
 
 const { t } = useI18n()
+const headingId = useId()
 
 const sections = computed(() => (Object.keys(KIN_SECTIONS) as KinSection[]).map((section) => {
   const members: readonly KinGroup[] = KIN_SECTIONS[section]
@@ -37,21 +40,39 @@ function toggle(members: readonly KinGroup[], on: boolean) {
 <template>
   <UPopover :content="{ align: 'end' }">
     <UButton
-      icon="i-lucide-list-filter"
+      icon="i-lucide-sliders-horizontal"
       :color="groups.length ? 'primary' : 'neutral'"
       :variant="groups.length ? 'subtle' : 'outline'"
-      :label="groups.length ? t('tree.kin.actionCount', { n: props.total }) : t('tree.kin.action')"
-      :aria-label="props.compact ? t('tree.kin.action') : undefined"
-      :title="props.compact ? t('tree.kin.action') : undefined"
+      :label="groups.length ? t('tree.kin.actionCount', { n: props.total }) : t('tree.options')"
+      :aria-label="props.compact ? t('tree.options') : undefined"
+      :title="props.compact ? t('tree.options') : undefined"
       class="shrink-0"
       :ui="props.compact ? { label: 'hidden min-[90rem]:inline' } : undefined"
     />
     <template #content>
       <div class="w-120 max-w-[calc(100vw-2rem)] max-h-[min(38rem,calc(100dvh-10rem))] overflow-y-auto">
-        <p class="px-4 pt-3 text-xs text-muted">
-          {{ props.hint }}
-        </p>
-        <div class="px-4 py-3 space-y-3">
+        <div class="px-4 py-3 border-b border-default">
+          <USwitch
+            v-model="avatars"
+            :label="t('tree.avatars')"
+          />
+        </div>
+        <div class="px-4 pt-3">
+          <h2
+            :id="headingId"
+            class="text-sm font-semibold"
+          >
+            {{ t('tree.kin.title') }}
+          </h2>
+          <p class="mt-0.5 text-xs text-muted">
+            {{ props.hint }}
+          </p>
+        </div>
+        <div
+          role="group"
+          :aria-labelledby="headingId"
+          class="px-4 py-3 space-y-3"
+        >
           <div
             v-for="{ section, label, state, members } in sections"
             :key="section"

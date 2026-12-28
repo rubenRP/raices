@@ -88,20 +88,16 @@ useHead({
             :label="t('tree.fullPage.title')"
             class="shrink-0"
           />
-          <USwitch
-            v-model="avatars"
-            :label="t('tree.avatars')"
-            class="shrink-0"
-          />
           <div class="w-56 min-w-28">
             <PersonPicker
               v-model="pickerValue"
               :placeholder="t('tree.interactivePage.centerOn')"
             />
           </div>
-          <TreeKinFilter
+          <TreeOptions
             v-if="focusPerson"
-            v-model="relatives"
+            v-model:avatars="avatars"
+            v-model:relatives="relatives"
             :counts="relativeCounts"
             :total="kin?.chosen.size ?? 0"
             :compact="!full && !kin"
