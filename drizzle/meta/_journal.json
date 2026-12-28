@@ -43,6 +43,13 @@
       "when": 1798230636108,
       "tag": "0005_media_regions",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798482406207,
+      "tag": "0006_dismissed_warnings",
+      "breakpoints": true
     }
   ]
 }

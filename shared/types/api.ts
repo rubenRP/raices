@@ -3,6 +3,7 @@ import type {
   ChildRelation,
   CitationQuality,
   CompletenessCheck,
+  ConsistencyCheck,
   EventType,
   FamilyKind,
   MediaKind,
@@ -302,6 +303,27 @@ export interface Completeness {
   persons: PersonCompleteness[]
   /** Checks the user chose to skip that are still unmet. */
   skipped: Array<{ person: PersonSummary, check: CompletenessCheck }>
+}
+
+/** Two facts about a person that do not add up (see shared/utils/consistency.ts). */
+export interface ConsistencyWarning {
+  check: ConsistencyCheck
+  person: PersonSummary
+  /** The person's fact that does not fit. */
+  event: { id: string, type: EventType, date: FuzzyDate | null, role: ParticipantRole }
+  /** What it clashes with: another fact of the person's, or the birth of `other`. */
+  against: { type: EventType, date: FuzzyDate } | null
+  /** The child, or the older sibling, in the warnings about two people. */
+  other: PersonSummary | null
+  /** Whole years: the most the dates allow when too young, the least when too old. */
+  age: number | null
+}
+
+export interface Consistency {
+  /** Grouped by person: the home person and their ancestors first. */
+  warnings: ConsistencyWarning[]
+  /** Those the user said are right. */
+  dismissed: ConsistencyWarning[]
 }
 
 export interface AppSettings {

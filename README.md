@@ -55,6 +55,11 @@ Raíces is young. It holds its author's tree every day, and you can run your own
 - **Completeness** on the home page: what each person still lacks (birth, parents, death,
   occupation, a source…), the root person and their ancestors first, with a percentage for the
   whole tree. Gaps that are unknown or not worth researching can be skipped and brought back.
+- **Facts that don't add up**: a baptism before the birth, a mother of eight, a godfather who had
+  died, a child born long after the father's death… The home page and each person's page point
+  them out, with a link to the event to correct. Vague dates get the benefit of the doubt: there
+  is a warning only when no date they allow would fit. A warning that is right after all can be
+  dismissed, and brought back.
 - **Charts**: interactive tree (around one person, or everyone at once), pedigree, fan chart, and
   a timeline with a map. The interactive tree can pick out relatives by degree or by kind:
   siblings, great-uncles, second cousins, in-laws…

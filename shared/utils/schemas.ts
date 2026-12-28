@@ -8,6 +8,7 @@ import {
   CHILD_RELATIONS,
   CITATION_QUALITIES,
   COMPLETENESS_CHECKS,
+  CONSISTENCY_CHECKS,
   EVENT_TYPES,
   FAMILY_KINDS,
   MAX_TREE_GENERATIONS,
@@ -271,6 +272,14 @@ export const personNamePatchSchema = patchOf(personNameInputSchema)
 export const skipCheckSchema = z.object({
   personId: id,
   check: z.enum(COMPLETENESS_CHECKS)
+})
+
+/** Says that what a warning points out is right (or takes that back). */
+export const dismissedWarningSchema = z.object({
+  personId: id,
+  check: z.enum(CONSISTENCY_CHECKS),
+  /** See warningSubject(). */
+  subjectId: id
 })
 
 const generations = z.number().int().min(1).max(MAX_TREE_GENERATIONS)

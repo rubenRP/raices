@@ -5,6 +5,7 @@
 import auth from './auth'
 import common from './common'
 import completeness from './completeness'
+import consistency from './consistency'
 import dates from './dates'
 import demo from './demo'
 import errors from './errors'
@@ -26,6 +27,7 @@ export default {
   auth,
   common,
   completeness,
+  consistency,
   dates,
   demo,
   errors,

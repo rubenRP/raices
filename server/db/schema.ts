@@ -264,6 +264,18 @@ export const skippedChecks = pgTable('skipped_checks', {
 }, t => [primaryKey({ columns: [t.personId, t.check] })])
 
 /**
+ * Consistency warnings the user said are right, so they are not shown again. Check names:
+ * CONSISTENCY_CHECKS.
+ */
+export const dismissedWarnings = pgTable('dismissed_warnings', {
+  personId: uuid('person_id').notNull().references(() => persons.id, { onDelete: 'cascade' }),
+  check: text('check_name').notNull(),
+  /** The event or the other person the warning is about (see warningSubject()). No foreign key: it can be either. */
+  subjectId: uuid('subject_id').notNull(),
+  createdAt: timestamps.createdAt
+}, t => [primaryKey({ columns: [t.personId, t.check, t.subjectId] })])
+
+/**
  * Links that show a tree or a person's page, read-only, to whoever has them, without signing in.
  * What they show is worked out on every visit (server/services/shares.ts), so it follows later edits.
  */

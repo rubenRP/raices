@@ -11,13 +11,11 @@ import type { Completeness, Graph, PersonCompleteness, PersonSummary } from '../
 import { fuzzyDateYear } from './dates'
 import type { Locale } from './locale'
 import { compareByName } from './names'
-import { ahnentafel, buildIndex, parentsOf, type TreeIndex } from './tree/graph'
+import { buildIndex, homeLine, parentsOf, type TreeIndex } from './tree/graph'
 import { ancestorLabel } from './tree/view'
 
 /** People younger than this, and alive, are not expected to have an occupation. */
 const WORKING_AGE = 16
-/** How far up the home person's ancestors are ranked first and named by kinship. */
-const RANKED_GENERATIONS = 12
 
 export interface CompletenessInput {
   graph: Graph
@@ -67,15 +65,11 @@ export function assessCompleteness(input: CompletenessInput): Completeness {
   }
 
   // The home person and their ancestors come first, closest generation first.
-  const rank = new Map<string, number>()
-  const relation = new Map<string, string>()
-  if (input.homePersonId) {
-    const { slots } = ahnentafel(index, input.homePersonId, RANKED_GENERATIONS, { expandRepeats: false })
-    for (const [n, personId] of [...slots].sort((a, b) => a[0] - b[0])) {
-      if (rank.has(personId)) continue
-      rank.set(personId, n)
-      relation.set(personId, n === 1 ? ROOT_PERSON[input.locale] : ancestorLabel(n, index.persons.get(personId)!.sex, input.locale))
-    }
+  const rank = homeLine(index, input.homePersonId)
+  const relationOf = (person: PersonSummary): string | null => {
+    const n = rank.get(person.id)
+    if (n === undefined) return null
+    return n === 1 ? ROOT_PERSON[input.locale] : ancestorLabel(n, person.sex, input.locale)
   }
 
   let done = 0
@@ -85,7 +79,7 @@ export function assessCompleteness(input: CompletenessInput): Completeness {
   for (const person of index.persons.values()) {
     const states = personChecks(person, index, input.citedPersonIds, input.currentYear)
     const skips = skipped.get(person.id)
-    const entry: PersonCompleteness = { person, relation: relation.get(person.id) ?? null, done: 0, total: 0, pending: [] }
+    const entry: PersonCompleteness = { person, relation: relationOf(person), done: 0, total: 0, pending: [] }
     for (const check of COMPLETENESS_CHECKS) {
       const state = states[check]
       if (state === 'n/a') continue
