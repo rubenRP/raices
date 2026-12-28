@@ -11,6 +11,7 @@ export default {
   generationsCount: '{n} generaciones',
   unspecifiedSex: 'Sin indicar',
   repeated: 'Aparece más de una vez',
+  options: 'Opciones',
   avatars: 'Fotos e iniciales',
   notBiological: 'No biológico',
   empty: {
@@ -71,7 +72,7 @@ export default {
     repeatedShort: 'repetido'
   },
   kin: {
-    action: 'Parientes',
+    title: 'Parientes',
     actionCount: 'Parientes: {n}',
     hintShow: 'El árbol muestra solo a los que elijas y a quienes los unen con {name}.',
     hintHighlight: 'Los que elijas destacan sobre el resto del árbol.',

@@ -12,6 +12,7 @@ export default {
   generationsCount: '{n} generations',
   unspecifiedSex: 'Not specified',
   repeated: 'Appears more than once',
+  options: 'Options',
   avatars: 'Photos and initials',
   notBiological: 'Not biological',
   empty: {
@@ -72,7 +73,7 @@ export default {
     repeatedShort: 'repeated'
   },
   kin: {
-    action: 'Relatives',
+    title: 'Relatives',
     actionCount: 'Relatives: {n}',
     hintShow: 'The tree shows only the ones you choose and whoever links them to {name}.',
     hintHighlight: 'The ones you choose stand out from the rest of the tree.',
