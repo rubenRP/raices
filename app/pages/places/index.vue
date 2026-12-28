@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Place, PlaceWithCounts } from '#shared/types/api'
-import { foldText } from '#shared/utils/names'
 import { isDefaultCountry } from '#shared/utils/places'
+import { matchesText } from '#shared/utils/search'
 
 const api = useApi()
 const { t } = useI18n()
@@ -11,10 +11,7 @@ const { places, pending, refresh } = usePlaces()
 const { defaultCountry } = useAppSettings()
 
 const search = ref('')
-const filtered = computed(() => {
-  const q = foldText(search.value)
-  return places.value.filter(p => !q || foldText([placeLabel(p), p.parish, p.country].filter(Boolean).join(' ')).includes(q))
-})
+const filtered = computed(() => places.value.filter(p => matchesText([placeLabel(p), p.parish, p.country], search.value)))
 const missingCoordinates = computed(() => places.value.filter(p => p.latitude === null || p.longitude === null).length)
 
 const modal = ref<{ place: Place | null } | null>(null)

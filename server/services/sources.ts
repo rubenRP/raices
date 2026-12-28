@@ -93,7 +93,7 @@ export async function deleteSource(db: Db, id: string): Promise<void> {
 type CitationRow = typeof citations.$inferSelect
 
 /** `targetLabel` («Bautismo de…») is written in `locale`. */
-async function citationViews(db: Db, rows: Array<{ citation: CitationRow, sourceTitle: string, sourceKind: CitationView['sourceKind'] }>, locale: Locale): Promise<CitationView[]> {
+export async function citationViews(db: Db, rows: Array<{ citation: CitationRow, sourceTitle: string, sourceKind: CitationView['sourceKind'] }>, locale: Locale): Promise<CitationView[]> {
   if (rows.length === 0) return []
   const personIds = rows.map(r => r.citation.personId).filter((v): v is string => !!v)
   const eventIds = rows.map(r => r.citation.eventId).filter((v): v is string => !!v)
@@ -147,7 +147,7 @@ async function citationViews(db: Db, rows: Array<{ citation: CitationRow, source
   }))
 }
 
-const citationSelect = { citation: citations, sourceTitle: sources.title, sourceKind: sources.kind }
+export const citationSelect = { citation: citations, sourceTitle: sources.title, sourceKind: sources.kind }
 
 export async function listCitations(db: Db, filter: { sourceId?: string, eventId?: string }, locale: Locale): Promise<CitationView[]> {
   const where = filter.sourceId ? eq(citations.sourceId, filter.sourceId) : filter.eventId ? eq(citations.eventId, filter.eventId) : undefined

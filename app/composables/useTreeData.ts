@@ -1,11 +1,11 @@
-import type { AppSettings, Graph, PersonSummary } from '#shared/types/api'
+import type { AppSettings, Graph, PersonListItem } from '#shared/types/api'
 import { getDisplayLocale } from '#shared/utils/locale'
 import { compareByName } from '#shared/utils/names'
 import { resolveDefaultCountry } from '#shared/utils/places'
 
-/** Every person (summaries), shared by pickers and lists. Refetch with `invalidateTree()`. */
+/** Every person (summaries and other names), shared by pickers, lists and the search. Refetch with `invalidateTree()`. */
 export function usePersons() {
-  const { data, pending, error, refresh } = useApiData<PersonSummary[]>('persons', '/api/persons', () => [])
+  const { data, pending, error, refresh } = useApiData<PersonListItem[]>('persons', '/api/persons', () => [])
   const sorted = computed(() => [...data.value].sort(compareByName))
   const byId = computed(() => new Map(data.value.map(p => [p.id, p])))
   return { persons: sorted, byId, pending, error, refresh }

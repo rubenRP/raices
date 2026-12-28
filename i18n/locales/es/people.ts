@@ -3,6 +3,7 @@ export default {
   living: 'Vive',
   profilePhoto: 'Foto de perfil',
   removeFailed: 'No se ha podido quitar',
+  alsoNamed: 'consta también como {name}',
   list: {
     newPerson: 'Nueva persona',
     searchPlaceholder: 'Busca por nombre, apellidos o apodo…',

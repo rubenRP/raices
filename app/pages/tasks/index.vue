@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { foldText } from '#shared/utils/names'
+import { matchesText } from '#shared/utils/search'
 
 const api = useApi()
 const notify = useNotify()
@@ -10,13 +10,10 @@ const search = ref('')
 const personId = ref<string | null>(null)
 const hasFilters = computed(() => !!search.value || !!personId.value)
 
-const filtered = computed(() => {
-  const q = foldText(search.value)
-  return tasks.value.filter(task =>
-    (!personId.value || task.personId === personId.value)
-    && (!q || foldText([task.title, task.details, task.result, task.personName, task.repositoryName, task.sourceTitle].filter(Boolean).join(' ')).includes(q))
-  )
-})
+const filtered = computed(() => tasks.value.filter(task =>
+  (!personId.value || task.personId === personId.value)
+  && matchesText([task.title, task.details, task.result, task.personName, task.repositoryName, task.sourceTitle], search.value)
+))
 
 const list = useTemplateRef('list')
 

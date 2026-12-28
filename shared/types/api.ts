@@ -43,6 +43,12 @@ export interface PersonSummary {
   occupation: string | null
 }
 
+/** A person in the list behind the pickers and the search. Share links never get `otherNames`. */
+export interface PersonListItem extends PersonSummary {
+  /** Spellings, married names and nicknames other records give them. */
+  otherNames: string[]
+}
+
 export interface Person extends PersonSummary {
   notes: string | null
   createdAt: string
@@ -402,4 +408,34 @@ export interface GedcomWarning {
   code: GedcomWarningCode
   params: Record<string, string>
   count: number
+}
+
+/* --------------------------------- search --------------------------------- */
+
+/** The first matches of one kind and how many there are in all. */
+export interface SearchHits<T> {
+  items: T[]
+  total: number
+}
+
+export interface PlaceHit extends Pick<Place, 'id' | 'name' | 'parish' | 'municipality' | 'province' | 'country'> {
+  /** Part of the notes, when the match is there. */
+  excerpt: string | null
+}
+
+export interface SourceHit extends Pick<SourceWithRepository, 'id' | 'title' | 'kind' | 'author' | 'callNumber' | 'coverage' | 'repositoryName'> {
+  /** Part of the notes, when the match is there. */
+  excerpt: string | null
+}
+
+export interface CitationHit extends Pick<CitationView, 'id' | 'sourceId' | 'sourceTitle' | 'detail' | 'targetLabel'> {
+  /** Part of the transcription or the notes where the match is; null when it is in `detail`. */
+  excerpt: string | null
+}
+
+/** What GET /api/search finds besides people, whom the client searches on its own. */
+export interface SearchResults {
+  places: SearchHits<PlaceHit>
+  sources: SearchHits<SourceHit>
+  citations: SearchHits<CitationHit>
 }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { enumLabel } from '#shared/utils/labels'
-import { foldText } from '#shared/utils/names'
+import { matchesText } from '#shared/utils/search'
 
 /** Source selector; typing an unknown title offers to create the source in a modal. */
 const model = defineModel<string | null | undefined>()
@@ -18,13 +18,10 @@ const selected = computed({
  */
 const current = computed(() => (model.value ? sources.value.find(s => s.id === model.value) : undefined))
 
-const items = computed(() => {
-  const q = foldText(searchTerm.value)
-  return sources.value
-    .filter(s => !q || foldText(`${s.title} ${s.repositoryName ?? ''} ${s.callNumber ?? ''}`).includes(q))
-    .slice(0, 80)
-    .map(s => ({ value: s.id, label: s.title, description: [enumLabel('sourceKind', s.kind), s.repositoryName].filter(Boolean).join(' · ') }))
-})
+const items = computed(() => sources.value
+  .filter(s => matchesText([s.title, s.repositoryName, s.callNumber], searchTerm.value))
+  .slice(0, 80)
+  .map(s => ({ value: s.id, label: s.title, description: [enumLabel('sourceKind', s.kind), s.repositoryName].filter(Boolean).join(' · ') })))
 </script>
 
 <template>

@@ -1,11 +1,8 @@
 <script setup lang="ts">
 import type { NavigationMenuItem } from '@nuxt/ui'
-import { displayName } from '#shared/utils/names'
-import { lifeSpan } from '#shared/utils/format'
 
 useClerkLocale()
 const devBypass = import.meta.dev && useRuntimeConfig().public.devAuthBypass
-const { persons } = usePersons()
 // Loaded here for every screen: see useHomePersonId().
 useAppSettings()
 const route = useRoute()
@@ -50,22 +47,6 @@ const mainNav = computed<NavigationMenuItem[]>(() => sections.flatMap((section, 
   ...section.items.map(navItem)
 ]))
 const footerNav = computed<NavigationMenuItem[]>(() => [navItem(settingsItem)])
-
-const searchGroups = computed(() => [{
-  id: 'persons',
-  label: t('nav.searchPeople'),
-  items: persons.value.map(p => ({
-    id: p.id,
-    label: displayName(p),
-    suffix: lifeSpan(p),
-    icon: p.sex === 'female' ? 'i-lucide-user-round' : 'i-lucide-user',
-    to: `/people/${p.id}`
-  }))
-}, {
-  id: 'pages',
-  label: t('nav.goTo'),
-  items: [...sections.flatMap(s => s.items), settingsItem].map(item => ({ id: item.to, label: item.label, icon: item.icon, to: item.to }))
-}])
 </script>
 
 <template>
@@ -97,7 +78,7 @@ const searchGroups = computed(() => [{
       <template #default="{ collapsed }">
         <UDashboardSearchButton
           :collapsed="collapsed"
-          :label="t('nav.searchButton')"
+          :label="t('nav.search.button')"
           class="bg-elevated ring-accented"
         />
         <UNavigationMenu
@@ -142,11 +123,7 @@ const searchGroups = computed(() => [{
       </template>
     </UDashboardSidebar>
 
-    <UDashboardSearch
-      :groups="searchGroups"
-      :placeholder="t('nav.searchPlaceholder')"
-      :color-mode="false"
-    />
+    <AppSearch :pages="[...sections.flatMap(s => s.items), settingsItem]" />
 
     <slot />
   </UDashboardGroup>

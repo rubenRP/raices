@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import type { Person, PersonSummary } from '#shared/types/api'
+import type { Person, PersonListItem, PersonSummary } from '#shared/types/api'
 import { fuzzyDateSortKey } from '#shared/utils/dates'
 import { lifeSpan, vitalLine } from '#shared/utils/format'
-import { compareByName, foldText, matchesQuery } from '#shared/utils/names'
+import { compareByName, foldText } from '#shared/utils/names'
+import { matchedOtherName, matchesPerson } from '#shared/utils/search'
 
 const route = useRoute()
 const router = useRouter()
@@ -49,7 +50,7 @@ function birthKey(p: PersonSummary): number {
 const filtered = computed(() => {
   const folded = surname.value ? foldText(surname.value) : null
   const list = persons.value.filter(p =>
-    (!query.value || matchesQuery(p, query.value))
+    matchesPerson(p, query.value)
     && (!folded || foldText(p.surname1) === folded || foldText(p.surname2) === folded)
   )
   return sort.value === 'birth'
@@ -57,6 +58,12 @@ const filtered = computed(() => {
     : list
 })
 const visible = computed(() => filtered.value.slice(0, limit.value))
+
+/** Under the name: life span, and the other name that made the person match. */
+function detail(p: PersonListItem): string {
+  const otherName = matchedOtherName(p, query.value)
+  return [lifeSpan(p) || (p.living && t('people.living')), otherName && t('people.alsoNamed', { name: otherName })].filter(Boolean).join(' · ')
+}
 
 function vitals(p: PersonSummary): string {
   const birth = vitalLine(p.birth)
@@ -190,7 +197,7 @@ async function created(person: Person) {
               <PersonChip
                 :person="p"
                 :link="false"
-                :detail="lifeSpan(p) || (p.living ? t('people.living') : '')"
+                :detail="detail(p)"
                 class="flex-1"
               />
               <div class="hidden md:block min-w-0 max-w-[45%] text-right">

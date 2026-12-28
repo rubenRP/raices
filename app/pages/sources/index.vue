@@ -2,7 +2,7 @@
 import { SOURCE_KINDS, type SourceKind } from '#shared/constants/domain'
 import type { Repository } from '#shared/types/api'
 import { enumItems, enumLabel } from '#shared/utils/labels'
-import { foldText } from '#shared/utils/names'
+import { matchesText } from '#shared/utils/search'
 
 const route = useRoute()
 const router = useRouter()
@@ -33,13 +33,10 @@ const kindItems = [
   ...enumItems('sourceKind', SOURCE_KINDS)
 ]
 
-const filteredSources = computed(() => {
-  const q = foldText(search.value)
-  return sources.value.filter(s =>
-    (kindFilter.value === 'all' || s.kind === kindFilter.value)
-    && (!q || foldText([s.title, s.repositoryName, s.callNumber, s.author, s.coverage].filter(Boolean).join(' ')).includes(q))
-  )
-})
+const filteredSources = computed(() => sources.value.filter(s =>
+  (kindFilter.value === 'all' || s.kind === kindFilter.value)
+  && matchesText([s.title, s.repositoryName, s.callNumber, s.author, s.coverage], search.value)
+))
 
 const creatingSource = ref(false)
 

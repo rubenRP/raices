@@ -11,8 +11,14 @@ export default {
   media: 'Documentos y fotos',
   tasks: 'Tareas',
   settings: 'Ajustes',
-  searchButton: 'Buscar persona…',
-  searchPlaceholder: 'Busca por nombre o apellidos…',
-  searchPeople: 'Personas',
-  goTo: 'Ir a'
+  goTo: 'Ir a',
+  search: {
+    button: 'Buscar…',
+    placeholder: 'Busca personas, lugares, fuentes, transcripciones…',
+    citations: 'Citas y transcripciones',
+    groupCount: '{label} · {shown} de {total}',
+    searching: 'Buscando…',
+    noMatches: 'Nada coincide con «{query}».',
+    failed: 'No se ha podido buscar en lugares, fuentes y citas. Prueba otra vez.'
+  }
 }

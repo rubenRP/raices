@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { SelectMenuItem } from '@nuxt/ui'
 import type { Place, PlaceSuggestion } from '#shared/types/api'
-import { foldText } from '#shared/utils/names'
 import { isDefaultCountry, isSamePlace } from '#shared/utils/places'
+import { matchesText } from '#shared/utils/search'
 
 /**
  * Place selector. As you type it lists your saved places and suggestions from the map
@@ -62,9 +62,8 @@ function suggestionDetail(s: PlaceSuggestion): string {
 }
 
 const items = computed<SelectMenuItem[][]>(() => {
-  const q = foldText(searchTerm.value)
   const saved = places.value
-    .filter(p => p.id === model.value || !q || foldText(placeLabel(p)).includes(q))
+    .filter(p => p.id === model.value || matchesText([placeLabel(p)], searchTerm.value))
     .slice(0, 60)
   const current = places.value.find(p => p.id === model.value)
   if (current && !saved.includes(current)) saved.unshift(current)

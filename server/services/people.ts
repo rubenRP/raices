@@ -11,6 +11,7 @@ import type {
   GraphFamily,
   Person,
   PersonDetail,
+  PersonListItem,
   PersonName,
   PersonSummary,
   VitalSummary
@@ -128,6 +129,25 @@ export async function summariesByIds(db: Db, ids: string[]): Promise<Map<string,
 export async function listPersons(db: Db): Promise<PersonSummary[]> {
   const rows = await db.select().from(persons).orderBy(asc(persons.surname1), asc(persons.surname2), asc(persons.givenNames))
   return summarize(db, rows)
+}
+
+/**
+ * Everyone with their other names, for the pickers and the search. Apart from `listPersons()`
+ * because share links are built on that one, and these names must not reach them.
+ */
+export async function listPersonsWithNames(db: Db): Promise<PersonListItem[]> {
+  const [people, names] = await Promise.all([
+    listPersons(db),
+    db.select({ personId: personNames.personId, givenNames: personNames.givenNames, surname1: personNames.surname1, surname2: personNames.surname2 })
+      .from(personNames)
+      .orderBy(asc(personNames.createdAt))
+  ])
+  const byPerson = new Map<string, string[]>()
+  for (const { personId, givenNames, surname1, surname2 } of names) {
+    const name = [givenNames, surname1, surname2].map(part => part.trim()).filter(Boolean).join(' ')
+    if (name) byPerson.set(personId, [...byPerson.get(personId) ?? [], name])
+  }
+  return people.map(p => ({ ...p, otherNames: byPerson.get(p.id) ?? [] }))
 }
 
 export async function getPersonRow(db: Db, id: string): Promise<PersonRow> {

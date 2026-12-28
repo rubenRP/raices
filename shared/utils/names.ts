@@ -29,15 +29,9 @@ export function initials(p: NameParts): string {
   return (first + last).toUpperCase() || '?'
 }
 
-/** Lowercase without accents, for accent-insensitive search ("alvarez" finds "Álvarez"). */
+/** Lowercase without accents, to compare texts ("alvarez" is "Álvarez"). For searches, see search.ts. */
 export function foldText(text: string): string {
   return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
-}
-
-/** True when every word of the query appears in the person's names (any order, accent-insensitive). */
-export function matchesQuery(p: NameParts, query: string, extra: string[] = []): boolean {
-  const haystack = foldText([p.givenNames, p.surname1, p.surname2, p.nickname ?? '', ...extra].join(' '))
-  return foldText(query).split(/\s+/).filter(Boolean).every(word => haystack.includes(word))
 }
 
 /** Sort by surnames first, Spanish style (also fine for English names). */

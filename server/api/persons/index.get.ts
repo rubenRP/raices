@@ -1,3 +1,3 @@
-import { listPersons } from '~~/server/services/people'
+import { listPersonsWithNames } from '~~/server/services/people'
 
-export default defineEventHandler(async () => listPersons(await useDb()))
+export default defineEventHandler(async () => listPersonsWithNames(await useDb()))
