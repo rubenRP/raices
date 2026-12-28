@@ -1,32 +1,46 @@
+import { randomUUID } from 'node:crypto'
 import { createReadStream } from 'node:fs'
-import { mkdir, rm, rmdir, stat, writeFile } from 'node:fs/promises'
-import { dirname, join, normalize } from 'node:path'
+import { mkdir, rename, rm, rmdir, stat, writeFile } from 'node:fs/promises'
+import { dirname, join, resolve, sep } from 'node:path'
 import { Readable } from 'node:stream'
 
 /**
- * File storage. Production uses a private Vercel Blob store (BLOB_READ_WRITE_TOKEN, or BLOB_STORE_ID
- * with OIDC); local development without either keeps files under .data/uploads.
+ * File storage: a folder (NUXT_UPLOADS_DIR) on a server of your own, or a private Vercel Blob store
+ * (BLOB_READ_WRITE_TOKEN, or BLOB_STORE_ID with OIDC). Local development without any of them keeps
+ * files under .data/uploads.
  */
 export type StorageMode = 'blob' | 'local'
 
-const LOCAL_ROOT = '.data/uploads'
-
 export function storageMode(): StorageMode {
+  if (uploadsDir()) return 'local'
   if (blobToken() || blobStoreId()) return 'blob'
   if (import.meta.dev) return 'local'
-  throw appError(500, 'blobStoreMissing')
+  throw appError(500, 'storageMissing')
+}
+
+function localRoot(): string {
+  return resolve(uploadsDir() || '.data/uploads')
 }
 
 function localPath(pathname: string): string {
-  const path = normalize(join(LOCAL_ROOT, pathname))
-  if (!path.startsWith(normalize(LOCAL_ROOT))) throw appError(400, 'invalidPath')
+  const path = resolve(join(localRoot(), pathname))
+  if (!path.startsWith(localRoot() + sep)) throw appError(400, 'invalidPath')
   return path
 }
 
 export async function saveLocalFile(pathname: string, data: Uint8Array): Promise<void> {
   const path = localPath(pathname)
   await mkdir(dirname(path), { recursive: true })
-  await writeFile(path, data)
+  // Under another name until it is whole: files are named by their content, and a write cut short
+  // would leave half of one under the name of all of it.
+  const partial = `${path}.${randomUUID()}.part`
+  try {
+    await writeFile(partial, data)
+    await rename(partial, path)
+  } catch (error) {
+    await rm(partial, { force: true })
+    throw error
+  }
 }
 
 export async function readStoredFile(pathname: string): Promise<{ stream: ReadableStream, size: number | null } | null> {
@@ -51,5 +65,5 @@ export async function deleteStoredFile(pathname: string): Promise<void> {
   const path = localPath(pathname)
   await rm(path, { force: true })
   // Older uploads have their own media/<uuid>/ folder; drop it once empty (fails harmlessly otherwise).
-  if (dirname(path) !== normalize(join(LOCAL_ROOT, 'media'))) await rmdir(dirname(path)).catch(() => {})
+  if (dirname(path) !== join(localRoot(), 'media')) await rmdir(dirname(path)).catch(() => {})
 }

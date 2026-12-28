@@ -38,3 +38,39 @@ jobs:
 
       - name: Build the demo
         run: npm run build:demo
+
+  # The image and compose.yaml, started as docs/docker.md says.
+  docker:
+    runs-on: ubuntu-latest
+    env:
+      POSTGRES_PASSWORD: placeholder
+      NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_ZXhhbXBsZS5jbGVyay5hY2NvdW50cy5kZXYk
+      NUXT_CLERK_SECRET_KEY: sk_test_placeholder
+      NUXT_ALLOWED_EMAILS: someone@example.com
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Start
+        run: docker compose up --build --wait --wait-timeout 120
+
+      - name: The page has the key given when starting, and the API asks to sign in
+        run: |
+          curl -fsS http://localhost:3000/ | grep -q "$NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY"
+          test "$(curl -sS -o /dev/null -w '%{http_code}' http://localhost:3000/api/persons)" = 401
+
+      - name: The tables are there, and files can be written
+        run: |
+          timeout 30 sh -c 'until docker compose exec -T db psql -U raices -c "select count(*) from persons"; do sleep 1; done'
+          docker compose exec -T app sh -c 'touch /data/files/test && rm /data/files/test'
+
+      - name: It starts again with the same data
+        run: |
+          docker compose down
+          docker compose up --wait --wait-timeout 60
+          docker compose exec -T db psql -U raices -c "select count(*) from persons"
+
+      - name: Logs
+        if: failure()
+        run: docker compose logs

@@ -57,12 +57,15 @@ export default defineNuxtConfig({
     /** Local development only: skip Clerk on /api. Ignored in production builds. */
     devAuthBypass: false,
     /**
-     * Neon connection string (NUXT_DATABASE_URL, or DATABASE_URL as set by the Vercel–Neon integration;
-     * read at runtime in server/utils/env.ts). Empty in local development means "use embedded PGlite".
+     * Postgres connection string, Neon or any other (NUXT_DATABASE_URL, or DATABASE_URL as set by the
+     * Vercel–Neon integration; read at runtime in server/utils/env.ts). Empty in local development
+     * means "use embedded PGlite".
      */
     databaseUrl: '',
     /** Vercel Blob read-write token (NUXT_BLOB_TOKEN or BLOB_READ_WRITE_TOKEN). Empty locally means ".data/uploads". */
     blobToken: '',
+    /** Folder for uploaded files instead of Vercel Blob, on a server of your own (NUXT_UPLOADS_DIR). */
+    uploadsDir: '',
     public: {
       /** Mirrors devAuthBypass for the client route guard (NUXT_PUBLIC_DEV_AUTH_BYPASS). Dev only. */
       devAuthBypass: false

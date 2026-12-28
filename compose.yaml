@@ -1,0 +1,43 @@
+# Raíces on a server of your own: the app, its Postgres, and a volume for photos and documents.
+# The settings come from the .env file beside this one. See docs/docker.md.
+
+name: raices
+
+services:
+  app:
+    build: .
+    image: raices
+    restart: unless-stopped
+    ports:
+      # Only this machine reaches it by default: put a proxy with HTTPS in front.
+      - "${RAICES_LISTEN:-127.0.0.1:3000}:3000"
+    environment:
+      DATABASE_URL: postgres://raices:${POSTGRES_PASSWORD:?set it in .env}@db:5432/raices
+      NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY:?set it in .env}
+      NUXT_CLERK_SECRET_KEY: ${NUXT_CLERK_SECRET_KEY:?set it in .env}
+      NUXT_ALLOWED_EMAILS: ${NUXT_ALLOWED_EMAILS:?set it in .env}
+    volumes:
+      - files:/data/files
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: raices
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      POSTGRES_DB: raices
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      # Over TCP: while it sets itself up the first time, it only listens on its socket.
+      test: pg_isready -h 127.0.0.1 -U raices -d raices
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  db:
+  files:

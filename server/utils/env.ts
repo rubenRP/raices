@@ -6,6 +6,11 @@ export function databaseUrl(): string {
   return useRuntimeConfig().databaseUrl || process.env.DATABASE_URL || ''
 }
 
+/** Folder where a server of your own keeps the uploaded files (NUXT_UPLOADS_DIR), instead of a Blob store. */
+export function uploadsDir(): string {
+  return useRuntimeConfig().uploadsDir || ''
+}
+
 /** Read-write token of a Blob store connected the classic way. */
 export function blobToken(): string {
   return useRuntimeConfig().blobToken || process.env.BLOB_READ_WRITE_TOKEN || ''

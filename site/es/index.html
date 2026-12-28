@@ -138,18 +138,17 @@
         <div>
           <p class="label">Instalar</p>
           <h2 id="instalar-titulo">Monta tu propia copia</h2>
-          <p>Raíces funciona en Vercel, con Postgres en Neon, los archivos en un almacén privado de Vercel Blob y el acceso con Clerk. Necesitas una cuenta en cada uno; todo lo propio de tu copia va en variables de entorno.</p>
-          <p class="note">Es de un solo usuario: un árbol, y quien dejes entrar puede leerlo y editarlo entero. Por ahora no hay otras formas de alojarla.</p>
+          <p>Raíces funciona en tu propio servidor con Docker, con la base de datos y los archivos en él, o en Vercel, con Postgres en Neon y los archivos en un almacén privado de Vercel Blob. En los dos casos el acceso va con Clerk, y todo lo propio de tu copia, en variables de entorno.</p>
+          <p class="note">Es de un solo usuario: un árbol, y quien dejes entrar puede leerlo y editarlo entero.</p>
         </div>
         <div>
           <ol class="lines">
-            <li><span>Haz un fork del repositorio e impórtalo como proyecto de Vercel.</span></li>
-            <li><span>Añade una base de datos de Neon y un almacén de Vercel Blob <strong>privado</strong>.</span></li>
-            <li><span>Crea una aplicación de Clerk con acceso por código al email y añade sus claves.</span></li>
-            <li><span>Pon tu email en <code class="mono">NUXT_ALLOWED_EMAILS</code>.</span></li>
-            <li><span>Despliega. Las migraciones se ejecutan antes de cada build.</span></li>
+            <li><span>Clona el repositorio en una máquina con Docker.</span></li>
+            <li><span>Crea una aplicación de Clerk con acceso por código al email.</span></li>
+            <li><span>Pon sus claves, tu email y una contraseña para la base de datos en <code class="mono">.env</code>.</span></li>
+            <li><span>Ejecuta <code class="mono">docker compose up -d --build</code>.</span></li>
           </ol>
-          <p class="note">La <a href="https://github.com/rubenRP/raices/blob/main/docs/deployment.md">guía de despliegue</a> (en inglés) explica cada paso y cada variable.</p>
+          <p class="note">Lee la guía (en inglés) de <a href="https://github.com/rubenRP/raices/blob/main/docs/docker.md">Docker</a>, con las copias de seguridad y tu propio dominio, o la de <a href="https://github.com/rubenRP/raices/blob/main/docs/deployment.md">Vercel</a>.</p>
         </div>
       </div>
     </section>

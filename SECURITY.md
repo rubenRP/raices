@@ -33,12 +33,14 @@ Only the latest commit on `main` gets security fixes. Keep your copy up to date.
 - **Everyone who gets in is trusted**: Raíces is single-user. Any allowed account can read,
   change and delete the whole tree; several emails on the list share one tree with equal rights.
 - **Pages** are a client-side app with no data in them. All data comes through `/api`.
-- **Files** live in a private Vercel Blob store. The browser uploads them straight to the store
-  with a short-lived token that `/api` issues after the same check, for content-hash paths only.
+- **Files** live in a private Vercel Blob store, or in a folder of your own server
+  (`NUXT_UPLOADS_DIR`). The browser uploads them straight to the store with a short-lived token that
+  `/api` issues after the same check, for content-hash paths only, or to the server through `/api`.
   They are read only through `GET /api/media/:id/file`, again after the check, or through a share
-  link that shows them, and Blob URLs are never sent to the browser. Images and PDFs are shown inline; any other type is forced to
-  download, with `Content-Security-Policy: default-src 'none'; sandbox`, so an uploaded HTML or
-  SVG file cannot run scripts in the app.
+  link that shows them, and Blob URLs are never sent to the browser. Images and PDFs are shown
+  inline; any other type is forced to download, with
+  `Content-Security-Policy: default-src 'none'; sandbox`, so an uploaded HTML or SVG file cannot
+  run scripts in the app.
 - **Living people** are hidden from the GEDCOM export and from share links unless the user asks to
   include them.
 - **Development**: `NUXT_DEV_AUTH_BYPASS` skips the sign-in only in development builds;
@@ -58,9 +60,9 @@ Only the latest commit on `main` gets security fixes. Keep your copy up to date.
 ## Out of scope
 
 - Anything an allowed user can do to the tree: they own it.
-- Mistakes in your own deployment, such as a public Blob store, an allowlist with emails you do
-  not control, or a `DATABASE_URL` in Vercel's Preview environment (see
-  [docs/deployment.md](docs/deployment.md)).
+- Mistakes in your own deployment, such as a public Blob store, a database open to the
+  internet, an allowlist with emails you do not control, or a `DATABASE_URL` in Vercel's Preview
+  environment (see [docs/deployment.md](docs/deployment.md)).
 - Vulnerabilities in Clerk, Vercel, Neon or a dependency: report them upstream. Tell us if
   Raíces needs an update because of one.
 - Denial of service through sheer volume of requests. Rate limiting is left to the host.

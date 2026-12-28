@@ -1,6 +1,8 @@
-# Deployment
+# Deployment on Vercel
 
-Raíces runs on Vercel, with Postgres on Neon, files in a private Vercel Blob store and sign-in
+To run Raíces on a server of your own instead, see [docker.md](docker.md).
+
+On Vercel, Raíces runs with Postgres on Neon, files in a private Vercel Blob store and sign-in
 through Clerk. Everything specific to your copy (database, storage, keys, who may sign in, the
 domain) lives in environment variables, so you deploy the repository as it is.
 

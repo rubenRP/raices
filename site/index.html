@@ -138,18 +138,17 @@
         <div>
           <p class="label">Self-host</p>
           <h2 id="self-host-title">Run your own copy</h2>
-          <p>Raíces runs on Vercel, with Postgres on Neon, files in a private Vercel Blob store and sign-in through Clerk. You need an account on each; everything specific to your copy lives in environment variables.</p>
-          <p class="note">It is single-user: one tree, and whoever you let in can read and edit all of it. Other hosting setups are not supported yet.</p>
+          <p>Raíces runs on a server of your own with Docker, with the database and the files on it, or on Vercel, with Postgres on Neon and files in a private Vercel Blob store. Either way, sign-in goes through Clerk, and everything specific to your copy lives in environment variables.</p>
+          <p class="note">It is single-user: one tree, and whoever you let in can read and edit all of it.</p>
         </div>
         <div>
           <ol class="lines">
-            <li><span>Fork the repository and import it as a Vercel project.</span></li>
-            <li><span>Add a Neon database and a <strong>private</strong> Vercel Blob store.</span></li>
-            <li><span>Create a Clerk application with email code sign-in and add its keys.</span></li>
-            <li><span>Set <code class="mono">NUXT_ALLOWED_EMAILS</code> to your email.</span></li>
-            <li><span>Deploy. Migrations run before every build.</span></li>
+            <li><span>Clone the repository, on a machine with Docker.</span></li>
+            <li><span>Create a Clerk application with email code sign-in.</span></li>
+            <li><span>Put its keys, your email and a database password in <code class="mono">.env</code>.</span></li>
+            <li><span>Run <code class="mono">docker compose up -d --build</code>.</span></li>
           </ol>
-          <p class="note"><a href="https://github.com/rubenRP/raices/blob/main/docs/deployment.md">Read the deployment guide</a> for each step and every variable.</p>
+          <p class="note">Read the guide for <a href="https://github.com/rubenRP/raices/blob/main/docs/docker.md">Docker</a>, with backups and your own domain, or the one for <a href="https://github.com/rubenRP/raices/blob/main/docs/deployment.md">Vercel</a>.</p>
         </div>
       </div>
     </section>
