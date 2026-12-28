@@ -258,7 +258,7 @@ const namesRef = ref<{ start: (name: null) => void } | null>(null)
 const galleryRef = ref<{ upload: () => void } | null>(null)
 const tasksRef = ref<{ start: (task: null) => void } | null>(null)
 
-/* ------------------------ completing from the home page ----------------------- */
+/* ------------------------- opening a form from a link ------------------------ */
 
 /** The person's own event of the first of `types` found: birth before baptism, as in summaries. */
 function principalEvent(...types: EventType[]): EventView | undefined {
@@ -284,6 +284,15 @@ function complete(check: CompletenessCheck) {
   if (check === 'father' || check === 'mother') return addParent(check, 'biological')
   citationsRef.value?.start()
 }
+
+// /people/:id?event=<id> (from a consistency warning) opens that event once the person is loaded.
+watch([detail, () => route.query.event], async ([loaded, eventId]) => {
+  if (loaded?.person.id !== id.value || typeof eventId !== 'string') return
+  await navigateTo({ query: { ...route.query, event: undefined } }, { replace: true })
+  await nextTick()
+  const event = loaded.events.find(e => e.id === eventId)
+  if (event) editEvent(event)
+}, { immediate: true })
 
 // /people/:id?complete=birth (from the home page) opens that form once the person is loaded.
 watch([detail, () => route.query.complete], async ([loaded, check]) => {
@@ -366,6 +375,8 @@ watch([detail, () => route.query.complete], async ([loaded, check]) => {
         :person="person"
         :home="isHome"
       />
+
+      <ConsistencyOfPerson :person-id="id" />
 
       <div class="grid lg:grid-cols-[minmax(0,1fr)_20rem] gap-x-12 gap-y-10 items-start">
         <!-- Main column -->

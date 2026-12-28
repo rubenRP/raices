@@ -182,6 +182,8 @@ const maxSurname = computed(() => Math.max(1, ...(stats.value?.surnames.map(s =>
           </PersonSection>
         </div>
 
+        <ConsistencyPanel />
+
         <CompletenessPanel />
 
         <PersonSection :title="t('home.recentlyChanged')">

@@ -21,6 +21,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ edit: [EventView], remove: [EventView], cite: [EventView] }>()
 const { t, locale } = useI18n()
+const roleLabel = useRoleLabel()
 
 const NO_AGE = new Set(['birth', 'baptism'])
 
@@ -29,12 +30,6 @@ function roleOf(event: EventView): ParticipantRole | null {
   const own = event.participants.filter(p => p.personId === props.person.id)
   if (own.some(p => p.role === 'principal')) return 'principal'
   return own[0]?.role ?? null
-}
-
-function roleLabel(role: ParticipantRole): string {
-  if (role === 'godparent' && props.person.sex === 'female') return t('events.timeline.godmother')
-  if (role === 'godparent' && props.person.sex === 'male') return t('events.timeline.godfather')
-  return enumLabel('participantRole', role)
 }
 
 function partnerName(event: EventView): string | null {
@@ -61,7 +56,7 @@ const items = computed(() => props.events.map((event) => {
   let subtitle: string | null = null
   if (!own && role) {
     const who = principals(event) || (event.familyPartnerIds.length ? t('events.timeline.aCouple') : '')
-    const params = { role: roleLabel(role), event: typeLabel.toLowerCase(), who }
+    const params = { role: roleLabel(role, props.person.sex), event: typeLabel.toLowerCase(), who }
     subtitle = who ? t('events.timeline.asParticipantOf', params) : t('events.timeline.asParticipant', params)
   }
   const age = own && !NO_AGE.has(event.type) ? approximateAge(props.person.birth?.date, event.date) : null

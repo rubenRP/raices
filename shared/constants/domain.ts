@@ -71,6 +71,13 @@ export type TaskPriority = (typeof TASK_PRIORITIES)[number]
 export const COMPLETENESS_CHECKS = ['birth', 'birthPlace', 'father', 'mother', 'death', 'deathPlace', 'occupation', 'source'] as const
 export type CompletenessCheck = (typeof COMPLETENESS_CHECKS)[number]
 
+/** Facts that contradict each other or are very unlikely. What cannot be true comes first. */
+export const CONSISTENCY_CHECKS = [
+  'beforeBirth', 'afterDeath', 'burialBeforeDeath', 'bornAfterChild', 'childAfterDeath', 'livingWithDeath', 'futureDate',
+  'parentTooYoung', 'parentTooOld', 'siblingsTooClose', 'marriedTooYoung', 'diedTooOld', 'livingTooOld'
+] as const
+export type ConsistencyCheck = (typeof CONSISTENCY_CHECKS)[number]
+
 /** What a share link shows: the interactive tree around a person, or that person's page. */
 export const SHARE_KINDS = ['tree', 'person'] as const
 export type ShareKind = (typeof SHARE_KINDS)[number]

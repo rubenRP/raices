@@ -179,6 +179,20 @@ export function ahnentafel(index: TreeIndex, focusId: string, generations: numbe
   return { slots, repeats, firstSlot }
 }
 
+/** How far up the home person's ancestors come before everyone else in the lists of the home page. */
+const RANKED_GENERATIONS = 12
+
+/** Lowest ahnentafel number of the home person and of each of their ancestors. */
+export function homeLine(index: TreeIndex, homePersonId: string | null): Map<string, number> {
+  const numbers = new Map<string, number>()
+  if (!homePersonId) return numbers
+  const { slots } = ahnentafel(index, homePersonId, RANKED_GENERATIONS, { expandRepeats: false })
+  for (const [n, personId] of [...slots].sort((a, b) => a[0] - b[0])) {
+    if (!numbers.has(personId)) numbers.set(personId, n)
+  }
+  return numbers
+}
+
 /** True when `personId` is already `n` or one of its descendants down to the focus (a cycle). */
 function inLineage(slots: Map<number, string>, n: number, personId: string): boolean {
   for (let k = n; k >= 1; k = Math.floor(k / 2)) {

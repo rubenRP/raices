@@ -28,7 +28,7 @@ export function useAppSettings() {
   }
   async function setHomePerson(homePersonId: string | null) {
     await saveSettings({ homePersonId })
-    await refreshNuxtData('completeness')
+    await refreshNuxtData(['completeness', 'consistency'])
   }
   return { settings: data, defaultCountry, saveSettings, setHomePerson, refresh }
 }
@@ -44,5 +44,5 @@ export function useHomePersonId() {
 
 /** Refetch the shared lists after a change to people, families, events or citations. */
 export async function invalidateTree() {
-  await refreshNuxtData(['persons', 'graph', 'stats', 'completeness'])
+  await refreshNuxtData(['persons', 'graph', 'stats', 'completeness', 'consistency'])
 }
