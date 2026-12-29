@@ -5,8 +5,14 @@ import { gzipSync } from 'node:zlib'
 import { addComponent, addImports, addPlugin, addVitePlugin, createResolver, defineNuxtModule } from '@nuxt/kit'
 import { sortRoutes, toRoute } from './runtime/backend/router'
 
-/** Routes the demo cannot serve: it keeps no files. runtime/backend/index.ts answers the upload ones. */
-const FILE_ROUTES = new Set([
+/**
+ * Routes the demo cannot serve: it keeps no files, and has no sign-in. runtime/backend/index.ts
+ * answers the upload ones.
+ */
+const LEFT_OUT_ROUTES = new Set([
+  'session/index.get.ts',
+  'session/index.post.ts',
+  'session/index.delete.ts',
   'media/upload.post.ts',
   'media/upload-config.get.ts',
   'media/local-upload.post.ts',
@@ -35,10 +41,11 @@ export default defineNuxtModule({
     const { resolve } = createResolver(import.meta.url)
     const { rootDir } = nuxt.options
 
-    // Clerk is left out of the modules (nuxt.config.ts): stand-ins for what the app uses of it.
+    // modules/clerk.ts leaves Clerk out. useSignInMode() keeps the app from using it here, but what it
+    // names has to exist.
     addImports(['useAuth', 'useClerk', 'updateClerkOptions'].map(name => ({ name, from: resolve('runtime/clerk') })))
-    addComponent({ name: 'UserButton', filePath: resolve('runtime/DemoBadge.vue') })
-    for (const name of ['SignIn', 'SignOutButton']) addComponent({ name, filePath: resolve('runtime/DemoNothing.vue') })
+    for (const name of ['SignIn', 'UserButton']) addComponent({ name, filePath: resolve('runtime/DemoNothing.vue') })
+    nuxt.options.alias['#clerk-plugin'] = resolve('runtime/clerk')
 
     addPlugin({ src: resolve('runtime/plugin'), mode: 'client', order: -50 })
     nuxt.hook('app:resolve', (app) => {
@@ -76,7 +83,7 @@ export default defineNuxtModule({
         if (id === '\0virtual:demo-routes') {
           const files = readdirSync(apiDir, { recursive: true, encoding: 'utf8' })
             .map(file => file.replaceAll('\\', '/'))
-            .filter(file => file.endsWith('.ts') && !FILE_ROUTES.has(file))
+            .filter(file => file.endsWith('.ts') && !LEFT_OUT_ROUTES.has(file))
           const routes = sortRoutes(files.map(file => ({ ...toRoute(file), file })))
           return [
             ...routes.map((route, i) => `import handler${i} from ${JSON.stringify(`demo-route:${route.file}`)}`),

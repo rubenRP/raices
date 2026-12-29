@@ -33,7 +33,7 @@ export default {
   account: {
     title: 'Account',
     description: 'Raíces only accepts the accounts on the server’s list of authorized emails.',
-    signOut: 'Sign out'
+    descriptionPassword: 'You sign in with the server’s password (NUXT_PASSWORD). Changing it closes every session.'
   },
   gedcomImport: {
     title: 'Import GEDCOM',

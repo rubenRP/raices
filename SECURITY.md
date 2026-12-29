@@ -21,17 +21,27 @@ Only the latest commit on `main` gets security fixes. Keep your copy up to date.
 
 ## Security model
 
-- **Who gets in**: every `/api` request needs a Clerk session whose user has a verified email on
-  `NUXT_ALLOWED_EMAILS`, except the share links below. An empty list lets nobody in. The decision
-  is cached per user for up to ten minutes.
+- **Who gets in**: every `/api` request needs a session, except the share links below and
+  `/api/session`, which signs in and out. A copy uses one of two ways to sign in, chosen by whether
+  Clerk's publishable key is set:
+  - **Password** (`NUXT_PASSWORD`, at least 12 characters). The session is a cookie sealed with a key
+    made from the password and `NUXT_SESSION_SECRET`: `HttpOnly`, `SameSite=Lax`, `Secure` over
+    HTTPS, and valid for 30 days. Changing either variable closes every session; signing out only
+    forgets the cookie of that browser. Without both variables nobody gets in. After 10 wrong
+    passwords in 15 minutes an address has to wait, and after 100 everyone does, though sessions
+    already open go on. The address is the last one in `X-Forwarded-For`, so without a proxy in
+    front it can be made up, and only the second limit holds.
+  - **Clerk**: the user needs a verified email on `NUXT_ALLOWED_EMAILS`. An empty list lets nobody
+    in. The decision is cached per user for up to ten minutes. The password does nothing here.
 - **Share links** are the only way in without a session. `GET /api/shared/:token` and
   `GET /api/shared/:token/media/:id` are matched by their whole path, and the token is 128 random
   bits. They answer with the people drawn in one tree, or with one person's page, and with the
   files that it shows. What a link leaves out (living people, files, notes) is removed on the
   server. A withdrawn link stops working at once, though a browser may keep a file it already
   loaded for up to an hour. Links do not expire, and anyone who has one can pass it on.
-- **Everyone who gets in is trusted**: Raíces is single-user. Any allowed account can read,
-  change and delete the whole tree; several emails on the list share one tree with equal rights.
+- **Everyone who gets in is trusted**: Raíces is single-user. Whoever has the
+  password, or an allowed account, can read, change and delete the whole tree; several emails on the
+  list share one tree with equal rights.
 - **Pages** are a client-side app with no data in them. All data comes through `/api`.
 - **Files** live in a private Vercel Blob store, or in a folder of your own server
   (`NUXT_UPLOADS_DIR`). The browser uploads them straight to the store with a short-lived token that
@@ -48,7 +58,8 @@ Only the latest commit on `main` gets security fixes. Keep your copy up to date.
 
 ## In scope
 
-- Reaching data or files without a session on the allowlist, or getting around the allowlist.
+- Reaching data or files without a session, or getting around the password, its limits or the
+  allowlist.
 - Reading, replacing or listing stored files other than through the app, or leaking Blob URLs.
 - Script injection through names, notes, transcriptions, imported GEDCOM files or uploaded
   files.
@@ -61,8 +72,9 @@ Only the latest commit on `main` gets security fixes. Keep your copy up to date.
 
 - Anything an allowed user can do to the tree: they own it.
 - Mistakes in your own deployment, such as a public Blob store, a database open to the
-  internet, an allowlist with emails you do not control, or a `DATABASE_URL` in Vercel's Preview
+  internet, a password that is easy to guess, an allowlist with emails you do not control, or a `DATABASE_URL` in Vercel's Preview
   environment (see [docs/deployment.md](docs/deployment.md)).
 - Vulnerabilities in Clerk, Vercel, Neon or a dependency: report them upstream. Tell us if
   Raíces needs an update because of one.
-- Denial of service through sheer volume of requests. Rate limiting is left to the host.
+- Denial of service through sheer volume of requests. Apart from the
+  sign-in, rate limiting is left to the host.

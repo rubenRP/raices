@@ -32,7 +32,7 @@ export default {
   account: {
     title: 'Cuenta',
     description: 'Raíces solo admite las cuentas de la lista de emails autorizados del servidor.',
-    signOut: 'Cerrar sesión'
+    descriptionPassword: 'Se entra con la contraseña del servidor (NUXT_PASSWORD). Al cambiarla se cierran todas las sesiones.'
   },
   gedcomImport: {
     title: 'Importar GEDCOM',

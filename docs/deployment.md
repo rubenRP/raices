@@ -2,8 +2,8 @@
 
 To run Raíces on a server of your own instead, see [docker.md](docker.md).
 
-On Vercel, Raíces runs with Postgres on Neon, files in a private Vercel Blob store and sign-in
-through Clerk. Everything specific to your copy (database, storage, keys, who may sign in, the
+On Vercel, Raíces runs with Postgres on Neon, files in a private Vercel Blob store and sign-in with
+a password or through Clerk. Everything specific to your copy (database, storage, keys, who may sign in, the
 domain) lives in environment variables, so you deploy the repository as it is.
 
 ## 1. Vercel project
@@ -40,7 +40,25 @@ Newer stores set only `BLOB_STORE_ID` and authenticate with the function's OIDC 
 larger than the 4.5 MB function limit work) and are only served through the app, after the session
 check or through a share link that includes them.
 
-## 4. Sign-in (Clerk)
+## 4. Sign-in
+
+There are two ways, and the publishable key of Clerk decides: when it is set, Clerk is used and
+the password is not.
+
+### With a password
+
+Add these to Vercel:
+
+- `NUXT_PASSWORD`: the password you will sign in with, 12 characters or more.
+- `NUXT_SESSION_SECRET`: seals the sessions, 32 characters or more. Make it with
+  `openssl rand -hex 32`.
+
+**Without both, nobody can use the app.** Changing either one and deploying again closes every
+session. Otherwise a session lasts 30 days.
+
+### With Clerk
+
+Clerk sends you a code by email to sign in.
 
 1. In the [Clerk dashboard](https://dashboard.clerk.com), create an application. Under **User &
    authentication → Email**, choose **Email verification code** both to verify at sign-up and
@@ -64,7 +82,7 @@ your DNS provider.
 
 ## 6. Check
 
-Open your domain, sign in with the email code, and add yourself as the first person. Then, on
+Open your domain, sign in, and add yourself as the first person. Then, on
 your page, use «Definir como persona raíz» ("Set as root person"), and pick the default country
 for your places in Settings.
 
@@ -74,9 +92,11 @@ for your places in Settings.
 |----------|--------------------|----------|
 | `DATABASE_URL` | Neon (integration or manual) | yes |
 | `BLOB_STORE_ID` or `BLOB_READ_WRITE_TOKEN` | Vercel Blob (private store) | yes, one of them |
-| `NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Clerk production instance | yes |
-| `NUXT_CLERK_SECRET_KEY` | Clerk production instance | yes |
-| `NUXT_ALLOWED_EMAILS` | Your email(s) | yes |
+| `NUXT_PASSWORD` | You choose it | to sign in with a password |
+| `NUXT_SESSION_SECRET` | `openssl rand -hex 32` | to sign in with a password |
+| `NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Clerk production instance | to sign in with Clerk |
+| `NUXT_CLERK_SECRET_KEY` | Clerk production instance | to sign in with Clerk |
+| `NUXT_ALLOWED_EMAILS` | Your email(s) | to sign in with Clerk |
 
 ## Backups
 

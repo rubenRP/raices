@@ -2,7 +2,9 @@
 import type { NavigationMenuItem } from '@nuxt/ui'
 
 useClerkLocale()
-const devBypass = import.meta.dev && useRuntimeConfig().public.devAuthBypass
+const signInMode = useSignInMode()
+const signOut = useSignOut()
+const isDemo = useRuntimeConfig().public.demo
 // Loaded here for every screen: see useHomePersonId().
 useAppSettings()
 const route = useRoute()
@@ -110,12 +112,24 @@ const footerNav = computed<NavigationMenuItem[]>(() => [navItem(settingsItem)])
           :class="collapsed ? 'flex-col' : 'justify-between'"
         >
           <ClientOnly>
-            <UserButton v-if="!devBypass" />
+            <UserButton v-if="signInMode === 'clerk'" />
+            <UTooltip
+              v-else-if="signInMode === 'password'"
+              :text="t('auth.signOut')"
+            >
+              <UButton
+                icon="i-lucide-log-out"
+                :aria-label="t('auth.signOut')"
+                color="neutral"
+                variant="ghost"
+                @click="signOut"
+              />
+            </UTooltip>
             <UBadge
               v-else
-              color="warning"
+              :color="isDemo ? 'primary' : 'warning'"
               variant="subtle"
-              label="Dev"
+              :label="isDemo ? 'Demo' : 'Dev'"
             />
           </ClientOnly>
           <UColorModeButton />

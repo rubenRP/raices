@@ -1,6 +1,6 @@
 declare module 'h3' {
   interface H3EventContext {
-    /** Clerk user id of the allowed user, set by server/middleware/02.access.ts. */
+    /** Who is signed in, set by server/middleware/02.access.ts: a Clerk user id, or `owner` with the password. */
     userId?: string
   }
 }

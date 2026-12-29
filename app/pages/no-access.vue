@@ -1,6 +1,7 @@
 <script setup lang="ts">
 definePageMeta({ layout: false })
 const { t } = useI18n()
+const signOut = useSignOut()
 useHead({ title: () => t('common.pageTitle', { title: t('auth.noAccessTitle') }) })
 </script>
 
@@ -13,14 +14,11 @@ useHead({ title: () => t('common.pageTitle', { title: t('auth.noAccessTitle') })
       class="max-w-md"
     >
       <template #actions>
-        <ClientOnly>
-          <SignOutButton redirect-url="/login">
-            <UButton
-              :label="t('auth.switchAccount')"
-              icon="i-lucide-log-out"
-            />
-          </SignOutButton>
-        </ClientOnly>
+        <UButton
+          :label="t('auth.switchAccount')"
+          icon="i-lucide-log-out"
+          @click="signOut"
+        />
       </template>
     </UEmpty>
   </div>

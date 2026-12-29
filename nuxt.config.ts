@@ -20,7 +20,7 @@ const demo = process.env.RAICES_DEMO === 'true'
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
-  modules: ['@nuxt/eslint', '@nuxt/ui', ...(demo ? [] : ['@clerk/nuxt']), '@nuxtjs/i18n'],
+  modules: ['@nuxt/eslint', '@nuxt/ui', '@nuxtjs/i18n'],
 
   // Apart from the normal build, whose types and output it would overwrite.
   ...(demo && { buildDir: '.nuxt/demo', nitro: { output: { dir: '.output/demo' } } }),
@@ -52,9 +52,13 @@ export default defineNuxtConfig({
   css: ['~/assets/css/main.css'],
 
   runtimeConfig: {
-    /** Comma-separated list of emails allowed to use the app. Empty means nobody (fail closed). */
+    /**
+     * Comma-separated list of emails allowed to use the app, when people sign in with Clerk. Empty
+     * means nobody (fail closed). Without Clerk they use the password in NUXT_PASSWORD, which is
+     * read in server/utils/env.ts.
+     */
     allowedEmails: '',
-    /** Local development only: skip Clerk on /api. Ignored in production builds. */
+    /** Local development only: skip the sign-in on /api. Ignored in production builds. */
     devAuthBypass: false,
     /**
      * Postgres connection string, Neon or any other (NUXT_DATABASE_URL, or DATABASE_URL as set by the
@@ -68,7 +72,8 @@ export default defineNuxtConfig({
     uploadsDir: '',
     public: {
       /** Mirrors devAuthBypass for the client route guard (NUXT_PUBLIC_DEV_AUTH_BYPASS). Dev only. */
-      devAuthBypass: false
+      devAuthBypass: false,
+      demo
     }
   },
 
@@ -89,14 +94,6 @@ export default defineNuxtConfig({
       // rendering nothing at runtime.
       vueCompilerOptions: { checkUnknownComponents: true }
     }
-  },
-
-  clerk: {
-    signInUrl: '/login',
-    signUpUrl: '/login',
-    signInFallbackRedirectUrl: '/',
-    signUpFallbackRedirectUrl: '/',
-    skipServerMiddleware: true
   },
 
   eslint: {

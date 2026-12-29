@@ -27,8 +27,9 @@ Raíces is young. It holds its author's tree every day, and you can run your own
 - It is **single-user**: one tree, and whoever signs in sees and edits all of it. There are no
   roles. Other people can only look, at what you [share by link](#features).
 - It runs with **Docker** on your own server, database and files included, or on **Vercel**, with
-  Postgres on Neon and files in Vercel Blob. Either way, sign-in goes through Clerk. The author's
-  copy runs on Vercel; Docker support is newer.
+  Postgres on Neon and files in Vercel Blob. Either way, you sign in with a password, or through
+  Clerk if you prefer. The author's copy runs on Vercel with Clerk; Docker and the password are
+  newer.
 
 ## Features
 
@@ -110,9 +111,10 @@ The screenshots show the fictional family in [examples/](#try-it-with-an-example
 A family tree holds other people's data, much of it about people still alive. Raíces is built
 to keep it private:
 
-- **Access**: every API call needs a Clerk session whose email is on the server's allowlist
-  (`NUXT_ALLOWED_EMAILS`). An empty list lets nobody in, so a Clerk instance shared with other
-  apps is safe to use. The one exception is what you share by link.
+- **Access**: every API call needs a session, opened with the server's password or through Clerk.
+  With Clerk, the email also has to be on the server's allowlist (`NUXT_ALLOWED_EMAILS`), so an
+  instance shared with other apps is safe to use. Without a password or an allowlist, nobody gets
+  in. The one exception is what you share by link.
 - **Share links**: nothing is shared until you create a link. Whoever has it can open it and pass
   it on, so treat it like the data it shows. It gives access to the people drawn in that tree, or
   to that person's page, and to nothing else. Settings lists every link, to withdraw one or all
@@ -151,8 +153,8 @@ marriage, research tasks and a living person.
 
 ## Self-hosting
 
-There are two ways, and both need a [Clerk](https://clerk.com) account for the sign-in. Create an
-application there with email code sign-in, and keep its keys at hand.
+There are two ways. In both you sign in with a password of your own, or, if you would rather have
+codes by email, through a [Clerk](https://clerk.com) application.
 
 ### Docker
 
@@ -160,7 +162,7 @@ On a server of your own, with the database and the files on it:
 
 ```bash
 git clone https://github.com/rubenRP/raices.git && cd raices
-cp .env.example .env   # add the Clerk keys, your email and a database password
+cp .env.example .env   # set your password, a secret and a database password
 docker compose up -d --build
 ```
 
@@ -173,9 +175,8 @@ You also need accounts on [Vercel](https://vercel.com) and [Neon](https://neon.t
 
 1. Fork this repository and import it as a Vercel project.
 2. Add a Neon database and a **private** Vercel Blob store to the project.
-3. Add the keys of your Clerk application.
-4. Set `NUXT_ALLOWED_EMAILS` to your email.
-5. Deploy. Migrations run before every build.
+3. Set `NUXT_PASSWORD` and `NUXT_SESSION_SECRET`, or the Clerk keys and `NUXT_ALLOWED_EMAILS`.
+4. Deploy. Migrations run before every build.
 
 [docs/deployment.md](docs/deployment.md) walks through each step and lists every environment
 variable.
@@ -195,7 +196,8 @@ npm run dev
 
 Without `DATABASE_URL` the app uses an embedded PGlite database in `.data/pglite`, migrated on
 first use. Without `BLOB_STORE_ID` or `BLOB_READ_WRITE_TOKEN`, uploads go to `.data/uploads`.
-Without Clerk keys, Clerk runs in keyless mode with a temporary development instance.
+To try the sign-in, leave the bypass out and set `NUXT_PASSWORD` and `NUXT_SESSION_SECRET`, or the
+keys of a Clerk development instance.
 
 Do not point a local `.env` at your production database unless you mean to change it.
 
@@ -215,7 +217,7 @@ npm run db:migrate   # apply migrations (to DATABASE_URL, or to local PGlite)
 | Layer | Technology |
 |-------|------------|
 | App | Nuxt 4 (client-side SPA + Nitro API), Vue 3, Nuxt UI 4, Tailwind 4, @nuxtjs/i18n |
-| Auth | Clerk (email code), plus an email allowlist checked on every API call |
+| Auth | A password and a sealed session cookie, or Clerk (email code) plus an email allowlist; checked on every API call |
 | Data | Postgres, on Neon or your own, via Drizzle ORM; embedded PGlite for local development and tests |
 | Files | Vercel Blob (private store, direct browser uploads), or a folder of the server |
 | Charts | Custom SVG layouts, d3-zoom, Leaflet with OpenStreetMap tiles |

@@ -13,9 +13,12 @@ services:
       - "${RAICES_LISTEN:-127.0.0.1:3000}:3000"
     environment:
       DATABASE_URL: postgres://raices:${POSTGRES_PASSWORD:?set it in .env}@db:5432/raices
-      NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY:?set it in .env}
-      NUXT_CLERK_SECRET_KEY: ${NUXT_CLERK_SECRET_KEY:?set it in .env}
-      NUXT_ALLOWED_EMAILS: ${NUXT_ALLOWED_EMAILS:?set it in .env}
+      # Sign-in: the password and the secret, or else the three of Clerk. The log says if they are missing.
+      NUXT_PASSWORD: ${NUXT_PASSWORD:-}
+      NUXT_SESSION_SECRET: ${NUXT_SESSION_SECRET:-}
+      NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY:-}
+      NUXT_CLERK_SECRET_KEY: ${NUXT_CLERK_SECRET_KEY:-}
+      NUXT_ALLOWED_EMAILS: ${NUXT_ALLOWED_EMAILS:-}
     volumes:
       - files:/data/files
     depends_on:
