@@ -5,8 +5,9 @@ const CACHE_MS = 10 * 60 * 1000
 const decisions = new Map<string, { allowed: boolean, expires: number }>()
 
 /**
- * Every /api route requires a Clerk session whose user has an email on NUXT_ALLOWED_EMAILS, except
- * what a share link shows (/api/shared/:token), where the token in the link is the permission.
+ * Every /api route requires a session: with Clerk, of a user with an email on NUXT_ALLOWED_EMAILS;
+ * without it, one opened with the password. The exceptions are what a share link shows
+ * (/api/shared/:token), where the token in the link is the permission, and signing in and out.
  * Pages are a client-side SPA; the data behind them is only reachable through these routes.
  */
 export default defineEventHandler(async (event) => {
@@ -15,6 +16,12 @@ export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig(event)
   if (import.meta.dev && config.devAuthBypass) {
     event.context.userId = 'dev'
+    return
+  }
+
+  if (signInMode() === 'password') {
+    if (!await hasSession(event, passwordSettings())) throw appError(401, 'signInRequired')
+    event.context.userId = 'owner'
     return
   }
 

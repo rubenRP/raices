@@ -32,9 +32,6 @@ jobs:
 
       - name: Build
         run: npm run build
-        env:
-          NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_ZXhhbXBsZS5jbGVyay5hY2NvdW50cy5kZXYk
-          NUXT_CLERK_SECRET_KEY: sk_test_placeholder
 
       - name: Build the demo
         run: npm run build:demo
@@ -44,9 +41,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       POSTGRES_PASSWORD: placeholder
-      NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_ZXhhbXBsZS5jbGVyay5hY2NvdW50cy5kZXYk
-      NUXT_CLERK_SECRET_KEY: sk_test_placeholder
-      NUXT_ALLOWED_EMAILS: someone@example.com
+      NUXT_PASSWORD: a placeholder password
+      NUXT_SESSION_SECRET: placeholder-placeholder-placeholder
 
     steps:
       - name: Checkout
@@ -55,10 +51,15 @@ jobs:
       - name: Start
         run: docker compose up --build --wait --wait-timeout 120
 
-      - name: The page has the key given when starting, and the API asks to sign in
+      - name: The API asks to sign in, and only the password opens it
         run: |
-          curl -fsS http://localhost:3000/ | grep -q "$NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY"
-          test "$(curl -sS -o /dev/null -w '%{http_code}' http://localhost:3000/api/persons)" = 401
+          status() { curl -sS -o /dev/null -w '%{http_code}' -b cookies -c cookies "$@"; }
+          sign_in() { status http://localhost:3000/api/session --json "{\"password\":\"$1\"}"; }
+          test "$(status http://localhost:3000/api/persons)" = 401
+          test "$(sign_in wrong)" = 401
+          test "$(status http://localhost:3000/api/persons)" = 401
+          test "$(sign_in "$NUXT_PASSWORD")" = 200
+          test "$(status http://localhost:3000/api/persons)" = 200
 
       - name: The tables are there, and files can be written
         run: |
@@ -70,6 +71,17 @@ jobs:
           docker compose down
           docker compose up --wait --wait-timeout 60
           docker compose exec -T db psql -U raices -c "select count(*) from persons"
+
+      - name: The same image signs in with Clerk when it has its keys, and the password no longer works
+        env:
+          NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_ZXhhbXBsZS5jbGVyay5hY2NvdW50cy5kZXYk
+          NUXT_CLERK_SECRET_KEY: sk_test_placeholder
+          NUXT_ALLOWED_EMAILS: someone@example.com
+        run: |
+          docker compose up --wait --wait-timeout 60
+          curl -fsS http://localhost:3000/ | grep -q "$NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY"
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -b cookies http://localhost:3000/api/persons)" = 401
+          test "$(curl -sS -o /dev/null -w '%{http_code}' http://localhost:3000/api/session --json "{\"password\":\"$NUXT_PASSWORD\"}")" = 404
 
       - name: Logs
         if: failure()

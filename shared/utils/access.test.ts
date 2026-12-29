@@ -36,7 +36,17 @@ describe('isPublicApiRequest', () => {
     expect(isPublicApiRequest('GET', `/api/shared/${token}/media/${id}?download=1`)).toBe(true)
   })
 
+  it('lets anyone sign in and out', () => {
+    expect(isPublicApiRequest('GET', '/api/session')).toBe(true)
+    expect(isPublicApiRequest('POST', '/api/session')).toBe(true)
+    expect(isPublicApiRequest('DELETE', '/api/session?x=1')).toBe(true)
+  })
+
   it.each([
+    ['PUT', '/api/session'],
+    ['GET', '/api/session/../persons'],
+    ['GET', '/api/sessions'],
+    ['GET', '/api/persons?/api/session'],
     ['POST', `/api/shared/${token}`],
     ['GET', '/api/share-links'],
     ['GET', '/api/persons'],

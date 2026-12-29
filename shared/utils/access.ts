@@ -20,11 +20,15 @@ export function isAllowed(userEmails: string[], allowlist: string[]): boolean {
 /** Token of a share link: 128 random bits in hex (see `newShareToken`). */
 const SHARED_ROUTE = /^\/api\/shared\/[0-9a-f]{32}(\/media\/[0-9a-f-]{36})?(\?|$)/
 
+/** Signing in and out with the password, and asking whether the browser is. */
+const SESSION_ROUTE = /^\/api\/session(\?|$)/
+
 /**
- * The only API requests answered without a session: reading what a share link shows, and its files.
- * The whole path is matched, so no other route can be reached by spelling it oddly.
+ * The only API requests answered without a session: reading what a share link shows, and its files,
+ * and signing in. The whole path is matched, so no other route can be reached by spelling it oddly.
  */
 export function isPublicApiRequest(method: string, path: string): boolean {
+  if (SESSION_ROUTE.test(path)) return ['GET', 'POST', 'DELETE'].includes(method)
   return method === 'GET' && SHARED_ROUTE.test(path)
 }
 

@@ -63,7 +63,7 @@
           <li><span class="folio">f. 4</span><h3>Gráficos para leer e imprimir</h3><p>Un árbol interactivo de antepasados y descendientes, un pedigrí, un abanico y una cronología con mapa, desde cualquier persona del árbol.</p></li>
           <li><span class="folio">f. 5</span><h3>Investigación, no solo registros</h3><p>Tareas para los certificados que pedir y los archivos que visitar, y un repaso que te dice qué le falta aún a cada antepasado.</p></li>
           <li><span class="folio">f. 6</span><h3>GEDCOM de ida y vuelta</h3><p>Trae tu árbol de Gramps, MyHeritage, FamilySearch, Ancestry o Geneanet, y llévatelo cuando quieras. Una copia en JSON guarda todo lo demás.</p></li>
-          <li><span class="folio">f. 7</span><h3>Privada desde el diseño</h3><p>Solo entran los emails que autorices, los documentos se guardan en privado y solo te los sirve a ti, y las personas vivas no salen en las exportaciones GEDCOM salvo que las incluyas.</p></li>
+          <li><span class="folio">f. 7</span><h3>Privada desde el diseño</h3><p>Solo entra quien tú decidas, los documentos se guardan en privado y solo te los sirve a ti, y las personas vivas no salen en las exportaciones GEDCOM salvo que las incluyas.</p></li>
         </ol>
       </div>
     </section>
@@ -138,14 +138,13 @@
         <div>
           <p class="label">Instalar</p>
           <h2 id="instalar-titulo">Monta tu propia copia</h2>
-          <p>Raíces funciona en tu propio servidor con Docker, con la base de datos y los archivos en él, o en Vercel, con Postgres en Neon y los archivos en un almacén privado de Vercel Blob. En los dos casos el acceso va con Clerk, y todo lo propio de tu copia, en variables de entorno.</p>
+          <p>Raíces funciona en tu propio servidor con Docker, con la base de datos y los archivos en él, o en Vercel, con Postgres en Neon y los archivos en un almacén privado de Vercel Blob. Entras con una contraseña tuya, o con Clerk si lo prefieres, y todo lo propio de tu copia va en variables de entorno.</p>
           <p class="note">Es de un solo usuario: un árbol, y quien dejes entrar puede leerlo y editarlo entero.</p>
         </div>
         <div>
           <ol class="lines">
             <li><span>Clona el repositorio en una máquina con Docker.</span></li>
-            <li><span>Crea una aplicación de Clerk con acceso por código al email.</span></li>
-            <li><span>Pon sus claves, tu email y una contraseña para la base de datos en <code class="mono">.env</code>.</span></li>
+            <li><span>Pon tu contraseña, un secreto y una contraseña para la base de datos en <code class="mono">.env</code>.</span></li>
             <li><span>Ejecuta <code class="mono">docker compose up -d --build</code>.</span></li>
           </ol>
           <p class="note">Lee la guía (en inglés) de <a href="https://github.com/rubenRP/raices/blob/main/docs/docker.md">Docker</a>, con las copias de seguridad y tu propio dominio, o la de <a href="https://github.com/rubenRP/raices/blob/main/docs/deployment.md">Vercel</a>.</p>

@@ -2,6 +2,9 @@ import type es from '../es/auth'
 
 export default {
   signInTitle: 'Sign in',
+  password: 'Password',
+  signIn: 'Sign in',
+  signOut: 'Sign out',
   noAccessTitle: 'No access',
   noAccessHeading: 'This account has no access',
   noAccessDescription: 'Raíces is a private app. Sign in with the authorized account.',

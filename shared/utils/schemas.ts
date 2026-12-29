@@ -38,6 +38,9 @@ const nameText = z.string().max(200).trim()
 export const fuzzyDateSchema = z.custom<FuzzyDate>(isFuzzyDate, { message: 'invalidDate' })
 const optionalDate = fuzzyDateSchema.nullable().optional()
 
+/** Not trimmed: spaces are part of a password. */
+export const signInSchema = z.object({ password: z.string().max(1000) })
+
 export const personInputSchema = z.object({
   givenNames: nameText.default(''),
   surname1: nameText.default(''),

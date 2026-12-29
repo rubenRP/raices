@@ -63,7 +63,7 @@
           <li><span class="folio">f. 4</span><h3>Charts to read and print</h3><p>An interactive hourglass tree, a pedigree, a fan chart, and a timeline with a map, from anyone in the tree.</p></li>
           <li><span class="folio">f. 5</span><h3>Research, not only records</h3><p>Tasks for the certificates to request and the archives to visit, and a completeness check that tells you what each ancestor still lacks.</p></li>
           <li><span class="folio">f. 6</span><h3>GEDCOM in and out</h3><p>Bring your tree from Gramps, MyHeritage, FamilySearch, Ancestry or Geneanet, and take it back whenever you want. A JSON backup keeps everything else.</p></li>
-          <li><span class="folio">f. 7</span><h3>Private by design</h3><p>Only the emails you list can sign in, documents are stored privately and served only to you, and living people stay out of GEDCOM exports unless you include them.</p></li>
+          <li><span class="folio">f. 7</span><h3>Private by design</h3><p>Only the people you let in can sign in, documents are stored privately and served only to you, and living people stay out of GEDCOM exports unless you include them.</p></li>
         </ol>
       </div>
     </section>
@@ -138,14 +138,13 @@
         <div>
           <p class="label">Self-host</p>
           <h2 id="self-host-title">Run your own copy</h2>
-          <p>Raíces runs on a server of your own with Docker, with the database and the files on it, or on Vercel, with Postgres on Neon and files in a private Vercel Blob store. Either way, sign-in goes through Clerk, and everything specific to your copy lives in environment variables.</p>
+          <p>Raíces runs on a server of your own with Docker, with the database and the files on it, or on Vercel, with Postgres on Neon and files in a private Vercel Blob store. You sign in with a password of your own, or through Clerk if you prefer, and everything specific to your copy lives in environment variables.</p>
           <p class="note">It is single-user: one tree, and whoever you let in can read and edit all of it.</p>
         </div>
         <div>
           <ol class="lines">
             <li><span>Clone the repository, on a machine with Docker.</span></li>
-            <li><span>Create a Clerk application with email code sign-in.</span></li>
-            <li><span>Put its keys, your email and a database password in <code class="mono">.env</code>.</span></li>
+            <li><span>Put your password, a secret and a database password in <code class="mono">.env</code>.</span></li>
             <li><span>Run <code class="mono">docker compose up -d --build</code>.</span></li>
           </ol>
           <p class="note">Read the guide for <a href="https://github.com/rubenRP/raices/blob/main/docs/docker.md">Docker</a>, with backups and your own domain, or the one for <a href="https://github.com/rubenRP/raices/blob/main/docs/deployment.md">Vercel</a>.</p>

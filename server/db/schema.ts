@@ -295,6 +295,13 @@ export const shareLinks = pgTable('share_links', {
   createdAt: timestamps.createdAt
 }, t => [uniqueIndex('share_links_token_idx').on(t.token)])
 
+/** Wrong passwords of the last minutes, to slow down whoever is guessing (server/services/sign-in.ts). */
+export const signInAttempts = pgTable('sign_in_attempts', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  address: text('address').notNull(),
+  createdAt: timestamps.createdAt
+}, t => [index('sign_in_attempts_created_at_idx').on(t.createdAt)])
+
 export const personsRelations = relations(persons, ({ many, one }) => ({
   names: many(personNames),
   photo: one(media, { fields: [persons.photoMediaId], references: [media.id] })

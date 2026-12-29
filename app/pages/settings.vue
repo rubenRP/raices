@@ -5,7 +5,8 @@ const { settings, defaultCountry, saveSettings, setHomePerson } = useAppSettings
 const notify = useNotify()
 const { t, locale } = useI18n()
 const switchLocale = useSwitchLocale()
-const devBypass = import.meta.dev && useRuntimeConfig().public.devAuthBypass
+const signInMode = useSignInMode()
+const signOut = useSignOut()
 
 // Each language is named in itself, so it can be found whatever the current one.
 const languageItems = LOCALES.map(value => ({ value, label: LOCALE_NAMES[value] }))
@@ -236,21 +237,17 @@ const homePersonId = computed({
         </template>
         <div class="flex items-center justify-between gap-4">
           <p class="text-sm text-muted">
-            {{ t('settings.account.description') }}
+            {{ signInMode === 'password' ? t('settings.account.descriptionPassword') : t('settings.account.description') }}
           </p>
-          <ClientOnly>
-            <SignOutButton
-              v-if="!devBypass"
-              redirect-url="/login"
-            >
-              <UButton
-                icon="i-lucide-log-out"
-                :label="t('settings.account.signOut')"
-                color="neutral"
-                variant="outline"
-              />
-            </SignOutButton>
-          </ClientOnly>
+          <UButton
+            v-if="signInMode !== 'none'"
+            icon="i-lucide-log-out"
+            :label="t('auth.signOut')"
+            color="neutral"
+            variant="outline"
+            class="shrink-0"
+            @click="signOut"
+          />
         </div>
       </UCard>
     </div>

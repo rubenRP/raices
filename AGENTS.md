@@ -15,7 +15,7 @@ server/
   api/                  # Thin Nitro routes: validate, call a service, return
   services/             # Domain logic; takes `db` explicitly, no auto-imports (testable on PGlite)
   db/schema.ts          # Drizzle schema — source of truth for the model
-  middleware/           # 01.clerk (session), 02.access (email allowlist on /api)
+  middleware/           # 01.clerk (its session, if used), 02.access (who gets through on /api)
   utils/                # db (Neon/PGlite), storage (Blob/local), http helpers, env
 shared/                 # Code used by both sides; no Vue/Nuxt imports
   constants/domain.ts   # Enums (their labels live in i18n/locales/<lang>/enums.ts)
@@ -24,6 +24,7 @@ shared/                 # Code used by both sides; no Vue/Nuxt imports
 drizzle/                # Generated SQL migrations
 Dockerfile, compose.yaml # The app on a server of your own, with its Postgres (docs/docker.md)
 examples/               # varela-family.ged, a fictional tree for trying the app (the demo and a GEDCOM test import it)
+modules/clerk.ts        # Adds @clerk/nuxt, whose plugin only runs in copies that sign in with Clerk
 modules/demo/           # Public demo: the app as a static site, with server/ running in the browser. Off in normal builds
 site/                   # Static landing page, English and es/; published to GitHub Pages by .github/workflows/pages.yml
 i18n/locales/{es,en}/   # Message catalogs, one file per area; en files `satisfies typeof es`
@@ -31,9 +32,12 @@ i18n/locales/{es,en}/   # Message catalogs, one file per area; en files `satisfi
 
 ## Rules
 
-- **Auth**: every `/api` route is protected by `server/middleware/02.access.ts` (Clerk session +
-  `NUXT_ALLOWED_EMAILS`, fails closed). The Clerk instance is shared with other apps, so never
-  relax the allowlist. Pages are client-only; never put data in pages without going through `/api`.
+- **Auth**: every `/api` route is protected by `server/middleware/02.access.ts`, which fails closed.
+  People sign in with Clerk (session + `NUXT_ALLOWED_EMAILS`) if its publishable key is set, else
+  with `NUXT_PASSWORD` (sealed cookie, `server/utils/session.ts`). It is decided when the app starts,
+  not when it is built: ask `signInMode()` on the server and `useSignInMode()` in the app, and use
+  Clerk's composables and components only when they say `clerk`. A Clerk instance can be shared with
+  other apps, so never relax the allowlist. Pages are client-only; never put data in pages without going through `/api`.
 - **Share links** (`/share/:token`): the one exception to the session, for `GET /api/shared/:token`
   and its files (`isPublicApiRequest()` in `shared/utils/access.ts`). `server/services/shares.ts`
   decides what gets out: a field added to a person, an event, a citation or a file reaches these
@@ -82,10 +86,10 @@ i18n/locales/{es,en}/   # Message catalogs, one file per area; en files `satisfi
   analytics: never add them to the app.
 - **Demo** (`modules/demo/`, `npm run build:demo`): published at `/raices/demo/` beside the landing
   page. It bundles the routes of `server/api` and their services for the browser, on in-memory
-  PGlite with the example family, and stands in for Clerk.
+  PGlite with the example family, and has no sign-in.
   - A new API route works there by itself, unless it uses a Nitro or h3 helper the demo lacks: add
-    the helper to `runtime/backend/nitro.ts` and to `NITRO_IMPORTS`. Routes that need Node or the
-    file store go in `FILE_ROUTES`.
+    the helper to `runtime/backend/nitro.ts` and to `NITRO_IMPORTS`. Routes that need Node, the
+    file store or the session go in `LEFT_OUT_ROUTES`.
   - It is served under a subpath: build URLs of files in `public/` from `app.baseURL` when a
     script, not a template, names them.
 - ESLint: no trailing commas, 1tbs braces.
